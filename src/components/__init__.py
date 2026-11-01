@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from components.data_ingestion import DataIngestion
+from components.data_ingestion import DataIngestionConfig, DataIngestion
 from components.data_validation import DataValidation
 from components.feature_engineering import FeatureEngineering
 from components.model_trainer import ModelTrainer
 from components.model_evaluation import ModelEvaluation
 
 __all__ = [
+    "DataIngestionConfig",
     "DataIngestion",
     "DataValidation",
     "FeatureEngineering",

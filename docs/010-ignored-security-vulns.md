@@ -35,3 +35,6 @@ The repository should revisit this finding when ZenML publishes a compatible Cli
 - `click==8.2.1` is explicitly pinned in [requirements.txt](../requirements.txt)
 - `zenml==0.96.3` is also present in [requirements.txt](../requirements.txt)
 - the current project position is to treat this as an upstream dependency constraint until the toolchain is updated
+
+**Last updated**: 2026-09-04
+**Maintainer**: Joseph Ohigwere Adamu

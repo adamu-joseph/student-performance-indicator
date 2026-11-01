@@ -10,22 +10,14 @@ from pathlib import Path
 
 from zenml import pipeline
 
-from steps import (
-    data_ingestion_step,
-    data_validation_step,
-    feature_engineering_step,
-    model_evaluation_step,
-    model_training_step,
-)
+from steps import *
 from utils.logger import get_logger
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
 logger = get_logger()
-
 
 @pipeline(enable_cache=True)
 def train_pipeline(
-    data_ingestion_config: str | Path | None = None,
+    data_ingestion_config_path: str | Path | None = None,
     data_validation_config: str | Path | None = None,
     feature_engineering_config: str | Path | None = None,
     model_training_config: str | Path | None = None,
@@ -34,7 +26,8 @@ def train_pipeline(
     """Complete end-to-end training pipeline for student performance prediction.
 
     This pipeline executes the following steps in sequence:
-    1. Data Ingestion - Acquire and version the dataset
+    - Acquires Data Ingesgion configuration
+    - Data Ingestion - Acquire and version the dataset
     2. Data Validation - Validate schema, quality, and constraints
     3. Feature Engineering - Transform raw features into model-ready arrays
     4. Model Training - Train multiple models and select the best performer
@@ -63,16 +56,14 @@ def train_pipeline(
 
     logger.info("Starting training pipeline execution")
 
-    # Step 1: Data Ingestion
-    logger.info("Pipeline Step 1/5: Data Ingestion")
-    if data_ingestion_config:
-        dataset_path = data_ingestion_step(config_path=data_ingestion_config)
-    else:
-        dataset_path = data_ingestion_step()
-
-    # Step 2: Data Validation
-    logger.info("Pipeline Step 2/5: Data Validation")
-    if data_validation_config:
+    # Step 1: Data Ingestion Configuration
+    logger.info("Pipeline Step 1: Data Ingestion Configuration")
+    
+    config = data_ingestion_config_step(config_path=data_ingestion_config_path)
+    
+    # Step 2: Data Ingestion
+    logger.info("Pipeline Step 2: Data Ingestion")
+    if config:
         validation_report = data_validation_step(
             dataset_path=dataset_path, config_path=data_validation_config
         )

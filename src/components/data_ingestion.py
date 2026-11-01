@@ -18,9 +18,7 @@ import yaml
 
 from utils.logger import get_logger
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
 logger = get_logger()
-
 
 @dataclass(frozen=True)
 class DataIngestionConfig:
@@ -29,20 +27,21 @@ class DataIngestionConfig:
     # Define variables
     source: str
     input_path: Path
-    kaggle_url: str
-    output_dir: Path
     dataset_version: str
-    target_column: str
-    supported_file_types: tuple[str, ...]
-    dtype_target: str
     request_timeout: int = 30
+    supported_file_types: tuple[str, ...]
+    target_column: str
+    dtype_target: str
+
     required: ClassVar[frozenset[str]] = frozenset(
         {
             "source",
             "input_path",
-            "kaggle_url",
-            "output_dir",
             "dataset_version",
+            "request_timeout",
+            "supported_file_types",
+            "target_column",
+            "dtype_target"
         }
     )
 
@@ -58,6 +57,22 @@ class DataIngestionConfig:
         """
 
         path = Path(config_path)
+        _validate_path(path)
+        raw_config = _load_config(path)
+        values = _get_required_values(raw_config)
+        _validate_config_values(values)
+
+        return cls(
+            source=source,
+            input_path=_resolve_path(values["input_path"]),
+            dataset_version=str(values["dataset_version"]),
+            request_timeout=int(values.get("request_timeout", 30)),
+            supported_file_types=values["supported_file_types"],
+            target_column=str(values["target_column"]),
+            dtype_target=values["type"],
+        )
+
+    def _validate_path(path):
         # Validate path exists
         if not path.exists():
             logger.error("Data ingestion configuration file not found", path=str(path))
@@ -65,43 +80,46 @@ class DataIngestionConfig:
                 f"Data ingestion configuration file not found: {path}"
             )
 
+    def _load_config(path):
         # Load the config file
         try:
             with path.open("r", encoding="utf-8") as config_file:
                 raw_config: dict[str, Any] = yaml.safe_load(config_file) or {}
+            return raw_config
 
         except yaml.YAMLError as error:
             logger.error(
                 "Failed to parse data ingestion YAML configuration", path=str(path)
             )
             raise ValueError(f"Invalid data ingestion file.: {path}") from error
-
-        # Get the required keys from the file
+    
+    def _get_required_values(raw_config):
+        # Get the required values from the file
         try:
             values = raw_config.get("config")
-            data = raw_config.get("data")
+            return values
         except KeyError as exc:
             logger.error(
-                "Could not find required keys ['config', 'data'] in config file"
+                "Could not find required keys ['config'] in config file"
             )
             raise KeyError(
-                "Could not find required keys ['config', 'data'] in config file"
+                "Could not find required keys ['config'] in config file"
             ) from exc
-
-        if not isinstance(values, dict) or not isinstance(data, dict):
-            raise ValueError("Expected 'config' and 'data' to be mappings")
+    
+    def _validate_config_values(values):
+        if not isinstance(values, dict):
+            raise ValueError("Expected 'config' to be mappings")
 
         # confirm keys exists and validate type
-        if not values or not data:
+        if not values:
             logger.error(
-                "Empty values from 'config' or 'data' key in the data ingestion configuration."
+                "Empty values from 'config' key in the data ingestion configuration."
             )
             raise ValueError(
-                "Empty values from 'config' or 'data' key in the data ingestion configuration."
+                "Empty values from 'config' key in the data ingestion configuration."
             )
 
         # validate data from the config file
-        configured_types: list = values.get("supported_file_types", [])
         missing = cls.required.difference(values)
         if missing:
             logger.error(
@@ -112,35 +130,34 @@ class DataIngestionConfig:
             )
 
         source = str(values["source"]).lower().strip()
-        if source not in {"device", "kaggle"}:
+        if source not in {"device"}:
             raise ValueError(
-                "Data ingestion source must be either 'device' or 'kaggle'"
+                "Data ingestion source must be from 'device'"
             )
 
-        supported_types = tuple(
-            str(file_type).lower() for file_type in configured_types
-        )
+        input_path = str(values["input_path"]).lower().strip()
+        if not Path(input_path).exists():
+            logger.error("Data set input path does not exists", path=input_path)
+            raise ValueError("Data set input path does not exists")
 
-        if not data["target_column"]:
+        try:
+            int(values["request_timeout"])
+        except ValueError:
+            logger.error("Request timeout value should be integer", request_timeout=values["request_timeout"])
+            raise ValueError("Request timeout value should be integer")
+
+        supported_types = tuple(
+            str(file_type).lower() for file_type in values["supported_file_types"]
+                )
+        if not supported_types:
+            raise ValueError("Supported types should not be empty")
+
+        if not values["target_column"]:
             logger.error("Missing 'target_column' for data ingestion configuration")
             raise ValueError("Missing 'target_column' in data ingestion configuration")
-        if not data["type"]:
+        if not values["type"]:
             logger.error("Missing 'dtype_target' for data ingestion configuration")
             raise ValueError("Missing 'dtype_target' in data ingestion configuration")
-
-        # Return the configuration data
-        return cls(
-            source=source,
-            input_path=_resolve_path(values["input_path"]),
-            kaggle_url=str(values["kaggle_url"]),
-            output_dir=_resolve_path(values["output_dir"]),
-            dataset_version=str(values["dataset_version"]),
-            target_column=str(values["data"]["target_column"]),
-            supported_file_types=supported_types,
-            request_timeout=int(values.get("request_timeout", 30)),
-            dtype_target=values["data"]["type"],
-        )
-
 
 def _resolve_path(value: str | Path) -> Path:
     """Resolve relative configuration paths from the project root."""
@@ -161,9 +178,6 @@ class DataIngestion:
         Returns:
             None
         """
-
-        # Acquire the validated configuration
-        self.config = DataIngestionConfig.from_yaml(config_path)
 
     def acquire_data(self) -> pd.DataFrame:
         """Get the dataset from device path or Kaggle
@@ -345,4 +359,4 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-__all__ = ["DataIngestion"]
+__all__ = ["DataIngestion", "DataIngestionConfig"]

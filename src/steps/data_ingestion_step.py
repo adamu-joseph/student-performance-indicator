@@ -8,17 +8,33 @@ from typing import Annotated
 import pandas as pd
 from zenml import step
 
-from components.data_ingestion import DataIngestion
+from components import DataIngestionConfig, DataIngestion
 from utils.logger import get_logger
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "data_ingestion_config.yaml"
 logger = get_logger()
 
+@step
+def data_ingestion_config_step(config_path: str | Path):
+    """Acquire the configuration file, validate and return its values
+    
+    This step orchestrates the whole process of acquiring the configuration from file:
+    1. validates the config path
+    2. Loads the validated config path
+    3. Get its required values
+    4. Validates the required values
+    
+    Returns:
+        the required values
+    """
+    
+    logger.info("Acquiring data ingestion config", config_path=str(config_path))
+
+    data_ingestion_config = DataIngestionConfig.from_yaml(config_path)
+
+    return data_ingestion_config
 
 @step
 def data_ingestion_step(
-    config_path: str | Path = DEFAULT_CONFIG_PATH,
 ) -> Annotated[Path, "versioned_dataset_path"]:
     """Acquire, clean, and version the student performance dataset.
 
