@@ -1,5 +1,7 @@
 # Security Implementation
 
+Status: Accepted
+
 This document outlines the security tools and practices for the **Student Performance Indicator** project. We use industry-standard security scanners to identify and prevent vulnerabilities before they reach production.
 
 ## Overview

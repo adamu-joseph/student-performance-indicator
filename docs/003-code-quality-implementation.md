@@ -1,5 +1,7 @@
 # Code Quality Implementation
 
+Status: Accepted
+
 This document outlines the code quality tools and practices for the **Student Performance Indicator** project. We use industry-standard tools to ensure code consistency, correctness, and maintainability.
 
 ## Overview

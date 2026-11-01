@@ -298,4 +298,4 @@ class DataValidation:
         return report_path
 
 
-__all__ = ["DataValidation", "DataValidationConfig"]
+__all__ = ["DataValidation"]

@@ -1,5 +1,7 @@
 # Testing Implementation
 
+Status: Accepted
+
 This document outlines the testing practices and tools for the **Student Performance Indicator** project. We use industry-standard testing frameworks to ensure code quality, reliability, and regression prevention.
 
 ## Overview

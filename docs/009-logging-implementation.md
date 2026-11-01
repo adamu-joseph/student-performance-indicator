@@ -1,5 +1,7 @@
 # Logging Implementation
 
+Status: Accepted
+
 This document describes the current logging system used by the Student Performance Indicator project.
 
 ## Components

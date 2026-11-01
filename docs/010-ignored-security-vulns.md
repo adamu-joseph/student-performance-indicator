@@ -1,5 +1,7 @@
 # Ignored security findings: Click
 
+Status: Accepted
+
 This project currently pins `click==8.2.1` in [requirements.txt](../requirements.txt), but `pip-audit` still reports a Click advisory as ignored.
 
 ## Why the report is being ignored

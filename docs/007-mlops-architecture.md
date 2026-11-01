@@ -1,5 +1,7 @@
 # Mlops Architecture
 
+Status: Accepted
+
 ## Context
 
                          GitHub

@@ -1,5 +1,7 @@
 # Data Ingestion
 
+Status: Accepted
+
 This document describes the data acquisition, validation, cleaning, and versioning pipeline used by the Student Performance Indicator project. The ingestion layer is the first step in the ML workflow and ensures that only a valid, normalized dataset reaches the transformation and training stages.
 
 ## Overview

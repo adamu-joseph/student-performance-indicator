@@ -467,4 +467,4 @@ class FeatureEngineering:
         return paths
 
 
-__all__ = ["FeatureEngineering", "FeatureEngineeringConfig"]
+__all__ = ["FeatureEngineering"]

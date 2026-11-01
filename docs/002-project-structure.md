@@ -1,6 +1,6 @@
 # Project Structure
 
-Status: Not accepted
+Status: Accepted
 
 ``` txt
 student-performance-indicator/

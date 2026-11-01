@@ -1,6 +1,6 @@
 # MLOps Design
 
-Status: Not Accepted
+Status: Accepted
 
 ## Table of Contents
 

@@ -345,4 +345,4 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-__all__ = ["DataIngestion", "DataIngestionConfig"]
+__all__ = ["DataIngestion"]

@@ -1,5 +1,7 @@
 # Exploratory Data Analysis (EDA) Report
 
+Status: Accepted
+
 **Project Name:** Student Performance Indicator  
 **Data Snapshot/Version:** Raw dataset loaded from `artifacts/data/raw/dataset.csv`  
 **Author:** Adamu Joseph Ohigwere

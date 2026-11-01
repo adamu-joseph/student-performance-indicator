@@ -1,5 +1,7 @@
 # Developer Guide
 
+Status: Accepted
+
 Quick technical setup guide for the **Student Performance Indicator** project.
 
 ## Table of Contents
