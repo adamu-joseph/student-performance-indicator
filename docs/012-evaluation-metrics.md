@@ -2,9 +2,6 @@
 
 Status: Accepted
 
-**Last Updated:** 2026-10-31  
-**Maintainer:** Adamu Joseph Ohigwere
-
 ---
 
 ## Overview
@@ -280,7 +277,6 @@ Potential additions for v2.0:
 - Per-feature contribution to prediction errors
 
 ---
-
-**Document Status**: Accepted  
-**Approved By**: Project Lead  
-**Date**: 2026-10-31
+  
+**Last Updated:** 2026-10-31  
+**Maintainer:** Joseph Ohigwere Adamu

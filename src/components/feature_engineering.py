@@ -21,7 +21,6 @@ from sklearn.preprocessing import (
 )
 
 from utils.logger import get_logger
-from utils.utils import save_object
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "feature_engineering_config.yaml"
