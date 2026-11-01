@@ -27,7 +27,6 @@ dependencies = [
     "wheel",
     "openpyxl",
     "optuna",
-    "dill",
     "python-dotenv",
     "black",
     "ruff",
