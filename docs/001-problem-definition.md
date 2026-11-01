@@ -23,7 +23,7 @@ The solution will help:
 
 ## Success Metrics
 
-The project will be considered successful if the trained model achieves acceptable predictive performance on unseen data using evaluation metrics such as:
+The project will be considered successful if the trained model achieves acceptable predictive performance on unseen data using its defined evaluation metrics.
 
 ### Primary Metrics
 
