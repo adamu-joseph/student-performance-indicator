@@ -28,6 +28,14 @@ dependencies = [
     "openpyxl",
     "optuna",
     "python-dotenv",
+    "zenml",
+    "ipykernel",
+    "types-requests",
+    "mlflow"
+]
+
+[project.optional-dependencies]
+dev = [
     "black",
     "ruff",
     "mypy",
@@ -36,10 +44,6 @@ dependencies = [
     "pytest",
     "bandit",
     "pip-audit",
-    "zenml",
-    "ipykernel",
-    "types-requests",
-    "mlflow"
 ]
 
 [tool.black]

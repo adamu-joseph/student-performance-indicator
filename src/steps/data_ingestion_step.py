@@ -34,7 +34,7 @@ def data_ingestion_config_step(config_path: str | Path):
     return data_ingestion_config
 
 @step
-def data_ingestion_step(
+def data_acquisition_step(
 ) -> Annotated[Path, "versioned_dataset_path"]:
     """Acquire, clean, and version the student performance dataset.
 
@@ -54,28 +54,12 @@ def data_ingestion_step(
 
     try:
         # Initialize the data ingestion component
-        ingestion = DataIngestion(config_path=config_path)
+        ingestion = DataIngestion(config)
 
         # Acquire raw data
         logger.info("Acquiring raw dataset")
         raw_data = ingestion.acquire_data()
         logger.info("Raw dataset acquired", row_count=len(raw_data))
-
-        # Clean and label the data
-        logger.info("Cleaning and labeling dataset")
-        cleaned_data = ingestion.clean_and_label(raw_data)
-        logger.info(
-            "Dataset cleaned",
-            row_count=len(cleaned_data),
-            column_count=len(cleaned_data.columns),
-        )
-
-        # Save versioned dataset
-        logger.info("Saving versioned dataset")
-        output_path = ingestion.save_versioned_dataset(cleaned_data)
-        logger.info("Data ingestion step completed", output_path=str(output_path))
-
-        return output_path
 
     except FileNotFoundError as exc:
         logger.error("Data ingestion failed: file not found", error=str(exc))
@@ -87,5 +71,41 @@ def data_ingestion_step(
         logger.error("Data ingestion failed: unexpected error", error=str(exc))
         raise
 
+    return ingestion, raw_data
 
-__all__ = ["data_ingestion_step"]
+@step
+def data_cleaning_step(ingestion_object, raw_data: pd.DataFrame) -> Annotated[Path, "
+versioned_dataset_path"]:
+    """Clean and label the student performance dataset."""
+
+    try:
+        # Clean and label the data
+        logger.info("Cleaning and labeling dataset")
+        cleaned_data, shape = ingestion_object.clean_and_label(raw_data)
+        logger.info(
+            "Dataset cleaned",
+            shape=shape,
+        )
+
+    except ValueError as exc:
+        logger.error("Data cleaning failed: validation error", error=str(exc))
+        raise
+    
+    except Exception as exc:
+        logger.error("Data cleaning failed: unexpected error", error=str(exc))
+        raise
+    
+    return cleaned_data, shape
+
+@step
+def collect_metadata_step(ingestion_object) -> dict:
+
+    try:
+        # Collect dataset metadata
+        metadata = ingestion_object.collect_metadata()
+
+    except Exception as exc:
+        logger.error("Metadata collection failed: unexpected error", error=str(exc))
+        raise
+    
+    return metadata

@@ -171,19 +171,15 @@ def _resolve_path(value: str | Path) -> Path:
 class DataIngestion:
     """Acquire, prepare, and persist versioned student performance data."""
 
-    def __init__(self, config_path: Path | str) -> None:
-        """Initialize ingestion from the configured YAML file.
-
-        Args:
-            config_path: Path to the YAML configuration file.
-
-        Returns:
-            None
-        """
+    def __init__(self, config: dict):
+        self.config = config
 
     def acquire_data(self) -> pd.DataFrame:
-        """Get the dataset from device path or Kaggle
+        """Get the dataset from device path
 
+        Args: 
+            config: validated configuration as a dict
+            
         Returns:
             The acquired dataset as pd.Dataframe.
         """
@@ -191,13 +187,6 @@ class DataIngestion:
         # Get the dataset from device
         if self.config.source == "device":
             input_path = self.config.input_path
-
-            # confirm path exists
-            if not input_path.exists():
-                logger.error(f"Configured input dataset does not exist: {input_path}")
-                raise FileNotFoundError(
-                    f"Configured input dataset does not exist: {input_path}"
-                )
 
             # confirm dataset file is a supported file type
             if input_path.suffix.lower() not in self.config.supported_file_types:
@@ -212,22 +201,12 @@ class DataIngestion:
             logger.info("Loading dataset from device", input_path=str(input_path))
             return pd.read_csv(input_path)
 
-        # Download the dataset from kaggle
-        logger.info("Downloading dataset from Kaggle", url=self.config.kaggle_url)
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            download_path = Path(temporary_directory) / "dataset.download"
-            response = requests.get(
-                self._kaggle_download_url(), timeout=self.config.request_timeout
-            )
-            # raise error if download not successful
-            response.raise_for_status()
-            download_path.write_bytes(response.content)
-
-            # Return pandas dataframe
-            return self._read_downloaded_dataset(download_path)
-
     def clean_and_label(self, data: pd.DataFrame) -> pd.DataFrame:
-        """Clean records
+        """Clean records by:
+
+        1. Dropping rows where all fields are null
+        2. Drops duplicate rows
+        3. Drops rows where the target column is null
 
         Args:
             data: The raw dataset (pd.DataFrame) to clean and label.
@@ -239,6 +218,11 @@ class DataIngestion:
         cleaned.columns = [str(column).strip() for column in cleaned.columns]
         cleaned = cleaned.dropna(how="all").drop_duplicates().reset_index(drop=True)
 
+        # Validate the target column and clean the data
+        cleaned, shape = self._validate_target_column(cleaned)
+        return cleaned, shape
+
+    def _validate_target_column(self, cleaned: pd.DataFrame) -> tuple[pd.DataFrame, tuple[int, int]]:
         if self.config.target_column not in cleaned.columns:
             logger.error(f"Dataset must contain '{self.config.target_column}'")
             raise ValueError(f"Dataset must contain '{self.config.target_column}'")
@@ -265,100 +249,22 @@ class DataIngestion:
             logger.error("Dataset contains no valid records after cleaning")
             raise ValueError("Dataset contains no valid records after cleaning")
 
-        return cleaned
-
-    def save_versioned_dataset(self, data: pd.DataFrame) -> Path:
-        """Write the prepared CSV and its JSON metadata manifest."""
-
-        self.config.output_dir.mkdir(parents=True, exist_ok=True)
-        version = self.config.dataset_version
-        dataset_path = self.config.output_dir / f"student_performance_v{version}.csv"
-
-        # write to file
-        data.to_csv(dataset_path, index=False)
-
-        manifest = {
-            "dataset_version": version,
-            "source": self.config.source,
-            "target_column": self.config.target_column,
-            "row_count": len(data),
-            "columns": list(data.columns),
-            "sha256": _sha256(dataset_path),
-        }
-
-        manifest_path = self.config.output_dir / f"student_performance_v{version}.json"
-        manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-        logger.info(
-            "Versioned dataset saved",
-            dataset_path=str(dataset_path),
-            row_count=len(data),
-        )
-
-        return dataset_path
-
-    def _kaggle_download_url(self) -> str:
-        """Convert a Kaggle dataset page URL to its API download URL."""
-
-        # get url
-        match = re.search(
-            r"kaggle\.com/datasets/([^/]+/[^/?#]+)", self.config.kaggle_url
-        )
-        return (
-            f"https://www.kaggle.com/api/v1/datasets/download/{match.group(1)}"
-            if match
-            else self.config.kaggle_url
-        )
+        return cleaned, shape(cleaned)
 
     @staticmethod
-    def _read_downloaded_dataset(download_path: Path) -> pd.DataFrame:
-        """Read the first CSV from a downloaded CSV or ZIP archive."""
+    def collect_metadata(self):
+        source = self.config.source
+        input_path = self.config.input_path
+        dataset_version = self.config.dataset_version
+        target = self.config.target_column
+        target_type = self.config.dtype_target
 
-        logger.info(
-            "Reading downloaded Kaggle dataset", download_path=str(download_path)
-        )
-        if zipfile.is_zipfile(download_path):
-            with zipfile.ZipFile(download_path) as archive:
-                # get the csv file inside the zip file
-                csv_names = [
-                    name for name in archive.namelist() if name.lower().endswith(".csv")
-                ]
-                if not csv_names:
-                    logger.error(
-                        "Downloaded kaggle archive does not contain a CSV file"
-                    )
-                    raise ValueError(
-                        "Downloaded Kaggle archive does not contain a CSV file"
-                    )
-
-                # Read the csv file as pandas dataframe
-                try:
-                    with archive.open(csv_names[0]) as csv_file:
-                        return pd.read_csv(csv_file)
-                except Exception as error:
-                    logger.exception("Could not read downloaded kaggle dataset")
-                    raise Exception(
-                        f"Could not read downloaded Kaggle dataset, {error}"
-                    ) from error
-
-        if download_path.suffix.lower() != ".csv":
-            logger.error("Downloaded kaggle dataset file is not a CSV")
-            raise ValueError("Downloaded Kaggle dataset file is not a CSV")
-
-        # Read normally if the downloaded path is not a csv file
-        try:
-            return pd.read_csv(download_path)
-        except Exception as error:
-            raise Exception("Could not read downloaded kaggle dataset") from error
-
-
-def _sha256(path: Path) -> str:
-    """Return the SHA-256 digest of a file."""
-
-    digest = hashlib.sha256()
-    with path.open("rb") as file_handle:
-        for chunk in iter(lambda: file_handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
+        return {
+            "source": source,
+            "input_path": str(input_path),
+            "dataset_version": dataset_version,
+            "target_column": target,
+            "dtype_target": target_type,
+            } 
 
 __all__ = ["DataIngestion", "DataIngestionConfig"]
