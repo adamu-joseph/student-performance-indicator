@@ -34,7 +34,7 @@ def data_ingestion_config_step(config_path: str | Path):
     return data_ingestion_config
 
 @step
-def data_acquisition_step(
+def data_acquisition_step(config: DataIngestionConfig
 ) -> Annotated[Path, "versioned_dataset_path"]:
     """Acquire, clean, and version the student performance dataset.
 

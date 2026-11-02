@@ -54,6 +54,8 @@ def train_pipeline(
         None. Artifacts are automatically tracked by ZenML.
     """
 
+    #============= Whole data ingestion Step ============
+    
     logger.info("Starting training pipeline execution")
 
     # Step 1: Data Ingestion Configuration
@@ -61,7 +63,18 @@ def train_pipeline(
     
     config = data_ingestion_config_step(config_path=data_ingestion_config_path)
     
-    # Step 2: Data Ingestion
+    # Step 2: Data Acquisition
+    logger.info("Pipeline Step 2: Data Ingestion Acquisition")
+    ingestion_object, raw_data = data_acquisition_step(config=config)
+
+    # Step 3: Data Cleaning and Labeling
+    logger.info("Pipeline Step 3: Data Cleaning and Labeling")
+    cleaned_data, shape = data_cleaning_step(ingestion_object=ingestion_object, raw_data=raw_data)
+
+    # Step 4: Collect Metadata
+    logger.info("Pipeline Step 4: Collecting Metadata")
+    metadata = collect_metadata_step(ingestion_object=ingestion_object)
+
     logger.info("Pipeline Step 2: Data Ingestion")
     if config:
         validation_report = data_validation_step(
