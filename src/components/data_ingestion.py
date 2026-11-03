@@ -62,14 +62,18 @@ class DataIngestionConfig:
         _validate_path(path)
         raw_config = _load_config(path)
         values = _get_required_values(raw_config)
-        _validate_config_values(values)
+        _validate_config_values(values, cls.required)
+
+        source = str(values["source"]).lower().strip()
 
         return cls(
             source=source,
             input_path=_resolve_path(values["input_path"]),
             dataset_version=str(values["dataset_version"]),
             request_timeout=int(values.get("request_timeout", 30)),
-            supported_file_types=values["supported_file_types"],
+            supported_file_types=tuple(
+                str(ft).lower() for ft in values.get("supported_file_types", [])
+            ),
             target_column=str(values["target_column"]),
             dtype_target=values["type"],
         )
@@ -108,7 +112,7 @@ class DataIngestionConfig:
                 "Could not find required keys ['config'] in config file"
             ) from exc
     
-    def _validate_config_values(values):
+    def _validate_config_values(values, required):
         if not isinstance(values, dict):
             raise ValueError("Expected 'config' to be mappings")
 
@@ -122,7 +126,7 @@ class DataIngestionConfig:
             )
 
         # validate data from the config file
-        missing = cls.required.difference(values)
+        missing = required.difference(values)
         if missing:
             logger.error(
                 "Missing data ingestion configuration values", missing=sorted(missing)
@@ -137,10 +141,10 @@ class DataIngestionConfig:
                 "Data ingestion source must be from 'device'"
             )
 
-        input_path = str(values["input_path"]).lower().strip()
+        input_path = str(values["input_path"]).strip()
         if not Path(input_path).exists():
-            logger.error("Data set input path does not exists", path=input_path)
-            raise ValueError("Data set input path does not exists")
+            logger.error("Dataset input path does not exist", path=input_path)
+            raise ValueError(f"Dataset input path does not exist: {input_path}")
 
         try:
             int(values["request_timeout"])
@@ -171,7 +175,12 @@ def _resolve_path(value: str | Path) -> Path:
 class DataIngestion:
     """Acquire, prepare, and persist versioned student performance data."""
 
-    def __init__(self, config: dict):
+    def __init__(self, config: DataIngestionConfig):
+        """Initialize DataIngestion with the provided configuration.
+
+        Args:
+            config: A validated DataIngestionConfig instance.
+        """
         self.config = config
 
     def acquire_data(self) -> pd.DataFrame:
@@ -249,9 +258,8 @@ class DataIngestion:
             logger.error("Dataset contains no valid records after cleaning")
             raise ValueError("Dataset contains no valid records after cleaning")
 
-        return cleaned, shape(cleaned)
+        return cleaned, cleaned.shape
 
-    @staticmethod
     def collect_metadata(self):
         source = self.config.source
         input_path = self.config.input_path

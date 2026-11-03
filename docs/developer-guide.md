@@ -20,6 +20,10 @@ Quick technical setup guide for the **Student Performance Indicator** project.
 
 ## Development Setup
 
+### Orchestration and design
+
+- Use zenml automatic artifact management with steps returned values
+
 ### Code Quality
 
 - Follow PEP 8 style guidelines
