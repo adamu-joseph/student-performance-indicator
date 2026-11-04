@@ -4,7 +4,7 @@ Status: Implemented
 
 ## Context
 
-The student performance prediction system requires a robust data ingestion pipeline to acquire, clean, and prepare raw student performance data for downstream ML tasks. The pipeline must handle configuration management, basic data validation, and metadata tracking.
+The student performance prediction system requires a robust data ingestion pipeline to acquire and prepare raw student performance data for downstream ML tasks. The pipeline must handle configuration management and metadata tracking.
 
 ## Decision
 
@@ -45,25 +45,7 @@ Implement a multi-step data ingestion process using ZenML pipeline orchestration
 **Input**: `DataIngestionConfig` object  
 **Output**: Raw pandas DataFrame, DataIngestion object
 
-### 3. Cleaning & Labeling (`data_cleaning_step`)
-
-**Purpose**: Clean and prepare raw data for validation and modeling
-
-**Responsibilities**:
-- **Column normalization**: Strip whitespace from column names
-- **Null handling**: Drop rows where all fields are null
-- **Deduplication**: Remove duplicate rows
-- **Target validation**: Confirm target column exists in dataset
-- **Type conversion**: Convert target column to numeric if specified (with error coercion)
-- **Target cleaning**: Drop rows with null target values
-- **String normalization**: Strip whitespace from all object-type columns
-- **Empty dataset check**: Raise error if no valid records remain after cleaning
-- **Shape tracking**: Return cleaned DataFrame shape for metadata
-
-**Input**: DataIngestion object, raw DataFrame  
-**Output**: Cleaned pandas DataFrame, tuple of (rows, columns)
-
-### 4. Metadata Collection (`collect_metadata_step`)
+### 3. Metadata Collection (`collect_metadata_step`)
 
 **Purpose**: Capture ingestion metadata for versioning and tracking
 
@@ -82,9 +64,9 @@ Implement a multi-step data ingestion process using ZenML pipeline orchestration
 ## Data Flow
 
 ```
-YAML Config → Config Loading → Data Acquisition → Cleaning & Labeling → Metadata Collection
+YAML Config → Config Loading → Data Acquisition → Metadata Collection
      ↓              ↓                  ↓                    ↓                    ↓
-   Validate     DataIngestionConfig   Raw DataFrame    Cleaned DataFrame     Metadata Dict
+   Validate     DataIngestionConfig   Raw DataFrame    Metadata Dict
                                                            + Shape
 ```
 
@@ -94,23 +76,13 @@ YAML Config → Config Loading → Data Acquisition → Cleaning & Labeling → 
 
 1. **Data source**: Only supports local file system (`device`), no remote sources
 2. **File formats**: Hardcoded to CSV via `pd.read_csv()`
-3. **Cleaning strategy**: Fixed cleaning rules (no configurable cleaning policies)
-4. **Target handling**: Assumes single target column only
-
-### Quality Guarantees
-
-- No duplicate records in output
-- No all-null rows in output
-- Target column exists and contains no null values
-- Column names are normalized (whitespace stripped)
-- String fields are normalized (whitespace stripped)
+3. **Target handling**: Assumes single target column only
 
 ## Consequences
 
 ### Positive
 
-- **Modularity**: Clear separation of concerns across 4 pipeline steps
-- **Validation**: Early validation of configuration and data quality
+- **Modularity**: Clear separation of concerns across pipeline steps
 - **Traceability**: Metadata collection enables dataset versioning
 - **ZenML integration**: Steps are cacheable and trackable
 - **Error handling**: Descriptive errors with logging at each stage
@@ -118,7 +90,6 @@ YAML Config → Config Loading → Data Acquisition → Cleaning & Labeling → 
 ### Negative
 
 - **Inflexibility**: Hardcoded to CSV and local files only
-- **Fixed cleaning**: No support for custom cleaning rules via config
 - **Memory constraints**: Loads entire dataset into memory (no streaming)
 - **Single-file only**: Cannot batch-process multiple files
 
@@ -126,7 +97,6 @@ YAML Config → Config Loading → Data Acquisition → Cleaning & Labeling → 
 
 1. Add support for remote data sources (S3, GCS, URLs)
 2. Support additional file formats (Parquet, JSON, Excel)
-3. Make cleaning rules configurable via YAML
 4. Add data profiling statistics to metadata
 5. Implement streaming for large datasets
 6. Support multi-file ingestion with concatenation
