@@ -139,4 +139,4 @@ YAML Config → Config Loading → Data Acquisition → Cleaning & Labeling → 
 - `config/data_ingestion_config.yaml` - Configuration schema
 
 **Last Updated:** 2026-09-01  
-**Maintainer:** Adamu Joseph Ohigwere
+**Maintainer:** Joseph Ohigwere Adamu
