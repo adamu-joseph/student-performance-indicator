@@ -138,5 +138,5 @@ YAML Config → Config Loading → Data Acquisition → Cleaning & Labeling → 
 - `src/pipeline/train_pipeline.py` - Pipeline orchestration
 - `config/data_ingestion_config.yaml` - Configuration schema
 
-**Last Updated:** 2026-09-01  
+**Last Updated:** 4th-11-2026  
 **Maintainer:** Joseph Ohigwere Adamu
