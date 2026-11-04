@@ -5,7 +5,14 @@ Status: Accepted
 
 ## Context
 
-The student performance prediction system requires comprehensive data validation to ensure dataset quality before feature engineering and model training. The validation process must verify schema compliance, data types, missing value thresholds, numeric ranges, categorical values, and target column integrity.
+The student performance prediction system requires comprehensive data validation to ensure dataset quality before feature engineering and model training. The validation process must verify:
+
+- schema compliance
+- data types
+- missing value thresholds
+- numeric ranges
+- categorical values
+- target column integrity.
 
 The validation pipeline must integrate seamlessly with ZenML's artifact management system, following the project's established architecture: **configuration → component → step → pipeline**.
 
@@ -124,58 +131,6 @@ Save Report Step (optional) → validation_report.json (Path artifact)
 Feature Engineering Step
 ```
 
-## Refactoring Changes
-
-### Component Layer Changes
-
-**Before**:
-
-- `load_and_validate(dataset_path)` method mixed data loading with validation
-- `validate()` raised exceptions on failure
-- Component handled both I/O and validation logic
-
-**After**:
-
-- Removed `load_and_validate()` - data loading handled by ZenML artifacts
-- `validate()` returns report with status - no exceptions
-- Component focused purely on validation logic
-- Single responsibility: validate a DataFrame and return results
-
-### Step Layer Changes
-
-**Before**:
-- `data_loading_step` loaded DataFrame from CSV path
-- `data_validation_check_step` returned report AND validator object
-- `save_validation_report_step` imported but not implemented
-- Steps passed file paths between each other
-
-**After**:
-
-- **Removed** `data_loading_step` - DataFrame already available as artifact
-- `data_validation_check_step` takes DataFrame directly, returns report only
-- `save_validation_report_step` properly implemented for optional JSON export
-- Steps pass actual artifacts (DataFrames, dicts), not paths
-- ZenML handles all artifact serialization and storage
-
-### Pipeline Layer Changes
-
-**Before**:
-
-```python
-validation_config = data_validation_config_step(...)
-loaded_data = data_loading_step(dataset_path=cleaned_data)  # ❌ Redundant
-validation_report, validator = data_validation_check_step(...)  # ❌ Extra return
-validation_report_path = save_validation_report_step(report, validator)  # ❌ Missing impl
-```
-
-**After**:
-
-```python
-validation_config = data_validation_config_step(...)
-validation_report = data_validation_check_step(config, cleaned_data)  # ✓ Direct artifact
-validation_report_path = save_validation_report_step(validation_report)  # ✓ Optional JSON
-```
-
 ## Validation Checks
 
 ### 1. Row Count Validation
@@ -257,10 +212,9 @@ Pipeline → Catches ValueError, logs error, halts execution
 
 ## Remaining Issues
 
-1. **Pipeline artifact flow**: Later steps (feature engineering) may still expect file paths instead of DataFrame artifacts - to be addressed in next refactoring
-2. **No warning mode**: Cannot proceed with validation warnings - only errors
-3. **No data profiling**: Validation checks are rule-based, not statistical profiling
-4. **No drift detection**: No comparison against previous dataset versions
+1. **No warning mode**: Cannot proceed with validation warnings - only errors
+2. **No data profiling**: Validation checks are rule-based, not statistical profiling
+3. **No drift detection**: No comparison against previous dataset versions
 
 ## Future Enhancements
 
