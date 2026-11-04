@@ -27,7 +27,8 @@ Implement a modular, focused data validation process using ZenML pipeline orches
 **Purpose**: Define validation rules, thresholds, and expected data characteristics
 
 **Responsibilities**:
-- Define expected schema (columns, data types)
+
+- Define expected schema (columns and their categories)
 - Specify expected categorical values
 - Set quality thresholds (missing percentages, row counts)
 - Define numeric value ranges from EDA
@@ -65,6 +66,7 @@ Implement a modular, focused data validation process using ZenML pipeline orches
 **Validation Report Structure**:
 ```python
 {
+    "output_dir": str
     "row_count": {"passed": bool, "row_count": int, "minimum_required": int},
     "schema": {"passed": bool, "missing_columns": list, "extra_columns": list, "type_issues": list},
     "missing_values": {"passed": bool, "columns_with_missing": dict, "threshold_violations": dict},
@@ -224,6 +226,7 @@ Pipeline → Catches ValueError, logs error, halts execution
 4. Generate data quality dashboard with visualization
 5. Support incremental validation for large datasets
 6. Add custom validation rule plugins
+7. Make cleaning rules configurable via YAML
 
 ## Related Documents
 
@@ -232,3 +235,6 @@ Pipeline → Catches ValueError, logs error, halts execution
 - `src/steps/data_validation_step.py` - ZenML step definitions
 - `src/pipeline/train_pipeline.py` - Pipeline orchestration
 - `docs/adr/data_ingestion.md` - Upstream data ingestion architecture
+
+**Last Updated:** 4th-11-2026  
+**Maintainer:** Joseph Ohigwere Adamu
