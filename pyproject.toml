@@ -31,7 +31,7 @@ dependencies = [
     "zenml",
     "ipykernel",
     "types-requests",
-    "mlflow"
+    "mlflow",
 ]
 
 [project.optional-dependencies]
