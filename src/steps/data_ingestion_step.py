@@ -74,30 +74,6 @@ def data_acquisition_step(config: DataIngestionConfig
     return ingestion, raw_data
 
 @step
-def data_cleaning_step(ingestion_object, raw_data: pd.DataFrame) -> Annotated[Path, "
-versioned_dataset_path"]:
-    """Clean and label the student performance dataset."""
-
-    try:
-        # Clean and label the data
-        logger.info("Cleaning and labeling dataset")
-        cleaned_data, shape = ingestion_object.clean_and_label(raw_data)
-        logger.info(
-            "Dataset cleaned",
-            shape=shape,
-        )
-
-    except ValueError as exc:
-        logger.error("Data cleaning failed: validation error", error=str(exc))
-        raise
-    
-    except Exception as exc:
-        logger.error("Data cleaning failed: unexpected error", error=str(exc))
-        raise
-    
-    return cleaned_data, shape
-
-@step
 def collect_metadata_step(ingestion_object) -> dict:
 
     try:
