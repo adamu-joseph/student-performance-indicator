@@ -1,20 +1,23 @@
 # Data Ingestion Architecture
 
-## Status
-Implemented
+Status: Implemented
 
 ## Context
-The student performance prediction system requires a robust data ingestion pipeline to acquire, clean, and prepare raw student performance data for downstream ML tasks. The pipeline must handle configuration management, data validation, and metadata tracking.
+
+The student performance prediction system requires a robust data ingestion pipeline to acquire, clean, and prepare raw student performance data for downstream ML tasks. The pipeline must handle configuration management, basic data validation, and metadata tracking.
 
 ## Decision
-Implement a multi-step data ingestion process using ZenML pipeline orchestration, broken into four discrete steps with clear separation of concerns.
+
+Implement a multi-step data ingestion process using ZenML pipeline orchestration, broken into discrete steps with clear separation of concerns.
 
 ## Architecture
 
 ### 1. Configuration Loading (`data_ingestion_config_step`)
+
 **Purpose**: Load and validate ingestion settings from YAML configuration
 
 **Responsibilities**:
+
 - Load configuration from YAML file using `DataIngestionConfig.from_yaml()`
 - Validate required fields:
   - `source`: Data source type (currently supports `device` only)
@@ -30,6 +33,7 @@ Implement a multi-step data ingestion process using ZenML pipeline orchestration
 **Output**: Validated `DataIngestionConfig` object
 
 ### 2. Data Acquisition (`data_acquisition_step`)
+
 **Purpose**: Read raw data from the local file system
 
 **Responsibilities**:
@@ -42,6 +46,7 @@ Implement a multi-step data ingestion process using ZenML pipeline orchestration
 **Output**: Raw pandas DataFrame, DataIngestion object
 
 ### 3. Cleaning & Labeling (`data_cleaning_step`)
+
 **Purpose**: Clean and prepare raw data for validation and modeling
 
 **Responsibilities**:
@@ -59,6 +64,7 @@ Implement a multi-step data ingestion process using ZenML pipeline orchestration
 **Output**: Cleaned pandas DataFrame, tuple of (rows, columns)
 
 ### 4. Metadata Collection (`collect_metadata_step`)
+
 **Purpose**: Capture ingestion metadata for versioning and tracking
 
 **Responsibilities**:
@@ -85,12 +91,14 @@ YAML Config → Config Loading → Data Acquisition → Cleaning & Labeling → 
 ## Constraints
 
 ### Current Limitations
+
 1. **Data source**: Only supports local file system (`device`), no remote sources
 2. **File formats**: Hardcoded to CSV via `pd.read_csv()`
 3. **Cleaning strategy**: Fixed cleaning rules (no configurable cleaning policies)
 4. **Target handling**: Assumes single target column only
 
 ### Quality Guarantees
+
 - No duplicate records in output
 - No all-null rows in output
 - Target column exists and contains no null values
@@ -100,6 +108,7 @@ YAML Config → Config Loading → Data Acquisition → Cleaning & Labeling → 
 ## Consequences
 
 ### Positive
+
 - **Modularity**: Clear separation of concerns across 4 pipeline steps
 - **Validation**: Early validation of configuration and data quality
 - **Traceability**: Metadata collection enables dataset versioning
@@ -107,12 +116,14 @@ YAML Config → Config Loading → Data Acquisition → Cleaning & Labeling → 
 - **Error handling**: Descriptive errors with logging at each stage
 
 ### Negative
+
 - **Inflexibility**: Hardcoded to CSV and local files only
 - **Fixed cleaning**: No support for custom cleaning rules via config
 - **Memory constraints**: Loads entire dataset into memory (no streaming)
 - **Single-file only**: Cannot batch-process multiple files
 
 ## Future Considerations
+
 1. Add support for remote data sources (S3, GCS, URLs)
 2. Support additional file formats (Parquet, JSON, Excel)
 3. Make cleaning rules configurable via YAML
@@ -121,7 +132,11 @@ YAML Config → Config Loading → Data Acquisition → Cleaning & Labeling → 
 6. Support multi-file ingestion with concatenation
 
 ## Related Documents
+
 - `src/components/data_ingestion.py` - Implementation
 - `src/steps/data_ingestion_step.py` - ZenML step definitions
 - `src/pipeline/train_pipeline.py` - Pipeline orchestration
 - `config/data_ingestion_config.yaml` - Configuration schema
+
+**Last Updated:** 2026-09-01  
+**Maintainer:** Adamu Joseph Ohigwere
