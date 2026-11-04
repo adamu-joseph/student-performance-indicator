@@ -56,4 +56,4 @@ Main pipeline uses the CRISP-DM framework for implementaion
 ---
 
 **Last Updated:** 2026-09-01  
-**Maintainer:** Adamu Joseph Ohigwere
+**Maintainer:** Joseph Ohigwere Adamu
