@@ -362,3 +362,6 @@ This report documents findings from the raw-data EDA phase. The next stages are:
 3. Validate that model predictions generalize to unseen data and that the pipeline preserves schema consistency end-to-end.
 
 All subsequent modeling conclusions should be based on validated model performance, not on the exploratory associations documented here.
+
+**Last Updated:** 4th-11-2026 
+**Maintainer:** Joseph Ohigwere Adamu
