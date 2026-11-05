@@ -49,10 +49,10 @@ class DataCleaningConfig:
             A validated DataCleaningConfig instance.
         """
         path = Path(config_path)
-        _validate_path(path)
-        raw_config = _load_config(path)
-        values = _get_required_values(raw_config)
-        _validate_config_values(values)
+        cls._validate_path(path)
+        raw_config = cls._load_config(path)
+        values = cls._get_required_values(raw_config)
+        cls._validate_config_values(values)
 
         return cls(
             output_dir=str(values['config'].get('output_dir', "artifacts/reports/cleaning")),
@@ -72,63 +72,63 @@ class DataCleaningConfig:
             minimum_rows_retained=int(values['post_cleaning_validation'].get('minimum_rows_retained', 4500)),
         )
 
+    @staticmethod
+    def _validate_path(path: Path) -> None:
+        """Validate that the configuration file exists."""
+        if not path.exists():
+            logger.error("Cleaning config not found", path=str(path))
+            raise FileNotFoundError(f"Cleaning config not found: {path}")
 
-def _validate_path(path: Path) -> None:
-    """Validate that the configuration file exists."""
-    if not path.exists():
-        logger.error("Cleaning config not found", path=str(path))
-        raise FileNotFoundError(f"Cleaning config not found: {path}")
+    @staticmethod
+    def _load_config(path: Path) -> dict[str, Any]:
+        """Load the YAML configuration file."""
+        try:
+            with path.open("r", encoding="utf-8") as config_file:
+                raw_config: dict[str, Any] = yaml.safe_load(config_file) or {}
+            return raw_config
+        except yaml.YAMLError as error:
+            logger.error("Failed to parse cleaning YAML", path=str(path))
+            raise ValueError(f"Invalid cleaning YAML: {path}") from error
 
+    @staticmethod
+    def _get_required_values(raw_config: dict[str, Any]) -> dict[str, Any]:
+        """Extract required sections from the configuration."""
+        try:
+            config = raw_config.get("config", {})
+            missing_value_strategies = raw_config.get("missing_value_strategies", {})
+            column_specific_strategies = raw_config.get("column_specific_strategies", {})
+            duplicate_handling = raw_config.get("duplicate_handling", {})
+            outlier_handling = raw_config.get("outlier_handling", {})
+            type_corrections = raw_config.get("type_corrections", {})
+            post_cleaning_validation = raw_config.get("post_cleaning_validation", {})
 
-def _load_config(path: Path) -> dict[str, Any]:
-    """Load the YAML configuration file."""
-    try:
-        with path.open("r", encoding="utf-8") as config_file:
-            raw_config: dict[str, Any] = yaml.safe_load(config_file) or {}
-        return raw_config
-    except yaml.YAMLError as error:
-        logger.error("Failed to parse cleaning YAML", path=str(path))
-        raise ValueError(f"Invalid cleaning YAML: {path}") from error
+            return {
+                "config": config,
+                "missing_value_strategies": missing_value_strategies,
+                "column_specific_strategies": column_specific_strategies,
+                "duplicate_handling": duplicate_handling,
+                "outlier_handling": outlier_handling,
+                "type_corrections": type_corrections,
+                "post_cleaning_validation": post_cleaning_validation,
+            }
+        except KeyError as exc:
+            logger.error("Could not find required sections in config file")
+            raise KeyError("Could not find required sections in config file") from exc
 
+    @staticmethod
+    def _validate_config_values(values: dict[str, Any]) -> None:
+        """Validate configuration values."""
+        if not isinstance(values.get("config"), dict):
+            raise ValueError("'config' section must be a mapping")
 
-def _get_required_values(raw_config: dict[str, Any]) -> dict[str, Any]:
-    """Extract required sections from the configuration."""
-    try:
-        config = raw_config.get("config", {})
-        missing_value_strategies = raw_config.get("missing_value_strategies", {})
-        column_specific_strategies = raw_config.get("column_specific_strategies", {})
-        duplicate_handling = raw_config.get("duplicate_handling", {})
-        outlier_handling = raw_config.get("outlier_handling", {})
-        type_corrections = raw_config.get("type_corrections", {})
-        post_cleaning_validation = raw_config.get("post_cleaning_validation", {})
+        if not isinstance(values.get("missing_value_strategies"), dict):
+            raise ValueError("'missing_value_strategies' section must be a mapping")
 
-        return {
-            "config": config,
-            "missing_value_strategies": missing_value_strategies,
-            "column_specific_strategies": column_specific_strategies,
-            "duplicate_handling": duplicate_handling,
-            "outlier_handling": outlier_handling,
-            "type_corrections": type_corrections,
-            "post_cleaning_validation": post_cleaning_validation,
-        }
-    except KeyError as exc:
-        logger.error("Could not find required sections in config file")
-        raise KeyError("Could not find required sections in config file") from exc
+        if not isinstance(values.get("duplicate_handling"), dict):
+            raise ValueError("'duplicate_handling' section must be a mapping")
 
-
-def _validate_config_values(values: dict[str, Any]) -> None:
-    """Validate configuration values."""
-    if not isinstance(values.get("config"), dict):
-        raise ValueError("'config' section must be a mapping")
-
-    if not isinstance(values.get("missing_value_strategies"), dict):
-        raise ValueError("'missing_value_strategies' section must be a mapping")
-
-    if not isinstance(values.get("duplicate_handling"), dict):
-        raise ValueError("'duplicate_handling' section must be a mapping")
-
-    if not isinstance(values.get("outlier_handling"), dict):
-        raise ValueError("'outlier_handling' section must be a mapping")
+        if not isinstance(values.get("outlier_handling"), dict):
+            raise ValueError("'outlier_handling' section must be a mapping")
 
 
 class DataCleaning:
