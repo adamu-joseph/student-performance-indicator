@@ -205,29 +205,4 @@ def train_pipeline(
         x_test_shape=x_test.shape,
     )
 
-
-
-# TODO: Refactor quick_train_pipeline after all steps are refactored
-# @pipeline(enable_cache=True)
-# def quick_train_pipeline() -> None:
-#     """Lightweight training pipeline using default configurations.
-#
-#     This is a simplified version of the full training pipeline that uses
-#     all default configuration files. Ideal for quick experiments and
-#     development iteration.
-#
-#     Executes:
-#     1. Data Ingestion (default config)
-#     2. Data Validation (default config)
-#     3. Feature Engineering (default config)
-#     4. Model Training (default config)
-#     5. Model Evaluation (default config)
-#
-#     Returns:
-#         None. Artifacts are automatically tracked by ZenML.
-#     """
-#     # Will be re-enabled after model training and evaluation refactoring
-#     pass
-
-
-__all__ = ["train_pipeline"]  # quick_train_pipeline temporarily disabled pending refactoring
+__all__ = ["train_pipeline"]
