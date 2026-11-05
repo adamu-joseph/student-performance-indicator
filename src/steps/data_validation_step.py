@@ -54,7 +54,10 @@ def data_validation_config_step(
 def data_validation_check_step(
     config: DataValidationConfig,
     data: pd.DataFrame,
-) -> Annotated[dict[str, Any], "validation_report"]:
+) -> tuple[
+    Annotated[str, "output_dir"],
+    Annotated[dict[str, Any], "validation_report"],
+]:
     """Run comprehensive data quality checks and return validation report.
 
     This step performs validation checks:

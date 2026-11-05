@@ -110,7 +110,11 @@ class DataIngestionConfig:
     def _get_required_values(raw_config: dict[str, Any]) -> dict[str, Any]:
         """Get the required values from the configuration."""
         try:
-            values = raw_config.get("config")
+            values: Any = raw_config.get("config")
+            if values is None:
+                raise KeyError("'config' key not found in configuration")
+            if not isinstance(values, dict):
+                raise ValueError("'config' value must be a dictionary")
             return values
         except KeyError as exc:
             logger.error("Could not find required keys ['config'] in config file")

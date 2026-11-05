@@ -286,7 +286,8 @@ class ModelEvaluation:
         Returns:
             Array of predictions.
         """
-        return model.predict(x_test)
+        predictions: np.ndarray = model.predict(x_test)
+        return predictions
 
     def evaluate_model(
         self,

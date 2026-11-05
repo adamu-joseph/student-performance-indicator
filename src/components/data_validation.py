@@ -141,7 +141,7 @@ class DataValidation:
         """
         self.config = config
 
-    def validate(self, data: pd.DataFrame) -> dict[str, Any]:
+    def validate(self, data: pd.DataFrame) -> tuple[str, dict[str, Any]]:
         """Run all validation checks and return a consolidated report.
 
         Args:
