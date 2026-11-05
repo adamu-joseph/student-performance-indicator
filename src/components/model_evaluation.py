@@ -13,7 +13,6 @@ import yaml
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 from utils.logger import get_logger
-from utils.utils import load_object
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "model_evaluation_config.yaml"
@@ -91,14 +90,37 @@ def _resolve_path(value: str | Path) -> Path:
 class ModelEvaluation:
     """Evaluate model performance with comprehensive metrics and analysis."""
 
-    def __init__(self, config_path: Path | str = DEFAULT_CONFIG_PATH) -> None:
-        """Initialize model evaluation from the configured YAML file.
+    def __init__(self, config: ModelEvaluationConfig) -> None:
+        """Initialize model evaluation with the provided configuration.
 
         Args:
-            config_path: Path to the YAML configuration file.
+            config: A validated ModelEvaluationConfig instance.
         """
+        self.config = config
 
-        self.config = ModelEvaluationConfig.from_yaml(config_path)
+    def _calculate_single_metric(
+        self, metric_name: str, y_true: np.ndarray, y_pred: np.ndarray
+    ) -> float:
+        """Calculate a single evaluation metric.
+
+        Args:
+            metric_name: Name of the metric to compute.
+            y_true: True target values.
+            y_pred: Predicted target values.
+
+        Returns:
+            Computed metric value.
+        """
+        if metric_name == "r2_score":
+            return float(r2_score(y_true, y_pred))
+        elif metric_name == "mean_absolute_error":
+            return float(mean_absolute_error(y_true, y_pred))
+        elif metric_name == "root_mean_squared_error":
+            mse = mean_squared_error(y_true, y_pred)
+            return float(np.sqrt(mse))
+        else:
+            logger.warning("Unknown metric", metric_name=metric_name)
+            return 0.0
 
     def compute_metrics(
         self, y_true: np.ndarray, y_pred: np.ndarray
@@ -112,21 +134,12 @@ class ModelEvaluation:
         Returns:
             Dictionary mapping metric names to computed values.
         """
-
         metrics = {}
 
-        if "r2_score" in self.config.metrics:
-            metrics["r2_score"] = float(r2_score(y_true, y_pred))
-            logger.info("R² Score computed", value=metrics["r2_score"])
-
-        if "mean_absolute_error" in self.config.metrics:
-            metrics["mean_absolute_error"] = float(mean_absolute_error(y_true, y_pred))
-            logger.info("MAE computed", value=metrics["mean_absolute_error"])
-
-        if "root_mean_squared_error" in self.config.metrics:
-            mse = mean_squared_error(y_true, y_pred)
-            metrics["root_mean_squared_error"] = float(np.sqrt(mse))
-            logger.info("RMSE computed", value=metrics["root_mean_squared_error"])
+        for metric_name in self.config.metrics:
+            value = self._calculate_single_metric(metric_name, y_true, y_pred)
+            metrics[metric_name] = value
+            logger.info("Metric computed", metric=metric_name, value=value)
 
         return metrics
 
@@ -263,30 +276,47 @@ class ModelEvaluation:
 
         return checks
 
+    def _generate_predictions(self, model: Any, x_test: np.ndarray) -> np.ndarray:
+        """Generate predictions using the fitted model.
+
+        Args:
+            model: Fitted model instance.
+            x_test: Test features.
+
+        Returns:
+            Array of predictions.
+        """
+        return model.predict(x_test)
+
     def evaluate_model(
         self,
-        model_path: Path,
+        model: Any,
         x_test: np.ndarray,
         y_test: np.ndarray,
         model_name: str,
-    ) -> dict[str, Any]:
+    ) -> tuple[dict[str, Any], np.ndarray]:
         """Complete model evaluation with metrics, residuals, and segments.
 
+        Orchestrates the complete evaluation pipeline:
+        1. Generate predictions using fitted model
+        2. Compute evaluation metrics
+        3. Analyze residuals
+        4. Perform segment analysis
+        5. Check threshold compliance
+
         Args:
-            model_path: Path to the saved model file.
+            model: Fitted model instance (from training step artifact).
             x_test: Test features.
             y_test: Test labels.
             model_name: Name of the model being evaluated.
 
         Returns:
-            Dictionary containing all evaluation results.
+            Tuple of (evaluation_results_dict, predictions_array).
         """
-
         logger.info("Starting model evaluation", model_name=model_name)
 
-        # Load model and generate predictions
-        model = load_object(model_path)
-        y_pred = model.predict(x_test)
+        # Generate predictions
+        y_pred = self._generate_predictions(model, x_test)
         logger.info("Predictions generated", sample_count=len(y_pred))
 
         # Compute metrics
@@ -318,7 +348,7 @@ class ModelEvaluation:
             thresholds_passed=all_passed,
         )
 
-        return results
+        return results, y_pred
 
     def save_predictions(
         self, y_true: np.ndarray, y_pred: np.ndarray, model_name: str
@@ -379,4 +409,4 @@ class ModelEvaluation:
         return report_path
 
 
-__all__ = ["ModelEvaluation"]
+__all__ = ["ModelEvaluationConfig", "ModelEvaluation"]

@@ -31,8 +31,6 @@ logger = get_logger()
 class FeatureEngineeringConfig:
     """Configuration for feature transformation and storage."""
 
-    input_dir: Path
-    output_dir: Path
     test_size: float
     random_state: int
     target_column: str
@@ -43,9 +41,7 @@ class FeatureEngineeringConfig:
     scaling_method: str
     missing_indicator_columns: tuple[str, ...]
 
-    required: ClassVar[frozenset[str]] = frozenset(
-        {"input_dir", "output_dir", "test_size", "random_state"}
-    )
+    required: ClassVar[frozenset[str]] = frozenset({"test_size", "random_state"})
 
     @classmethod
     def from_yaml(
@@ -110,8 +106,6 @@ class FeatureEngineeringConfig:
         }
 
         return cls(
-            input_dir=_resolve_path(config["input_dir"]),
-            output_dir=_resolve_path(config["output_dir"]),
             test_size=float(config["test_size"]),
             random_state=int(config["random_state"]),
             target_column=str(config.get("target_column", "Exam_Score")),
@@ -126,24 +120,16 @@ class FeatureEngineeringConfig:
         )
 
 
-def _resolve_path(value: str | Path) -> Path:
-    """Resolve relative configuration paths from the project root."""
-
-    path = Path(value)
-    return path if path.is_absolute() else PROJECT_ROOT / path
-
-
 class FeatureEngineering:
     """Transform raw data into model-ready features with versioned artifacts."""
 
-    def __init__(self, config_path: Path | str = DEFAULT_CONFIG_PATH) -> None:
-        """Initialize feature engineering from the configured YAML file.
+    def __init__(self, config: FeatureEngineeringConfig) -> None:
+        """Initialize feature engineering with the provided configuration.
 
         Args:
-            config_path: Path to the YAML configuration file.
+            config: A validated FeatureEngineeringConfig instance.
         """
-
-        self.config = FeatureEngineeringConfig.from_yaml(config_path)
+        self.config = config
 
     def split_data(
         self, data: pd.DataFrame
@@ -196,6 +182,210 @@ class FeatureEngineering:
                 result[f"{col}_missing"] = result[col].isna().astype(int)
         return result
 
+    def _get_scaler(self) -> Any:
+        """Get scaler instance from configuration.
+
+        Returns:
+            Instantiated scaler based on config scaling_method.
+
+        Raises:
+            ValueError: If scaling method is unknown.
+        """
+        scaler_map = {
+            "functiontransformer": FunctionTransformer,
+            "onehotencoder": OneHotEncoder,
+            "ordinalencoder": OrdinalEncoder,
+            "robustscaler": RobustScaler,
+        }
+
+        scaler_class = scaler_map.get(self.config.scaling_method.lower())
+
+        if scaler_class is None:
+            logger.error("Unknown scaling method", method=self.config.scaling_method)
+            raise ValueError(f"Unknown scaling method: {self.config.scaling_method}")
+
+        return scaler_class()
+
+    def _build_numeric_pipeline(
+        self, x_train: pd.DataFrame, scaler: Any
+    ) -> tuple[str, Pipeline, list[str]] | None:
+        """Build pipeline for standard numeric features.
+
+        Args:
+            x_train: Training DataFrame to check column presence.
+            scaler: Scaler instance to use.
+
+        Returns:
+            Transformer tuple (name, pipeline, columns) or None if no columns.
+        """
+        numeric_cols = [
+            col
+            for col in self.config.scaling_columns
+            if col in x_train.columns and col != "Tutoring_Sessions"
+        ]
+
+        if not numeric_cols:
+            return None
+
+        numeric_pipeline = Pipeline(
+            [
+                ("imputer", SimpleImputer(strategy="median")),
+                ("scaler", scaler),
+            ]
+        )
+        logger.info(
+            "Numeric features pipeline initialized", numeric_count=len(numeric_cols)
+        )
+        return ("numeric", numeric_pipeline, numeric_cols)
+
+    def _build_tutoring_pipeline(
+        self, x_train: pd.DataFrame, scaler: Any
+    ) -> tuple[str, Pipeline, list[str]] | None:
+        """Build pipeline for Tutoring_Sessions with log transformation.
+
+        Args:
+            x_train: Training DataFrame to check column presence.
+            scaler: Scaler instance to use.
+
+        Returns:
+            Transformer tuple (name, pipeline, columns) or None if column missing.
+        """
+        if "Tutoring_Sessions" not in x_train.columns:
+            logger.warning("Tutoring_Sessions column missing from training data")
+            return None
+
+        tutoring_pipeline = Pipeline(
+            [
+                ("imputer", SimpleImputer(strategy="median")),
+                (
+                    "log",
+                    FunctionTransformer(
+                        func=np.log1p, inverse_func=np.expm1, validate=True
+                    ),
+                ),
+                ("scaler", scaler),
+            ]
+        )
+        logger.info("Tutoring_Sessions pipeline initialized")
+        return ("tutoring", tutoring_pipeline, ["Tutoring_Sessions"])
+
+    def _build_ordinal_pipeline(
+        self, x_train: pd.DataFrame
+    ) -> tuple[str, Pipeline, list[str]] | None:
+        """Build pipeline for ordinal categorical features.
+
+        Args:
+            x_train: Training DataFrame to check column presence.
+
+        Returns:
+            Transformer tuple (name, pipeline, columns) or None if no columns.
+        """
+        ordinal_cols = [
+            col for col in self.config.ordinal_mappings if col in x_train.columns
+        ]
+
+        if not ordinal_cols:
+            return None
+
+        ordinal_categories = [
+            self.config.ordinal_mappings[col] for col in ordinal_cols
+        ]
+        ordinal_pipeline = Pipeline(
+            [
+                ("imputer", SimpleImputer(strategy="most_frequent")),
+                (
+                    "encoder",
+                    OrdinalEncoder(
+                        categories=ordinal_categories,
+                        handle_unknown="use_encoded_value",
+                        unknown_value=-1,
+                    ),
+                ),
+            ]
+        )
+        logger.info(
+            "Ordinal features pipeline initialized", ordinal_count=len(ordinal_cols)
+        )
+        return ("ordinal", ordinal_pipeline, ordinal_cols)
+
+    def _build_nominal_pipeline(
+        self, x_train: pd.DataFrame
+    ) -> tuple[str, Pipeline, list[str]] | None:
+        """Build pipeline for nominal categorical features.
+
+        Args:
+            x_train: Training DataFrame to check column presence.
+
+        Returns:
+            Transformer tuple (name, pipeline, columns) or None if no columns.
+        """
+        nominal_cols = [
+            col for col in self.config.nominal_mappings if col in x_train.columns
+        ]
+
+        if not nominal_cols:
+            return None
+
+        nominal_categories = [
+            self.config.nominal_mappings[col] for col in nominal_cols
+        ]
+        nominal_pipeline = Pipeline(
+            [
+                ("imputer", SimpleImputer(strategy="most_frequent")),
+                (
+                    "encoder",
+                    OneHotEncoder(
+                        drop="if_binary",
+                        categories=nominal_categories,
+                        handle_unknown="ignore",
+                        sparse_output=False,
+                    ),
+                ),
+            ]
+        )
+        logger.info(
+            "Nominal features pipeline initialized", nominal_count=len(nominal_cols)
+        )
+        return ("nominal", nominal_pipeline, nominal_cols)
+
+    def _build_binary_pipeline(
+        self, x_train: pd.DataFrame
+    ) -> tuple[str, Pipeline, list[str]] | None:
+        """Build pipeline for binary categorical features.
+
+        Args:
+            x_train: Training DataFrame to check column presence.
+
+        Returns:
+            Transformer tuple (name, pipeline, columns) or None if no columns.
+        """
+        binary_cols = [
+            col for col in self.config.binary_mappings if col in x_train.columns
+        ]
+
+        if not binary_cols:
+            return None
+
+        binary_categories = [self.config.binary_mappings[col] for col in binary_cols]
+        binary_pipeline = Pipeline(
+            [
+                ("imputer", SimpleImputer(strategy="most_frequent")),
+                (
+                    "encoder",
+                    OneHotEncoder(
+                        drop="if_binary",
+                        categories=binary_categories,
+                        handle_unknown="ignore",
+                        sparse_output=False,
+                    ),
+                ),
+            ]
+        )
+        logger.info(
+            "Binary features pipeline initialized", binary_count=len(binary_cols)
+        )
+        return ("binary", binary_pipeline, binary_cols)
+
     def build_preprocessor(self, x_train: pd.DataFrame) -> ColumnTransformer:
         """Build a sklearn preprocessing pipeline from configuration.
 
@@ -205,156 +395,37 @@ class FeatureEngineering:
         Returns:
             A configured but unfitted ColumnTransformer.
         """
-
         transformers: list[tuple[str, Any, list[str]]] = []
 
-        numeric_cols = [
-            col
-            for col in self.config.scaling_columns
-            if col in x_train.columns and col != "Tutoring_Sessions"
-        ]
+        # Get scaler instance
+        scaler = self._get_scaler()
 
-        # Map string names to actual scaler classes
-        scaler_map = {
-            "functiontransformer": FunctionTransformer,
-            "onehotencoder": OneHotEncoder,
-            "ordinalencoder": OrdinalEncoder,
-            "robustscaler": RobustScaler,
-        }
+        # Build numeric pipeline
+        numeric_transformer = self._build_numeric_pipeline(x_train, scaler)
+        if numeric_transformer:
+            transformers.append(numeric_transformer)
 
-        # Get the scaler class from the config string
-        scaler_class = scaler_map.get(self.config.scaling_method.lower())
+        # Build tutoring sessions pipeline
+        tutoring_transformer = self._build_tutoring_pipeline(x_train, scaler)
+        if tutoring_transformer:
+            transformers.append(tutoring_transformer)
 
-        if scaler_class is None:
-            logger.error("Unknown scaling method", method=self.config.scaling_method)
-            raise ValueError(f"Unknown scaling method: {self.config.scaling_method}")
+        # Build ordinal pipeline
+        ordinal_transformer = self._build_ordinal_pipeline(x_train)
+        if ordinal_transformer:
+            transformers.append(ordinal_transformer)
 
-        # Instantiate the scaler
-        scaler = scaler_class()
+        # Build nominal pipeline
+        nominal_transformer = self._build_nominal_pipeline(x_train)
+        if nominal_transformer:
+            transformers.append(nominal_transformer)
 
-        if numeric_cols:
-            numeric_pipeline = Pipeline(
-                [
-                    (
-                        "imputer",
-                        SimpleImputer(strategy="median"),
-                    ),  # handles missing values
-                    ("scaler", scaler),  # scales the data
-                ]
-            )
-            transformers.append(("numeric", numeric_pipeline, numeric_cols))
-            logger.info(
-                "Numeric features pipeline initialized", numeric_count=len(numeric_cols)
-            )
+        # Build binary pipeline
+        binary_transformer = self._build_binary_pipeline(x_train)
+        if binary_transformer:
+            transformers.append(binary_transformer)
 
-        if "Tutoring_Sessions" in x_train.columns:
-            tutoring_pipeline = Pipeline(
-                [
-                    (
-                        "imputer",
-                        SimpleImputer(strategy="median"),
-                    ),  # handles missing values
-                    (
-                        "log",
-                        FunctionTransformer(
-                            func=np.log1p, inverse_func=np.expm1, validate=True
-                        ),
-                    ),  # reduce skewness
-                    ("scaler", scaler),  # scales the data
-                ]
-            )
-            transformers.append(("tutoring", tutoring_pipeline, ["Tutoring_Sessions"]))
-            logger.info("Tutoring_Sessions pipeline initialized")
-
-        else:
-            logger.critical(
-                "Tutoring_Sessions column missing from training data; cannot apply log transformation"
-            )
-
-        ordinal_cols = [
-            col for col in self.config.ordinal_mappings if col in x_train.columns
-        ]
-        if ordinal_cols:
-            ordinal_categories = [
-                self.config.ordinal_mappings[col] for col in ordinal_cols
-            ]
-            ordinal_pipeline = Pipeline(
-                [
-                    ("imputer", SimpleImputer(strategy="most_frequent")),
-                    (
-                        "encoder",
-                        OrdinalEncoder(
-                            categories=ordinal_categories,
-                            handle_unknown="use_encoded_value",
-                            unknown_value=-1,
-                        ),
-                    ),
-                ]
-            )
-            transformers.append(("ordinal", ordinal_pipeline, ordinal_cols))
-            logger.info(
-                "Ordinal features pipeline initialized", ordinal_count=len(ordinal_cols)
-            )
-
-        # Collect nominal columns that exist in the training set
-        nominal_cols = [
-            col for col in self.config.nominal_mappings if col in x_train.columns
-        ]
-
-        if nominal_cols:
-            # Extract categories for each nominal column
-            nominal_categories = [
-                self.config.nominal_mappings[col] for col in nominal_cols
-            ]
-
-            # Build pipeline for nominal features
-            nominal_pipeline = Pipeline(
-                [
-                    ("imputer", SimpleImputer(strategy="most_frequent")),
-                    (
-                        "encoder",
-                        OneHotEncoder(
-                            drop="if_binary",
-                            categories=nominal_categories,
-                            handle_unknown="ignore",
-                            sparse_output=False,
-                        ),
-                    ),
-                ]
-            )
-
-            # Add to transformers list
-            transformers.append(("nominal", nominal_pipeline, nominal_cols))
-            logger.info(
-                "Nominal features pipeline initialized", nominal_count=len(nominal_cols)
-            )
-
-        binary_cols = [
-            col for col in self.config.binary_mappings if col in x_train.columns
-        ]
-        if binary_cols:
-            binary_categories = [
-                self.config.binary_mappings[col] for col in binary_cols
-            ]
-            binary_pipeline = Pipeline(
-                [
-                    ("imputer", SimpleImputer(strategy="most_frequent")),
-                    (
-                        "encoder",
-                        OneHotEncoder(
-                            drop="if_binary",
-                            categories=binary_categories,
-                            handle_unknown="ignore",
-                            sparse_output=False,
-                        ),
-                    ),
-                ]
-            )
-            transformers.append(("binary", binary_pipeline, binary_cols))
-            logger.info(
-                "Binary features pipeline initialized", binary_count=len(binary_cols)
-            )
-
+        # Add missing indicator columns (passthrough)
         indicator_cols = [
             f"{col}_missing"
             for col in self.config.missing_indicator_columns
@@ -367,20 +438,9 @@ class FeatureEngineering:
                 indicator_count=len(indicator_cols),
             )
 
-        preprocessor = ColumnTransformer(
-            transformers=transformers,
-            remainder="drop",
-        )
+        preprocessor = ColumnTransformer(transformers=transformers, remainder="drop")
 
-        logger.info(
-            "Preprocessor built",
-            numeric_count=len(numeric_cols),
-            kurt_count=len(["Tutoring_Sessions"]),
-            ordinal_count=len(ordinal_cols),
-            nominal_count=len(nominal_cols),
-            binary_count=len(binary_cols),
-            indicator_count=len(indicator_cols),
-        )
+        logger.info("Preprocessor built", transformer_count=len(transformers))
         return preprocessor
 
     def fit_transform(
@@ -421,49 +481,7 @@ class FeatureEngineering:
         Returns:
             List of feature names in output column order.
         """
-
         return list(preprocessor.get_feature_names_out())
 
-    def save_artifacts(
-        self,
-        preprocessor: ColumnTransformer,
-        x_train: np.ndarray,
-        x_test: np.ndarray,
-        y_train: pd.Series,
-        y_test: pd.Series,
-    ) -> dict[str, Path]:
-        """Save the fitted preprocessor and processed arrays to the feature store.
 
-        Args:
-            preprocessor: The fitted ColumnTransformer.
-            x_train: Processed training features.
-            x_test: Processed test features.
-            y_train: Training labels.
-            y_test: Test labels.
-
-        Returns:
-            A mapping of artifact names to their file paths.
-        """
-
-        output = self.config.output_dir
-        output.mkdir(parents=True, exist_ok=True)
-
-        paths = {
-            "preprocessor": output / "preprocessor.dill",
-            "X_train": output / "X_train.npy",
-            "X_test": output / "X_test.npy",
-            "y_train": output / "y_train.npy",
-            "y_test": output / "y_test.npy",
-        }
-
-        save_object(paths["preprocessor"], preprocessor)
-        np.save(paths["X_train"], x_train)
-        np.save(paths["X_test"], x_test)
-        np.save(paths["y_train"], y_train.values)
-        np.save(paths["y_test"], y_test.values)
-
-        logger.info("Feature artifacts saved", output_dir=str(output))
-        return paths
-
-
-__all__ = ["FeatureEngineering"]
+__all__ = ["FeatureEngineeringConfig", "FeatureEngineering"]

@@ -68,7 +68,7 @@ class DataValidationConfig:
 
     @staticmethod
     def _load_config(path: Path) -> dict[str, Any]:
-    """Load the YAML configuration file."""
+        """Load the YAML configuration file."""
         try:
             with path.open("r", encoding="utf-8") as config_file:
                 raw_config: dict[str, Any] = yaml.safe_load(config_file) or {}
@@ -86,7 +86,7 @@ class DataValidationConfig:
             thresholds = raw_config.get("thresholds", {})
 
             return {
-                "config": config
+                "config": config,
                 "schema": schema,
                 "thresholds": thresholds,
             }

@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import numpy as np
 from zenml import step
 
-from components.model_evaluation import ModelEvaluation
+from components import ModelEvaluationConfig, ModelEvaluation
 from utils.logger import get_logger
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -17,62 +17,88 @@ logger = get_logger()
 
 
 @step
-def model_evaluation_step(
-    model_path: Path,
-    x_test_path: Path,
-    y_test_path: Path,
-    model_name: str,
+def model_evaluation_config_step(
     config_path: str | Path = DEFAULT_CONFIG_PATH,
+) -> Annotated[ModelEvaluationConfig, "evaluation_config"]:
+    """Load and validate the model evaluation configuration.
+
+    Args:
+        config_path: Path to the YAML configuration file.
+
+    Returns:
+        A validated ModelEvaluationConfig instance.
+
+    Raises:
+        FileNotFoundError: If configuration file is not found.
+        ValueError: If configuration is invalid.
+    """
+    logger.info("Loading model evaluation config", config_path=str(config_path))
+
+    try:
+        config = ModelEvaluationConfig.from_yaml(config_path)
+        logger.info("Model evaluation configuration loaded successfully")
+        return config
+
+    except FileNotFoundError as exc:
+        logger.error("Config loading failed: file not found", error=str(exc))
+        raise
+    except ValueError as exc:
+        logger.error("Config loading failed: validation error", error=str(exc))
+        raise
+    except Exception as exc:
+        logger.error("Config loading failed: unexpected error", error=str(exc))
+        raise
+
+
+@step
+def model_evaluation_step(
+    model: Any,
+    x_test: np.ndarray,
+    y_test: np.ndarray,
+    model_name: str,
+    config: ModelEvaluationConfig,
 ) -> tuple[
-    Annotated[Path, "evaluation_report_path"],
-    Annotated[Path, "predictions_path"],
+    Annotated[dict[str, Any], "evaluation_results"],
+    Annotated[np.ndarray, "predictions"],
     Annotated[bool, "thresholds_passed"],
 ]:
     """Evaluate model performance with comprehensive metrics and analysis.
 
     This step performs complete model evaluation:
-    1. Loads the trained model and test data
-    2. Generates predictions on test set
-    3. Computes evaluation metrics (R², MAE, RMSE)
-    4. Analyzes residuals and outliers
-    5. Performs segment analysis (low/medium/high score ranges)
-    6. Checks against acceptance thresholds
-    7. Saves predictions and evaluation report
+    1. Generates predictions on test set using fitted model artifact
+    2. Computes evaluation metrics (R², MAE, RMSE)
+    3. Analyzes residuals and outliers
+    4. Performs segment analysis (low/medium/high score ranges)
+    5. Checks against acceptance thresholds
+    6. Returns evaluation results, predictions, and threshold status as artifacts
+
+    ZenML automatically serializes and stores all returned artifacts.
 
     Args:
-        model_path: Path to the saved model file.
-        x_test_path: Path to test features numpy array.
-        y_test_path: Path to test labels numpy array.
+        model: Fitted model instance from training step artifact.
+        x_test: Test features array from feature engineering step.
+        y_test: Test labels array from feature engineering step.
         model_name: Name of the model being evaluated.
-        config_path: Path to the YAML configuration file for evaluation.
+        config: A validated ModelEvaluationConfig instance.
 
     Returns:
-        Tuple of (evaluation_report_path, predictions_path, thresholds_passed).
+        Tuple of (evaluation_results, predictions, thresholds_passed) as ZenML artifacts.
     """
-
     logger.info(
         "Starting model evaluation step",
         model_name=model_name,
-        model_path=str(model_path),
-        config_path=str(config_path),
+        test_samples=len(x_test),
+        features=x_test.shape[1],
     )
 
     try:
-        # Load test data
-        logger.info("Loading test data")
-        x_test = np.load(x_test_path)
-        y_test = np.load(y_test_path)
-        logger.info(
-            "Test data loaded", samples=len(x_test), features=x_test.shape[1]
-        )
-
         # Initialize evaluator
-        evaluator = ModelEvaluation(config_path=config_path)
+        evaluator = ModelEvaluation(config=config)
 
         # Perform complete evaluation
         logger.info("Performing model evaluation")
-        evaluation_results = evaluator.evaluate_model(
-            model_path=model_path,
+        evaluation_results, y_pred = evaluator.evaluate_model(
+            model=model,
             x_test=x_test,
             y_test=y_test,
             model_name=model_name,
@@ -117,32 +143,15 @@ def model_evaluation_step(
             checks=threshold_checks,
         )
 
-        # Save predictions
-        logger.info("Saving predictions")
-        from utils.utils import load_object
-
-        model = load_object(model_path)
-        y_pred = model.predict(x_test)
-        predictions_path = evaluator.save_predictions(y_test, y_pred, model_name)
-
-        # Save evaluation report
-        logger.info("Saving evaluation report")
-        report_path = evaluator.save_evaluation_report(
-            evaluation_results, model_name
-        )
-
         logger.info(
             "Model evaluation step completed",
             model_name=model_name,
             thresholds_passed=thresholds_passed,
-            report_path=str(report_path),
         )
 
-        return report_path, predictions_path, thresholds_passed
+        # ZenML automatically handles artifact storage
+        return evaluation_results, y_pred, thresholds_passed
 
-    except FileNotFoundError as exc:
-        logger.error("Model evaluation failed: file not found", error=str(exc))
-        raise
     except ValueError as exc:
         logger.error("Model evaluation failed: validation error", error=str(exc))
         raise
@@ -151,4 +160,62 @@ def model_evaluation_step(
         raise
 
 
-__all__ = ["model_evaluation_step"]
+@step
+def save_evaluation_report_step(
+    evaluation_results: dict[str, Any],
+    predictions: np.ndarray,
+    y_test: np.ndarray,
+    model_name: str,
+    config: ModelEvaluationConfig,
+) -> tuple[
+    Annotated[Path, "evaluation_report_path"],
+    Annotated[Path, "predictions_path"],
+]:
+    """Save evaluation results and predictions to files for human readability.
+
+    This step provides convenient JSON and CSV exports of evaluation artifacts.
+    The results and predictions are already stored as ZenML artifacts;
+    this creates additional human-readable files.
+
+    Args:
+        evaluation_results: Evaluation results dictionary from evaluation step.
+        predictions: Predictions array from evaluation step.
+        y_test: True test labels from feature engineering step.
+        model_name: Name of the model.
+        config: Model evaluation configuration with output settings.
+
+    Returns:
+        Tuple of (evaluation_report_path, predictions_path).
+    """
+    logger.info("Saving evaluation artifacts", model_name=model_name)
+
+    try:
+        # Initialize evaluator for save methods
+        evaluator = ModelEvaluation(config=config)
+
+        # Save evaluation report
+        logger.info("Saving evaluation report")
+        report_path = evaluator.save_evaluation_report(evaluation_results, model_name)
+
+        # Save predictions
+        logger.info("Saving predictions")
+        predictions_path = evaluator.save_predictions(y_test, predictions, model_name)
+
+        logger.info(
+            "Evaluation artifacts saved",
+            report_path=str(report_path),
+            predictions_path=str(predictions_path),
+        )
+
+        return report_path, predictions_path
+
+    except Exception as exc:
+        logger.error("Failed to save evaluation artifacts", error=str(exc))
+        raise
+
+
+__all__ = [
+    "model_evaluation_config_step",
+    "model_evaluation_step",
+    "save_evaluation_report_step",
+]

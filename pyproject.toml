@@ -87,6 +87,10 @@ severity_level = "medium"
 testpaths = [
     "tests"
 ]
+pythonpath = [
+    "src"
+]
+addopts = "-v --strict-markers"
 
 [tool.pip-audit]
 # pip-audit configuration for dependency vulnerability scanning

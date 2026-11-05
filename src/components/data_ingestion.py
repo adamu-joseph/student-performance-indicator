@@ -26,14 +26,14 @@ logger = get_logger()
 class DataIngestionConfig:
     """Configuration required to acquire and version a dataset."""
 
-    # Define variables
+    # Define variables (fields without defaults must come first)
     source: str
     input_path: Path
     dataset_version: str
-    request_timeout: int = 30
     supported_file_types: tuple[str, ...]
     target_column: str
     dtype_target: str
+    request_timeout: int = 30
 
     required: ClassVar[frozenset[str]] = frozenset(
         {

@@ -1,5 +1,4 @@
 config:
-  output_dir: artifacts/models
   experiment_name: student_performance_prediction
   random_state: 42
   cv_folds: 5

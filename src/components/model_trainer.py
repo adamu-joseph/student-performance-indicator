@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar
@@ -25,7 +24,6 @@ logger = get_logger()
 class ModelTrainingConfig:
     """Configuration for model training, evaluation, and selection."""
 
-    output_dir: Path
     experiment_name: str
     random_state: int
     cv_folds: int
@@ -36,9 +34,7 @@ class ModelTrainingConfig:
     higher_is_better: bool
     min_improvement: float
 
-    required: ClassVar[frozenset[str]] = frozenset(
-        {"output_dir", "experiment_name", "random_state"}
-    )
+    required: ClassVar[frozenset[str]] = frozenset({"experiment_name", "random_state"})
 
     @classmethod
     def from_yaml(
@@ -79,7 +75,6 @@ class ModelTrainingConfig:
             raise ValueError(f"Missing model training config keys: {sorted(missing)}")
 
         return cls(
-            output_dir=_resolve_path(config["output_dir"]),
             experiment_name=str(config["experiment_name"]),
             random_state=int(config["random_state"]),
             cv_folds=int(config.get("cv_folds", 5)),
@@ -92,24 +87,16 @@ class ModelTrainingConfig:
         )
 
 
-def _resolve_path(value: str | Path) -> Path:
-    """Resolve relative configuration paths from the project root."""
-
-    path = Path(value)
-    return path if path.is_absolute() else PROJECT_ROOT / path
-
-
 class ModelTrainer:
     """Train, evaluate, and select the best regression model."""
 
-    def __init__(self, config_path: Path | str = DEFAULT_CONFIG_PATH) -> None:
-        """Initialize model trainer from the configured YAML file.
+    def __init__(self, config: ModelTrainingConfig) -> None:
+        """Initialize model trainer with the provided configuration.
 
         Args:
-            config_path: Path to the YAML configuration file.
+            config: A validated ModelTrainingConfig instance.
         """
-
-        self.config = ModelTrainingConfig.from_yaml(config_path)
+        self.config = config
         self.models: dict[str, Any] = {}
         self.results: dict[str, dict[str, float]] = {}
 
@@ -136,6 +123,109 @@ class ModelTrainer:
         logger.info("All models initialized", model_count=len(models))
         return models
 
+    def _fit_model(
+        self, model: Any, x_train: np.ndarray, y_train: np.ndarray
+    ) -> Any:
+        """Fit a model on training data.
+
+        Args:
+            model: The model instance to train.
+            x_train: Training features.
+            y_train: Training labels.
+
+        Returns:
+            The fitted model instance.
+        """
+        model.fit(x_train, y_train)
+        return model
+
+    def _predict(self, model: Any, x: np.ndarray) -> np.ndarray:
+        """Generate predictions using a fitted model.
+
+        Args:
+            model: The fitted model instance.
+            x: Feature array to predict on.
+
+        Returns:
+            Array of predictions.
+        """
+        return model.predict(x)
+
+    def _calculate_metrics(
+        self,
+        y_true: np.ndarray,
+        y_pred: np.ndarray,
+        prefix: str = "test",
+    ) -> dict[str, float]:
+        """Calculate regression metrics for predictions.
+
+        Args:
+            y_true: True target values.
+            y_pred: Predicted target values.
+            prefix: Prefix for metric names (train or test).
+
+        Returns:
+            Dictionary of calculated metrics.
+        """
+        return {
+            f"{prefix}_r2": float(r2_score(y_true, y_pred)),
+            f"{prefix}_mae": float(mean_absolute_error(y_true, y_pred)),
+            f"{prefix}_mse": float(mean_squared_error(y_true, y_pred)),
+            f"{prefix}_rmse": float(np.sqrt(mean_squared_error(y_true, y_pred))),
+        }
+
+    def _cross_validate(
+        self, model: Any, x_train: np.ndarray, y_train: np.ndarray
+    ) -> dict[str, float]:
+        """Perform cross-validation on training data.
+
+        Args:
+            model: The model instance (fitted or unfitted).
+            x_train: Training features.
+            y_train: Training labels.
+
+        Returns:
+            Dictionary with cross-validation mean and std.
+        """
+        try:
+            cv_scores = cross_val_score(
+                model,
+                x_train,
+                y_train,
+                cv=self.config.cv_folds,
+                scoring="r2",
+                n_jobs=self.config.n_jobs,
+            )
+            return {
+                "cv_r2_mean": float(cv_scores.mean()),
+                "cv_r2_std": float(cv_scores.std()),
+            }
+        except Exception as exc:
+            logger.warning("Cross-validation failed", error=str(exc))
+            return {"cv_r2_mean": 0.0, "cv_r2_std": 0.0}
+
+    def _evaluate_predictions(
+        self,
+        y_train: np.ndarray,
+        y_train_pred: np.ndarray,
+        y_test: np.ndarray,
+        y_test_pred: np.ndarray,
+    ) -> dict[str, float]:
+        """Calculate metrics for train and test predictions.
+
+        Args:
+            y_train: True training labels.
+            y_train_pred: Predicted training labels.
+            y_test: True test labels.
+            y_test_pred: Predicted test labels.
+
+        Returns:
+            Combined dictionary of train and test metrics.
+        """
+        train_metrics = self._calculate_metrics(y_train, y_train_pred, prefix="train")
+        test_metrics = self._calculate_metrics(y_test, y_test_pred, prefix="test")
+        return {**train_metrics, **test_metrics}
+
     def evaluate_model(
         self,
         model: Any,
@@ -146,6 +236,13 @@ class ModelTrainer:
     ) -> dict[str, float]:
         """Train a model and compute evaluation metrics.
 
+        Orchestrates the complete evaluation pipeline:
+        1. Fit model on training data
+        2. Generate predictions for train and test sets
+        3. Calculate metrics for both sets
+        4. Run cross-validation
+        5. Combine all metrics
+
         Args:
             model: The model instance to train.
             x_train: Training features.
@@ -154,46 +251,25 @@ class ModelTrainer:
             y_test: Test labels.
 
         Returns:
-            Dictionary containing computed metrics.
+            Dictionary containing all computed metrics.
         """
-
-        # Train the model
-        model.fit(x_train, y_train)
+        # Fit the model
+        model = self._fit_model(model, x_train, y_train)
 
         # Generate predictions
-        y_train_pred = model.predict(x_train)
-        y_test_pred = model.predict(x_test)
+        y_train_pred = self._predict(model, x_train)
+        y_test_pred = self._predict(model, x_test)
 
-        # Calculate metrics
-        metrics = {
-            "train_r2": float(r2_score(y_train, y_train_pred)),
-            "test_r2": float(r2_score(y_test, y_test_pred)),
-            "train_mae": float(mean_absolute_error(y_train, y_train_pred)),
-            "test_mae": float(mean_absolute_error(y_test, y_test_pred)),
-            "train_mse": float(mean_squared_error(y_train, y_train_pred)),
-            "test_mse": float(mean_squared_error(y_test, y_test_pred)),
-            "train_rmse": float(np.sqrt(mean_squared_error(y_train, y_train_pred))),
-            "test_rmse": float(np.sqrt(mean_squared_error(y_test, y_test_pred))),
-        }
+        # Calculate metrics for both sets
+        prediction_metrics = self._evaluate_predictions(
+            y_train, y_train_pred, y_test, y_test_pred
+        )
 
-        # Cross-validation score
-        try:
-            cv_scores = cross_val_score(
-                model,
-                x_train,
-                y_train,
-                cv=self.config.cv_folds,
-                scoring="r2",
-                n_jobs=self.config.n_jobs,
-            )
-            metrics["cv_r2_mean"] = float(cv_scores.mean())
-            metrics["cv_r2_std"] = float(cv_scores.std())
-        except Exception as exc:
-            logger.warning("Cross-validation failed", error=str(exc))
-            metrics["cv_r2_mean"] = 0.0
-            metrics["cv_r2_std"] = 0.0
+        # Perform cross-validation
+        cv_metrics = self._cross_validate(model, x_train, y_train)
 
-        return metrics
+        # Combine all metrics
+        return {**prediction_metrics, **cv_metrics}
 
     def train_all_models(
         self,
@@ -285,38 +361,5 @@ class ModelTrainer:
 
         return best_model_name, best_model, best_metrics
 
-    def save_model(self, model: Any, model_name: str) -> Path:
-        """Save the trained model to disk.
 
-        Args:
-            model: The trained model instance.
-            model_name: Name of the model for the filename.
-
-        Returns:
-            Path to the saved model file.
-        """
-
-        self.config.output_dir.mkdir(parents=True, exist_ok=True)
-        model_path = self.config.output_dir / f"{model_name.lower()}_model.dill"
-        save_object(model_path, model)
-        logger.info("Model saved", model_name=model_name, path=str(model_path))
-        return model_path
-
-    def save_results(self) -> Path:
-        """Save training results and metrics to JSON.
-
-        Returns:
-            Path to the saved results file.
-        """
-
-        self.config.output_dir.mkdir(parents=True, exist_ok=True)
-        results_path = self.config.output_dir / "training_results.json"
-
-        results_path.write_text(
-            json.dumps(self.results, indent=2, default=str), encoding="utf-8"
-        )
-        logger.info("Training results saved", path=str(results_path))
-        return results_path
-
-
-__all__ = ["ModelTrainer"]
+__all__ = ["ModelTrainingConfig", "ModelTrainer"]

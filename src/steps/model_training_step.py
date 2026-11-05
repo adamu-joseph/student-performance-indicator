@@ -2,77 +2,99 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import numpy as np
 from zenml import step
 
-from components.model_trainer import ModelTrainer
+from components import ModelTrainingConfig, ModelTrainer
 from utils.logger import get_logger
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "model_training_config.yaml"
+DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "artifacts" / "reports" / "training"
 logger = get_logger()
 
 
 @step
-def model_training_step(
-    x_train_path: Path,
-    x_test_path: Path,
-    y_train_path: Path,
-    y_test_path: Path,
+def model_training_config_step(
     config_path: str | Path = DEFAULT_CONFIG_PATH,
+) -> Annotated[ModelTrainingConfig, "training_config"]:
+    """Load and validate the model training configuration.
+
+    Args:
+        config_path: Path to the YAML configuration file.
+
+    Returns:
+        A validated ModelTrainingConfig instance.
+
+    Raises:
+        FileNotFoundError: If configuration file is not found.
+        ValueError: If configuration is invalid.
+    """
+    logger.info("Loading model training config", config_path=str(config_path))
+
+    try:
+        config = ModelTrainingConfig.from_yaml(config_path)
+        logger.info("Model training configuration loaded successfully")
+        return config
+
+    except FileNotFoundError as exc:
+        logger.error("Config loading failed: file not found", error=str(exc))
+        raise
+    except ValueError as exc:
+        logger.error("Config loading failed: validation error", error=str(exc))
+        raise
+    except Exception as exc:
+        logger.error("Config loading failed: unexpected error", error=str(exc))
+        raise
+
+
+@step
+def model_training_step(
+    x_train: np.ndarray,
+    x_test: np.ndarray,
+    y_train: np.ndarray,
+    y_test: np.ndarray,
+    config: ModelTrainingConfig,
 ) -> tuple[
-    Annotated[Path, "best_model_path"],
+    Annotated[Any, "best_model"],
     Annotated[str, "best_model_name"],
-    Annotated[Path, "training_results_path"],
+    Annotated[dict[str, dict[str, float]], "training_results"],
 ]:
     """Train multiple models and select the best performer.
 
     This step orchestrates the complete model training pipeline:
-    1. Loads processed training and test data
-    2. Initializes all configured models (LinearRegression, KNNRegression)
-    3. Trains each model with cross-validation
-    4. Evaluates models using MAE, RMSE, and R² metrics
-    5. Selects the best model based on configured criterion
-    6. Saves the best model and training results
+    1. Initializes all configured models (LinearRegression, KNNRegression)
+    2. Trains each model with cross-validation
+    3. Evaluates models using MAE, RMSE, and R² metrics
+    4. Selects the best model based on configured criterion
+    5. Returns best model, name, and all training results as ZenML artifacts
+
+    ZenML automatically serializes and stores all returned artifacts.
 
     Args:
-        x_train_path: Path to training features numpy array.
-        x_test_path: Path to test features numpy array.
-        y_train_path: Path to training labels numpy array.
-        y_test_path: Path to test labels numpy array.
-        config_path: Path to the YAML configuration file for model training.
+        x_train: Training features array from feature engineering step.
+        x_test: Test features array from feature engineering step.
+        y_train: Training labels array from feature engineering step.
+        y_test: Test labels array from feature engineering step.
+        config: A validated ModelTrainingConfig instance.
 
     Returns:
-        Tuple of (best_model_path, best_model_name, training_results_path).
+        Tuple of (best_model, best_model_name, training_results) as ZenML artifacts.
     """
-
     logger.info(
-        "Starting model training step",
-        x_train_path=str(x_train_path),
-        y_train_path=str(y_train_path),
-        config_path=str(config_path),
+        "Starting model training",
+        train_samples=len(x_train),
+        test_samples=len(x_test),
+        features=x_train.shape[1],
     )
 
     try:
-        # Load processed data
-        logger.info("Loading processed training data")
-        x_train = np.load(x_train_path)
-        x_test = np.load(x_test_path)
-        y_train = np.load(y_train_path)
-        y_test = np.load(y_test_path)
-
-        logger.info(
-            "Data loaded",
-            train_samples=len(x_train),
-            test_samples=len(x_test),
-            features=x_train.shape[1],
-        )
-
-        # Initialize model trainer
-        trainer = ModelTrainer(config_path=config_path)
+        # Initialize model trainer with config
+        trainer = ModelTrainer(config)
 
         # Initialize all models
         logger.info("Initializing models")
@@ -115,26 +137,15 @@ def model_training_step(
             cv_r2_std=best_metrics.get("cv_r2_std"),
         )
 
-        # Save best model
-        logger.info("Saving best model")
-        model_path = trainer.save_model(best_model, best_model_name)
-
-        # Save training results
-        logger.info("Saving training results")
-        results_path = trainer.save_results()
-
         logger.info(
-            "Model training step completed",
+            "Model training complete",
             best_model=best_model_name,
-            model_path=str(model_path),
-            results_path=str(results_path),
+            models_trained=len(results),
         )
 
-        return model_path, best_model_name, results_path
+        # ZenML automatically handles artifact storage
+        return best_model, best_model_name, results
 
-    except FileNotFoundError as exc:
-        logger.error("Model training failed: file not found", error=str(exc))
-        raise
     except ValueError as exc:
         logger.error("Model training failed: validation error", error=str(exc))
         raise
@@ -143,4 +154,54 @@ def model_training_step(
         raise
 
 
-__all__ = ["model_training_step"]
+@step
+def save_training_report_step(
+    training_results: dict[str, dict[str, float]],
+    best_model_name: str,
+    output_dir: str | Path = DEFAULT_OUTPUT_DIR,
+) -> Annotated[Path, "training_report_path"]:
+    """Save training results to a JSON file for human readability.
+
+    This step provides a convenient JSON export of training results.
+    The results dictionary is already stored as a ZenML artifact;
+    this creates an additional human-readable JSON file.
+
+    Args:
+        training_results: Dictionary mapping model names to metrics.
+        best_model_name: Name of the selected best model.
+        output_dir: Directory to save the training report (optional).
+
+    Returns:
+        Path to the saved training report JSON file.
+    """
+    logger.info("Saving training report", output_dir=str(output_dir))
+
+    try:
+        # Create output directory
+        output_path = Path(output_dir)
+        output_path.mkdir(parents=True, exist_ok=True)
+
+        # Prepare report with best model highlighted
+        report = {
+            "best_model": best_model_name,
+            "models": training_results,
+        }
+
+        # Save to JSON
+        report_file = output_path / "training_report.json"
+        with report_file.open("w", encoding="utf-8") as f:
+            json.dump(report, f, indent=2)
+
+        logger.info("Training report saved", report_path=str(report_file))
+        return report_file
+
+    except Exception as exc:
+        logger.error("Failed to save training report", error=str(exc))
+        raise
+
+
+__all__ = [
+    "model_training_config_step",
+    "model_training_step",
+    "save_training_report_step",
+]

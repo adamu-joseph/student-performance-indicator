@@ -1,14 +1,16 @@
-"""ZenML step for feature engineering, encoding, scaling, and artifact storage."""
+"""ZenML step for feature engineering, encoding, scaling, and transformation."""
 
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Annotated
 
+import numpy as np
 import pandas as pd
+from sklearn.compose import ColumnTransformer
 from zenml import step
 
-from components.feature_engineering import FeatureEngineering
+from components import FeatureEngineeringConfig, FeatureEngineering
 from utils.logger import get_logger
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -17,48 +19,77 @@ logger = get_logger()
 
 
 @step
-def feature_engineering_step(
-    dataset_path: Path,
+def feature_engineering_config_step(
     config_path: str | Path = DEFAULT_CONFIG_PATH,
+) -> Annotated[FeatureEngineeringConfig, "feature_config"]:
+    """Load and validate the feature engineering configuration.
+
+    Args:
+        config_path: Path to the YAML configuration file.
+
+    Returns:
+        A validated FeatureEngineeringConfig instance.
+
+    Raises:
+        FileNotFoundError: If configuration file is not found.
+        ValueError: If configuration is invalid.
+    """
+    logger.info("Loading feature engineering config", config_path=str(config_path))
+
+    try:
+        config = FeatureEngineeringConfig.from_yaml(config_path)
+        logger.info("Feature engineering configuration loaded successfully")
+        return config
+
+    except FileNotFoundError as exc:
+        logger.error("Config loading failed: file not found", error=str(exc))
+        raise
+    except ValueError as exc:
+        logger.error("Config loading failed: validation error", error=str(exc))
+        raise
+    except Exception as exc:
+        logger.error("Config loading failed: unexpected error", error=str(exc))
+        raise
+
+
+@step
+def feature_engineering_step(
+    data: pd.DataFrame,
+    config: FeatureEngineeringConfig,
 ) -> tuple[
-    Annotated[Path, "x_train_path"],
-    Annotated[Path, "x_test_path"],
-    Annotated[Path, "y_train_path"],
-    Annotated[Path, "y_test_path"],
-    Annotated[Path, "preprocessor_path"],
+    Annotated[np.ndarray, "x_train"],
+    Annotated[np.ndarray, "x_test"],
+    Annotated[np.ndarray, "y_train"],
+    Annotated[np.ndarray, "y_test"],
+    Annotated[ColumnTransformer, "preprocessor"],
 ]:
     """Transform raw features into model-ready arrays with preprocessing pipeline.
 
     This step orchestrates the complete feature engineering pipeline:
-    1. Loads versioned dataset from previous ingestion step
-    2. Splits data into train/test partitions
-    3. Creates missing value indicators
-    4. Builds preprocessing pipeline (imputation, encoding, scaling)
-    5. Fits on training data and transforms both sets
-    6. Saves processed arrays and fitted preprocessor
+    1. Splits data into train/test partitions
+    2. Creates missing value indicators for columns where missingness is informative
+    3. Builds preprocessing pipeline (imputation, encoding, scaling)
+    4. Fits preprocessor on training data and transforms both sets
+    5. Returns processed arrays and fitted preprocessor as ZenML artifacts
+
+    ZenML automatically serializes and stores all returned artifacts.
 
     Args:
-        dataset_path: Path to the versioned dataset CSV from ingestion step.
-        config_path: Path to the YAML configuration file for feature engineering.
+        data: Cleaned and validated DataFrame from validation step.
+        config: A validated FeatureEngineeringConfig instance.
 
     Returns:
-        Tuple of paths to (X_train.npy, X_test.npy, y_train.npy, y_test.npy, preprocessor.dill).
+        Tuple of (X_train, X_test, y_train, y_test, preprocessor) as ZenML artifacts.
     """
-
     logger.info(
-        "Starting feature engineering step",
-        dataset_path=str(dataset_path),
-        config_path=str(config_path),
+        "Starting feature engineering",
+        row_count=len(data),
+        column_count=len(data.columns),
     )
 
     try:
-        # Initialize the feature engineering component
-        feature_eng = FeatureEngineering(config_path=config_path)
-
-        # Load the dataset
-        logger.info("Loading dataset", path=str(dataset_path))
-        data = pd.read_csv(dataset_path)
-        logger.info("Dataset loaded", row_count=len(data), column_count=len(data.columns))
+        # Initialize the feature engineering component with config
+        feature_eng = FeatureEngineering(config)
 
         # Split data into train/test
         logger.info("Splitting data into train and test sets")
@@ -76,8 +107,8 @@ def feature_engineering_step(
         )
         logger.info(
             "Transformations applied",
-            train_features=x_train_processed.shape[1],
-            test_features=x_test_processed.shape[1],
+            train_shape=x_train_processed.shape,
+            test_shape=x_test_processed.shape,
         )
 
         # Get feature names for logging
@@ -88,32 +119,27 @@ def feature_engineering_step(
             first_five=feature_names[:5],
         )
 
-        # Save artifacts to feature store
-        logger.info("Saving feature engineering artifacts")
-        artifact_paths = feature_eng.save_artifacts(
-            preprocessor=preprocessor,
-            x_train=x_train_processed,
-            x_test=x_test_processed,
-            y_train=y_train,
-            y_test=y_test,
-        )
+        # Convert y_train and y_test to numpy arrays
+        y_train_array = y_train.to_numpy() if isinstance(y_train, pd.Series) else y_train
+        y_test_array = y_test.to_numpy() if isinstance(y_test, pd.Series) else y_test
 
         logger.info(
-            "Feature engineering step completed",
-            artifacts=list(artifact_paths.keys()),
+            "Feature engineering complete",
+            x_train_shape=x_train_processed.shape,
+            x_test_shape=x_test_processed.shape,
+            y_train_shape=y_train_array.shape,
+            y_test_shape=y_test_array.shape,
         )
 
+        # ZenML automatically handles artifact storage
         return (
-            artifact_paths["X_train"],
-            artifact_paths["X_test"],
-            artifact_paths["y_train"],
-            artifact_paths["y_test"],
-            artifact_paths["preprocessor"],
+            x_train_processed,
+            x_test_processed,
+            y_train_array,
+            y_test_array,
+            preprocessor,
         )
 
-    except FileNotFoundError as exc:
-        logger.error("Feature engineering failed: file not found", error=str(exc))
-        raise
     except ValueError as exc:
         logger.error("Feature engineering failed: validation error", error=str(exc))
         raise
@@ -125,4 +151,4 @@ def feature_engineering_step(
         raise
 
 
-__all__ = ["feature_engineering_step"]
+__all__ = ["feature_engineering_config_step", "feature_engineering_step"]
