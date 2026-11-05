@@ -18,4 +18,4 @@ student-performance-indicator/
 └── setup.txt              # Package configuration```
 
 **Last Updated:** 2026-09
-**Maintainer:** Adamu Joseph Ohigwere
+**Maintainer:** Joseph Ohigwere Adamu

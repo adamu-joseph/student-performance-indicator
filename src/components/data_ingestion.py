@@ -3,17 +3,11 @@
 # Import required modules
 from __future__ import annotations
 
-import hashlib
-import json
-import re
-import tempfile
-import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar
 
 import pandas as pd
-import requests
 import yaml
 
 from utils.logger import get_logger
@@ -21,6 +15,7 @@ from utils.logger import get_logger
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 logger = get_logger()
+
 
 @dataclass(frozen=True)
 class DataIngestionConfig:
@@ -43,11 +38,11 @@ class DataIngestionConfig:
             "request_timeout",
             "supported_file_types",
             "target_column",
-            "dtype_target"
+            "dtype_target",
         }
     )
 
-    accepted_source = {'device'}
+    accepted_source = {"device"}
 
     @classmethod
     def from_yaml(cls, config_path: Path | str) -> DataIngestionConfig:
@@ -92,9 +87,7 @@ class DataIngestionConfig:
     def _validate_source(values):
         source = str(values["source"]).lower().strip()
         if source not in accepted_source:
-            raise ValueError(
-                f"Data ingestion source must be from {accepted_source}"
-            )
+            raise ValueError(f"Data ingestion source must be from {accepted_source}")
         else:
             return source
 
@@ -110,20 +103,18 @@ class DataIngestionConfig:
                 "Failed to parse data ingestion YAML configuration", path=str(path)
             )
             raise ValueError(f"Invalid data ingestion file.: {path}") from error
-    
+
     def _get_required_values(raw_config):
         # Get the required values from the file
         try:
             values = raw_config.get("config")
             return values
         except KeyError as exc:
-            logger.error(
-                "Could not find required keys ['config'] in config file"
-            )
+            logger.error("Could not find required keys ['config'] in config file")
             raise KeyError(
                 "Could not find required keys ['config'] in config file"
             ) from exc
-    
+
     def _validate_config_values(values, required):
         if not isinstance(values, dict):
             raise ValueError("Expected 'config' to be mappings")
@@ -155,12 +146,15 @@ class DataIngestionConfig:
         try:
             int(values["request_timeout"])
         except ValueError:
-            logger.error("Request timeout value should be integer", request_timeout=values["request_timeout"])
+            logger.error(
+                "Request timeout value should be integer",
+                request_timeout=values["request_timeout"],
+            )
             raise ValueError("Request timeout value should be integer")
 
         supported_types = tuple(
             str(file_type).lower() for file_type in values["supported_file_types"]
-                )
+        )
         if not supported_types:
             raise ValueError("Supported types should not be empty")
 
@@ -170,6 +164,7 @@ class DataIngestionConfig:
         if not values["type"]:
             logger.error("Missing 'dtype_target' for data ingestion configuration")
             raise ValueError("Missing 'dtype_target' in data ingestion configuration")
+
 
 def _resolve_path(value: str | Path) -> Path:
     """Resolve relative configuration paths from the project root."""
@@ -192,9 +187,9 @@ class DataIngestion:
     def acquire_data(self) -> pd.DataFrame:
         """Get the dataset from device path
 
-        Args: 
+        Args:
             config: validated configuration as a dict
-            
+
         Returns:
             The acquired dataset as pd.Dataframe.
         """
@@ -229,6 +224,7 @@ class DataIngestion:
             "dataset_version": dataset_version,
             "target_column": target,
             "dtype_target": target_type,
-            } 
+        }
+
 
 __all__ = ["DataIngestion", "DataIngestionConfig"]

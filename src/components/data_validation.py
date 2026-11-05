@@ -14,6 +14,7 @@ from utils.logger import get_logger
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 logger = get_logger()
 
+
 @dataclass(frozen=True)
 class DataValidationConfig:
     """Configuration for dataset validation rules and thresholds."""
@@ -48,7 +49,7 @@ class DataValidationConfig:
         _validate_config_values(values)
 
         return cls(
-            output_dir=str(values['config'].get('output_dir', "")),
+            output_dir=str(values["config"].get("output_dir", "")),
             target_column=str(values["schema"].get("target_column")),
             numeric_columns=tuple(values["schema"].get("numeric_columns", [])),
             categorical_columns=tuple(values["schema"].get("categorical_columns", [])),
@@ -61,7 +62,7 @@ class DataValidationConfig:
     @staticmethod
     def _validate_path(path: Path) -> None:
         """Validate that the configuration file exists."""
-        
+
         if not path.exists():
             logger.error("Validation config not found", path=str(path))
             raise FileNotFoundError(f"Validation config not found: {path}")
@@ -81,7 +82,7 @@ class DataValidationConfig:
     def _get_required_values(raw_config: dict[str, Any]) -> dict[str, Any]:
         """Extract required sections from the configuration."""
         try:
-            config=raw_config.get("config", {})
+            config = raw_config.get("config", {})
             schema = raw_config.get("schema", {})
             thresholds = raw_config.get("thresholds", {})
 
@@ -105,9 +106,11 @@ class DataValidationConfig:
 
         if not isinstance(values.get("thresholds"), dict):
             raise ValueError("'thresholds' section must be a mapping")
-        
+
     @staticmethod
-    def _parse_expected_categories(schema: dict[str, Any]) -> dict[str, tuple[str, ...]]:
+    def _parse_expected_categories(
+        schema: dict[str, Any]
+    ) -> dict[str, tuple[str, ...]]:
         """Parse expected categories from schema section."""
         expected_cats = {
             key: tuple(values)
@@ -116,13 +119,16 @@ class DataValidationConfig:
         return expected_cats
 
     @staticmethod
-    def _parse_numeric_ranges(thresholds: dict[str, Any]) -> dict[str, tuple[float, float]]:
+    def _parse_numeric_ranges(
+        thresholds: dict[str, Any]
+    ) -> dict[str, tuple[float, float]]:
         """Parse numeric ranges from thresholds section."""
         ranges = {
             key: (float(bounds[0]), float(bounds[1]))
             for key, bounds in thresholds.get("numeric_ranges", {}).items()
         }
         return ranges
+
 
 class DataValidation:
     """Validate dataset schema, missing values, ranges, and data quality."""

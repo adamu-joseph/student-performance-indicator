@@ -8,7 +8,7 @@ from typing import Annotated, Any
 import numpy as np
 from zenml import step
 
-from components import ModelEvaluationConfig, ModelEvaluation
+from components import ModelEvaluation, ModelEvaluationConfig
 from utils.logger import get_logger
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]

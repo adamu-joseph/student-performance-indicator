@@ -300,4 +300,4 @@ Every model version must be traceable to:
 - Longer initial project setup time
 
 **Last Updated:** 2026-09
-**Maintainer:** Adamu Joseph Ohigwere
+**Maintainer:** Joseph Ohigwere Adamu

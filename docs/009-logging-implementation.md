@@ -188,4 +188,4 @@ pytest tests/test_logger.py -v
 These tests cover logger creation, JSON serialization, metadata propagation, and exception payload generation.
 
 **Last updated**: 2026-09-04
-**Maintainer**: Adamu Joseph Ohigwere
+**Maintainer**: Joseph Ohigwere Adamu

@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar
 
-import pandas as pd
 import numpy as np
+import pandas as pd
 import yaml
 
 from utils.logger import get_logger
@@ -55,21 +55,49 @@ class DataCleaningConfig:
         cls._validate_config_values(values)
 
         return cls(
-            output_dir=str(values['config'].get('output_dir', "artifacts/reports/cleaning")),
-            numeric_strategy=str(values['missing_value_strategies'].get('numeric_strategy', 'median')),
-            categorical_strategy=str(values['missing_value_strategies'].get('categorical_strategy', 'mode')),
-            target_strategy=str(values['missing_value_strategies'].get('target_strategy', 'none')),
-            column_specific_strategies=dict(values.get('column_specific_strategies', {})),
-            duplicate_strategy=str(values['duplicate_handling'].get('strategy', 'remove')),
-            duplicate_subset=tuple(values['duplicate_handling'].get('subset', [])) if values['duplicate_handling'].get('subset') else None,
-            outlier_method=str(values['outlier_handling'].get('method', 'cap')),
-            iqr_multiplier=float(values['outlier_handling'].get('iqr_multiplier', 1.5)),
-            outlier_exclude_columns=tuple(values['outlier_handling'].get('exclude_columns', [])),
-            apply_to_numeric_only=bool(values['outlier_handling'].get('apply_to_numeric_only', True)),
-            type_corrections=dict(values.get('type_corrections', {})),
-            check_no_missing_in_target=bool(values['post_cleaning_validation'].get('check_no_missing_in_target', True)),
-            check_duplicates_removed=bool(values['post_cleaning_validation'].get('check_duplicates_removed', True)),
-            minimum_rows_retained=int(values['post_cleaning_validation'].get('minimum_rows_retained', 4500)),
+            output_dir=str(
+                values["config"].get("output_dir", "artifacts/reports/cleaning")
+            ),
+            numeric_strategy=str(
+                values["missing_value_strategies"].get("numeric_strategy", "median")
+            ),
+            categorical_strategy=str(
+                values["missing_value_strategies"].get("categorical_strategy", "mode")
+            ),
+            target_strategy=str(
+                values["missing_value_strategies"].get("target_strategy", "none")
+            ),
+            column_specific_strategies=dict(
+                values.get("column_specific_strategies", {})
+            ),
+            duplicate_strategy=str(
+                values["duplicate_handling"].get("strategy", "remove")
+            ),
+            duplicate_subset=(
+                tuple(values["duplicate_handling"].get("subset", []))
+                if values["duplicate_handling"].get("subset")
+                else None
+            ),
+            outlier_method=str(values["outlier_handling"].get("method", "cap")),
+            iqr_multiplier=float(values["outlier_handling"].get("iqr_multiplier", 1.5)),
+            outlier_exclude_columns=tuple(
+                values["outlier_handling"].get("exclude_columns", [])
+            ),
+            apply_to_numeric_only=bool(
+                values["outlier_handling"].get("apply_to_numeric_only", True)
+            ),
+            type_corrections=dict(values.get("type_corrections", {})),
+            check_no_missing_in_target=bool(
+                values["post_cleaning_validation"].get(
+                    "check_no_missing_in_target", True
+                )
+            ),
+            check_duplicates_removed=bool(
+                values["post_cleaning_validation"].get("check_duplicates_removed", True)
+            ),
+            minimum_rows_retained=int(
+                values["post_cleaning_validation"].get("minimum_rows_retained", 4500)
+            ),
         )
 
     @staticmethod
@@ -96,7 +124,9 @@ class DataCleaningConfig:
         try:
             config = raw_config.get("config", {})
             missing_value_strategies = raw_config.get("missing_value_strategies", {})
-            column_specific_strategies = raw_config.get("column_specific_strategies", {})
+            column_specific_strategies = raw_config.get(
+                "column_specific_strategies", {}
+            )
             duplicate_handling = raw_config.get("duplicate_handling", {})
             outlier_handling = raw_config.get("outlier_handling", {})
             type_corrections = raw_config.get("type_corrections", {})
@@ -162,33 +192,37 @@ class DataCleaning:
 
         # 1. Handle missing values
         cleaned_data, missing_stats = self._handle_missing_values(cleaned_data)
-        cleaning_stats['missing_values_handled'] = missing_stats
+        cleaning_stats["missing_values_handled"] = missing_stats
 
         # 2. Remove duplicates
         cleaned_data, duplicate_stats = self._remove_duplicates(cleaned_data)
-        cleaning_stats['duplicates_removed'] = duplicate_stats
+        cleaning_stats["duplicates_removed"] = duplicate_stats
 
         # 3. Handle outliers
         cleaned_data, outlier_stats = self._handle_outliers(cleaned_data)
-        cleaning_stats['outliers_handled'] = outlier_stats
+        cleaning_stats["outliers_handled"] = outlier_stats
 
         # 4. Correct data types
         cleaned_data, type_stats = self._correct_types(cleaned_data)
-        cleaning_stats['types_corrected'] = type_stats
+        cleaning_stats["types_corrected"] = type_stats
 
         # Generate comprehensive report
-        report = self._generate_report(original_shape, cleaned_data.shape, cleaning_stats)
+        report = self._generate_report(
+            original_shape, cleaned_data.shape, cleaning_stats
+        )
 
         logger.info(
             "Completed data cleaning",
             original_shape=original_shape,
             cleaned_shape=cleaned_data.shape,
-            rows_removed=report['rows_removed']
+            rows_removed=report["rows_removed"],
         )
 
         return cleaned_data, report
 
-    def _handle_missing_values(self, data: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
+    def _handle_missing_values(
+        self, data: pd.DataFrame
+    ) -> tuple[pd.DataFrame, dict[str, Any]]:
         """Apply missing value imputation strategies.
 
         Args:
@@ -220,33 +254,43 @@ class DataCleaning:
                 strategy = self.config.categorical_strategy
 
             # Apply strategy
-            if strategy == 'median' and pd.api.types.is_numeric_dtype(data_cleaned[col]):
+            if strategy == "median" and pd.api.types.is_numeric_dtype(
+                data_cleaned[col]
+            ):
                 fill_value = data_cleaned[col].median()
                 data_cleaned[col].fillna(fill_value, inplace=True)
-            elif strategy == 'mean' and pd.api.types.is_numeric_dtype(data_cleaned[col]):
+            elif strategy == "mean" and pd.api.types.is_numeric_dtype(
+                data_cleaned[col]
+            ):
                 fill_value = data_cleaned[col].mean()
                 data_cleaned[col].fillna(fill_value, inplace=True)
-            elif strategy == 'mode':
-                fill_value = data_cleaned[col].mode()[0] if not data_cleaned[col].mode().empty else None
+            elif strategy == "mode":
+                fill_value = (
+                    data_cleaned[col].mode()[0]
+                    if not data_cleaned[col].mode().empty
+                    else None
+                )
                 if fill_value is not None:
                     data_cleaned[col].fillna(fill_value, inplace=True)
-            elif strategy == 'drop':
+            elif strategy == "drop":
                 data_cleaned.dropna(subset=[col], inplace=True)
-            elif strategy == 'none':
+            elif strategy == "none":
                 pass  # No imputation
             else:
                 logger.warning(f"Unknown strategy '{strategy}' for column '{col}'")
 
             stats[col] = {
-                'strategy': strategy,
-                'missing_count': int(missing_count),
-                'imputed': int(missing_count) if strategy != 'none' else 0
+                "strategy": strategy,
+                "missing_count": int(missing_count),
+                "imputed": int(missing_count) if strategy != "none" else 0,
             }
 
         logger.info(f"Handled missing values in {len(stats)} columns")
         return data_cleaned, stats
 
-    def _remove_duplicates(self, data: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
+    def _remove_duplicates(
+        self, data: pd.DataFrame
+    ) -> tuple[pd.DataFrame, dict[str, Any]]:
         """Remove duplicate rows based on configuration.
 
         Args:
@@ -258,31 +302,42 @@ class DataCleaning:
         logger.info("Removing duplicates")
         original_rows = len(data)
 
-        if self.config.duplicate_strategy == 'none':
+        if self.config.duplicate_strategy == "none":
             logger.info("Duplicate removal disabled")
-            return data, {'count': 0, 'strategy': 'none'}
+            return data, {"count": 0, "strategy": "none"}
 
         data_cleaned = data.copy()
-        subset_cols = list(self.config.duplicate_subset) if self.config.duplicate_subset else None
+        subset_cols = (
+            list(self.config.duplicate_subset) if self.config.duplicate_subset else None
+        )
 
-        if self.config.duplicate_strategy == 'remove' or self.config.duplicate_strategy == 'keep_first':
-            data_cleaned = data_cleaned.drop_duplicates(subset=subset_cols, keep='first')
-        elif self.config.duplicate_strategy == 'keep_last':
-            data_cleaned = data_cleaned.drop_duplicates(subset=subset_cols, keep='last')
+        if (
+            self.config.duplicate_strategy == "remove"
+            or self.config.duplicate_strategy == "keep_first"
+        ):
+            data_cleaned = data_cleaned.drop_duplicates(
+                subset=subset_cols, keep="first"
+            )
+        elif self.config.duplicate_strategy == "keep_last":
+            data_cleaned = data_cleaned.drop_duplicates(subset=subset_cols, keep="last")
         else:
-            logger.warning(f"Unknown duplicate strategy: {self.config.duplicate_strategy}")
-            return data, {'count': 0, 'strategy': self.config.duplicate_strategy}
+            logger.warning(
+                f"Unknown duplicate strategy: {self.config.duplicate_strategy}"
+            )
+            return data, {"count": 0, "strategy": self.config.duplicate_strategy}
 
         duplicates_removed = original_rows - len(data_cleaned)
         logger.info(f"Removed {duplicates_removed} duplicate rows")
 
         return data_cleaned, {
-            'count': int(duplicates_removed),
-            'strategy': self.config.duplicate_strategy,
-            'subset': subset_cols
+            "count": int(duplicates_removed),
+            "strategy": self.config.duplicate_strategy,
+            "subset": subset_cols,
         }
 
-    def _handle_outliers(self, data: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
+    def _handle_outliers(
+        self, data: pd.DataFrame
+    ) -> tuple[pd.DataFrame, dict[str, Any]]:
         """Handle outliers using IQR method.
 
         Args:
@@ -293,9 +348,9 @@ class DataCleaning:
         """
         logger.info("Handling outliers")
 
-        if self.config.outlier_method == 'none':
+        if self.config.outlier_method == "none":
             logger.info("Outlier handling disabled")
-            return data, {'method': 'none', 'columns_processed': {}}
+            return data, {"method": "none", "columns_processed": {}}
 
         data_cleaned = data.copy()
         stats: dict[str, dict[str, Any]] = {}
@@ -304,7 +359,11 @@ class DataCleaning:
         numeric_cols = data_cleaned.select_dtypes(include=[np.number]).columns.tolist()
 
         # Exclude specified columns
-        numeric_cols = [col for col in numeric_cols if col not in self.config.outlier_exclude_columns]
+        numeric_cols = [
+            col
+            for col in numeric_cols
+            if col not in self.config.outlier_exclude_columns
+        ]
 
         for col in numeric_cols:
             Q1 = data_cleaned[col].quantile(0.25)
@@ -315,29 +374,38 @@ class DataCleaning:
             upper_bound = Q3 + (self.config.iqr_multiplier * IQR)
 
             # Count outliers
-            outliers_mask = (data_cleaned[col] < lower_bound) | (data_cleaned[col] > upper_bound)
+            outliers_mask = (data_cleaned[col] < lower_bound) | (
+                data_cleaned[col] > upper_bound
+            )
             outlier_count = outliers_mask.sum()
 
             if outlier_count > 0:
-                if self.config.outlier_method == 'cap':
+                if self.config.outlier_method == "cap":
                     # Cap outliers to boundaries
-                    data_cleaned[col] = data_cleaned[col].clip(lower=lower_bound, upper=upper_bound)
-                elif self.config.outlier_method == 'remove':
+                    data_cleaned[col] = data_cleaned[col].clip(
+                        lower=lower_bound, upper=upper_bound
+                    )
+                elif self.config.outlier_method == "remove":
                     # Remove rows with outliers
                     data_cleaned = data_cleaned[~outliers_mask]
                 else:
-                    logger.warning(f"Unknown outlier method: {self.config.outlier_method}")
+                    logger.warning(
+                        f"Unknown outlier method: {self.config.outlier_method}"
+                    )
                     continue
 
                 stats[col] = {
-                    'method': self.config.outlier_method,
-                    'count': int(outlier_count),
-                    'lower_bound': float(lower_bound),
-                    'upper_bound': float(upper_bound)
+                    "method": self.config.outlier_method,
+                    "count": int(outlier_count),
+                    "lower_bound": float(lower_bound),
+                    "upper_bound": float(upper_bound),
                 }
 
         logger.info(f"Handled outliers in {len(stats)} columns")
-        return data_cleaned, {'method': self.config.outlier_method, 'columns_processed': stats}
+        return data_cleaned, {
+            "method": self.config.outlier_method,
+            "columns_processed": stats,
+        }
 
     def _correct_types(self, data: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
         """Apply data type corrections.
@@ -365,34 +433,36 @@ class DataCleaning:
             original_type = str(data_cleaned[col].dtype)
 
             try:
-                if target_type == 'int':
+                if target_type == "int":
                     data_cleaned[col] = data_cleaned[col].astype(int)
-                elif target_type == 'float':
+                elif target_type == "float":
                     data_cleaned[col] = data_cleaned[col].astype(float)
-                elif target_type == 'str' or target_type == 'string':
+                elif target_type == "str" or target_type == "string":
                     data_cleaned[col] = data_cleaned[col].astype(str)
-                elif target_type == 'category':
-                    data_cleaned[col] = data_cleaned[col].astype('category')
-                elif target_type == 'datetime':
+                elif target_type == "category":
+                    data_cleaned[col] = data_cleaned[col].astype("category")
+                elif target_type == "datetime":
                     data_cleaned[col] = pd.to_datetime(data_cleaned[col])
                 else:
-                    logger.warning(f"Unknown target type '{target_type}' for column '{col}'")
+                    logger.warning(
+                        f"Unknown target type '{target_type}' for column '{col}'"
+                    )
                     continue
 
-                stats[col] = {
-                    'from': original_type,
-                    'to': target_type,
-                    'success': True
-                }
-                logger.info(f"Converted column '{col}' from {original_type} to {target_type}")
+                stats[col] = {"from": original_type, "to": target_type, "success": True}
+                logger.info(
+                    f"Converted column '{col}' from {original_type} to {target_type}"
+                )
 
             except Exception as e:
-                logger.error(f"Failed to convert column '{col}' to {target_type}: {str(e)}")
+                logger.error(
+                    f"Failed to convert column '{col}' to {target_type}: {str(e)}"
+                )
                 stats[col] = {
-                    'from': original_type,
-                    'to': target_type,
-                    'success': False,
-                    'error': str(e)
+                    "from": original_type,
+                    "to": target_type,
+                    "success": False,
+                    "error": str(e),
                 }
 
         return data_cleaned, stats
@@ -401,7 +471,7 @@ class DataCleaning:
         self,
         original_shape: tuple[int, int],
         cleaned_shape: tuple[int, int],
-        cleaning_stats: dict[str, Any]
+        cleaning_stats: dict[str, Any],
     ) -> dict[str, Any]:
         """Generate comprehensive cleaning report.
 
@@ -417,18 +487,20 @@ class DataCleaning:
 
         # Calculate total missing values handled
         total_missing_handled = sum(
-            stats['imputed']
-            for stats in cleaning_stats.get('missing_values_handled', {}).values()
+            stats["imputed"]
+            for stats in cleaning_stats.get("missing_values_handled", {}).values()
         )
 
         # Get duplicates removed
-        duplicates_removed = cleaning_stats.get('duplicates_removed', {}).get('count', 0)
+        duplicates_removed = cleaning_stats.get("duplicates_removed", {}).get(
+            "count", 0
+        )
 
         # Calculate total outliers handled
-        outlier_info = cleaning_stats.get('outliers_handled', {})
+        outlier_info = cleaning_stats.get("outliers_handled", {})
         total_outliers = sum(
-            stats['count']
-            for stats in outlier_info.get('columns_processed', {}).values()
+            stats["count"]
+            for stats in outlier_info.get("columns_processed", {}).values()
         )
 
         # Build summary
@@ -440,22 +512,25 @@ class DataCleaning:
         if total_outliers > 0:
             summary_parts.append(f"{total_outliers} outliers handled")
 
-        cleaning_summary = "; ".join(summary_parts) if summary_parts else "No cleaning required"
+        cleaning_summary = (
+            "; ".join(summary_parts) if summary_parts else "No cleaning required"
+        )
 
         report = {
-            'output_dir': self.config.output_dir,
-            'original_shape': original_shape,
-            'cleaned_shape': cleaned_shape,
-            'rows_removed': rows_removed,
-            'missing_values_handled': cleaning_stats.get('missing_values_handled', {}),
-            'duplicates_removed': duplicates_removed,
-            'outliers_handled': outlier_info,
-            'types_corrected': cleaning_stats.get('types_corrected', {}),
-            'cleaning_summary': cleaning_summary,
-            'post_validation': {
-                'rows_retained': cleaned_shape[0],
-                'meets_minimum_threshold': cleaned_shape[0] >= self.config.minimum_rows_retained
-            }
+            "output_dir": self.config.output_dir,
+            "original_shape": original_shape,
+            "cleaned_shape": cleaned_shape,
+            "rows_removed": rows_removed,
+            "missing_values_handled": cleaning_stats.get("missing_values_handled", {}),
+            "duplicates_removed": duplicates_removed,
+            "outliers_handled": outlier_info,
+            "types_corrected": cleaning_stats.get("types_corrected", {}),
+            "cleaning_summary": cleaning_summary,
+            "post_validation": {
+                "rows_retained": cleaned_shape[0],
+                "meets_minimum_threshold": cleaned_shape[0]
+                >= self.config.minimum_rows_retained,
+            },
         }
 
         return report

@@ -67,4 +67,4 @@ These patterns are established across the codebase — follow them when writing 
 ---
 
 **Last Updated:** 2026-09
-**Maintainer:** Adamu Joseph Ohigwere
+**Maintainer:** Joseph Ohigwere Adamu

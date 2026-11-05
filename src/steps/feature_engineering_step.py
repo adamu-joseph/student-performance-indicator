@@ -10,7 +10,7 @@ import pandas as pd
 from sklearn.compose import ColumnTransformer
 from zenml import step
 
-from components import FeatureEngineeringConfig, FeatureEngineering
+from components import FeatureEngineering, FeatureEngineeringConfig
 from utils.logger import get_logger
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -120,7 +120,9 @@ def feature_engineering_step(
         )
 
         # Convert y_train and y_test to numpy arrays
-        y_train_array = y_train.to_numpy() if isinstance(y_train, pd.Series) else y_train
+        y_train_array = (
+            y_train.to_numpy() if isinstance(y_train, pd.Series) else y_train
+        )
         y_test_array = y_test.to_numpy() if isinstance(y_test, pd.Series) else y_test
 
         logger.info(

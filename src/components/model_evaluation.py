@@ -386,9 +386,7 @@ class ModelEvaluation:
         logger.info("Predictions saved", path=str(predictions_path))
         return predictions_path
 
-    def save_evaluation_report(
-        self, results: dict[str, Any], model_name: str
-    ) -> Path:
+    def save_evaluation_report(self, results: dict[str, Any], model_name: str) -> Path:
         """Save evaluation results to JSON report.
 
         Args:

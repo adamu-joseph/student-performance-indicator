@@ -128,4 +128,4 @@ The model will use student-related features as input variables.
 Students grade
 
 **Last Updated:** 2026-09
-**Maintainer:** Adamu Joseph Ohigwere
+**Maintainer:** Joseph Ohigwere Adamu

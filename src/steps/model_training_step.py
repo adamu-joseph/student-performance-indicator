@@ -9,7 +9,7 @@ from typing import Annotated, Any
 import numpy as np
 from zenml import step
 
-from components import ModelTrainingConfig, ModelTrainer
+from components import ModelTrainer, ModelTrainingConfig
 from utils.logger import get_logger
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]

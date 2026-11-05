@@ -9,7 +9,7 @@ from typing import Annotated, Any
 import pandas as pd
 from zenml import step
 
-from components import DataValidationConfig, DataValidation
+from components import DataValidation, DataValidationConfig
 from utils.logger import get_logger
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -77,7 +77,11 @@ def data_validation_check_step(
     Raises:
         ValueError: If any critical validation check fails.
     """
-    logger.info("Starting data validation checks", row_count=len(data), column_count=len(data.columns))
+    logger.info(
+        "Starting data validation checks",
+        row_count=len(data),
+        column_count=len(data.columns),
+    )
 
     try:
         # Initialize validator and run checks
@@ -146,8 +150,7 @@ def save_validation_report_step(
 
         # Save report as formatted JSON
         report_path.write_text(
-            json.dumps(validation_report, indent=2, default=str),
-            encoding="utf-8"
+            json.dumps(validation_report, indent=2, default=str), encoding="utf-8"
         )
 
         logger.info("Validation report saved", path=str(report_path))

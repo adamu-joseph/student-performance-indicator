@@ -123,9 +123,7 @@ class ModelTrainer:
         logger.info("All models initialized", model_count=len(models))
         return models
 
-    def _fit_model(
-        self, model: Any, x_train: np.ndarray, y_train: np.ndarray
-    ) -> Any:
+    def _fit_model(self, model: Any, x_train: np.ndarray, y_train: np.ndarray) -> Any:
         """Fit a model on training data.
 
         Args:
@@ -306,7 +304,9 @@ class ModelTrainer:
                     test_mae=metrics["test_mae"],
                 )
             except Exception as exc:
-                logger.error("Model training failed", model_name=model_name, error=str(exc))
+                logger.error(
+                    "Model training failed", model_name=model_name, error=str(exc)
+                )
                 results[model_name] = {"error": str(exc)}
 
         self.results = results
@@ -340,13 +340,17 @@ class ModelTrainer:
 
         # Select based on criterion
         criterion = self.config.selection_criterion
-        metric_key = f"test_{criterion}" if not criterion.startswith("test_") else criterion
+        metric_key = (
+            f"test_{criterion}" if not criterion.startswith("test_") else criterion
+        )
 
         best_model_name = max(
             valid_results,
-            key=lambda name: valid_results[name].get(metric_key, float("-inf"))
-            if self.config.higher_is_better
-            else -valid_results[name].get(metric_key, float("inf")),
+            key=lambda name: (
+                valid_results[name].get(metric_key, float("-inf"))
+                if self.config.higher_is_better
+                else -valid_results[name].get(metric_key, float("inf"))
+            ),
         )
 
         best_model = self.models[best_model_name]

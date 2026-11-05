@@ -563,4 +563,4 @@ Pipeline → Catches exceptions, logs error, halts execution
 ---
 
 **Last Updated:** 2026-11-03  
-**Maintainer:** Adamu Joseph Ohigwere
+**Maintainer:** Joseph Ohigwere Adamu

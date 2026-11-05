@@ -371,4 +371,4 @@ pip install -r requirements.txt
 ---
 
 **Last Updated:** 2026-09-01  
-**Maintainer:** Adamu Joseph Ohigwere
+**Maintainer:** Joseph Ohigwere Adamu

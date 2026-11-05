@@ -5,36 +5,38 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Annotated
 
-import pandas as pd
 from zenml import step
 
-from components import DataIngestionConfig, DataIngestion
+from components import DataIngestion, DataIngestionConfig
 from utils.logger import get_logger
 
 logger = get_logger()
 
+
 @step
 def data_ingestion_config_step(config_path: str | Path):
     """Acquire the configuration file, validate and return its values
-    
+
     This step orchestrates the whole process of acquiring the configuration from file:
     1. validates the config path
     2. Loads the validated config path
     3. Get its required values
     4. Validates the required values
-    
+
     Returns:
         the required values
     """
-    
+
     logger.info("Acquiring data ingestion config", config_path=str(config_path))
 
     data_ingestion_config = DataIngestionConfig.from_yaml(config_path)
 
     return data_ingestion_config
 
+
 @step
-def data_acquisition_step(config: DataIngestionConfig
+def data_acquisition_step(
+    config: DataIngestionConfig,
 ) -> Annotated[Path, "versioned_dataset_path"]:
     """Acquire, clean, and version the student performance dataset.
 
@@ -73,6 +75,7 @@ def data_acquisition_step(config: DataIngestionConfig
 
     return ingestion, raw_data
 
+
 @step
 def collect_metadata_step(ingestion_object) -> dict:
 
@@ -83,5 +86,5 @@ def collect_metadata_step(ingestion_object) -> dict:
     except Exception as exc:
         logger.error("Metadata collection failed: unexpected error", error=str(exc))
         raise
-    
+
     return metadata

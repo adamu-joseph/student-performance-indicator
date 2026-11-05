@@ -9,7 +9,7 @@ from typing import Annotated, Any
 import pandas as pd
 from zenml import step
 
-from components import DataCleaningConfig, DataCleaning
+from components import DataCleaning, DataCleaningConfig
 from utils.logger import get_logger
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -44,7 +44,7 @@ def data_cleaning_config_step(
             "Data cleaning configuration loaded successfully",
             numeric_strategy=config.numeric_strategy,
             categorical_strategy=config.categorical_strategy,
-            outlier_method=config.outlier_method
+            outlier_method=config.outlier_method,
         )
         return config
 
@@ -65,7 +65,7 @@ def data_cleaning_step(
     data: pd.DataFrame,
 ) -> tuple[
     Annotated[pd.DataFrame, "cleaned_data"],
-    Annotated[dict[str, Any], "cleaning_report"]
+    Annotated[dict[str, Any], "cleaning_report"],
 ]:
     """Run comprehensive data cleaning operations and return cleaned data with report.
 
@@ -93,7 +93,7 @@ def data_cleaning_step(
     logger.info(
         "Starting data cleaning operations",
         original_rows=len(data),
-        original_columns=len(data.columns)
+        original_columns=len(data.columns),
     )
 
     try:
@@ -104,20 +104,20 @@ def data_cleaning_step(
         # Log cleaning results
         logger.info(
             "Cleaning operations complete",
-            original_rows=cleaning_report['original_shape'][0],
-            cleaned_rows=cleaning_report['cleaned_shape'][0],
-            rows_removed=cleaning_report['rows_removed'],
-            summary=cleaning_report['cleaning_summary']
+            original_rows=cleaning_report["original_shape"][0],
+            cleaned_rows=cleaning_report["cleaned_shape"][0],
+            rows_removed=cleaning_report["rows_removed"],
+            summary=cleaning_report["cleaning_summary"],
         )
 
         # Validate post-cleaning data meets minimum requirements
-        if not cleaning_report['post_validation']['meets_minimum_threshold']:
+        if not cleaning_report["post_validation"]["meets_minimum_threshold"]:
             min_required = config.minimum_rows_retained
             actual_rows = cleaned_data.shape[0]
             logger.error(
                 "Insufficient data after cleaning",
                 minimum_required=min_required,
-                actual_rows=actual_rows
+                actual_rows=actual_rows,
             )
             raise ValueError(
                 f"Cleaning resulted in insufficient data. "
@@ -158,7 +158,7 @@ def save_cleaning_report_step(
     try:
         # Resolve output directory
         if output_dir is None:
-            output_dir = cleaning_report.get('output_dir', 'artifacts/reports/cleaning')
+            output_dir = cleaning_report.get("output_dir", "artifacts/reports/cleaning")
 
         output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -166,8 +166,7 @@ def save_cleaning_report_step(
 
         # Save report as formatted JSON
         report_path.write_text(
-            json.dumps(cleaning_report, indent=2, default=str),
-            encoding="utf-8"
+            json.dumps(cleaning_report, indent=2, default=str), encoding="utf-8"
         )
 
         logger.info("Cleaning report saved", path=str(report_path))

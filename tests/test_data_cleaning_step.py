@@ -8,11 +8,11 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from components.data_cleaning import DataCleaningConfig, DataCleaning
+from components.data_cleaning import DataCleaningConfig
 from steps.data_cleaning_step import (
     data_cleaning_config_step,
     data_cleaning_step,
-    save_cleaning_report_step
+    save_cleaning_report_step,
 )
 
 
@@ -24,9 +24,9 @@ class TestDataCleaningConfigStep:
         config = data_cleaning_config_step(config_path=str(data_cleaning_config_file))
 
         assert isinstance(config, DataCleaningConfig)
-        assert config.numeric_strategy == 'median'
-        assert config.categorical_strategy == 'mode'
-        assert config.outlier_method == 'cap'
+        assert config.numeric_strategy == "median"
+        assert config.categorical_strategy == "mode"
+        assert config.outlier_method == "cap"
 
     def test_raises_error_for_missing_file(self) -> None:
         """Test error handling for missing config file."""
@@ -51,12 +51,12 @@ class TestDataCleaningConfigStep:
         """Test that all required config fields are loaded."""
         config = data_cleaning_config_step(config_path=str(data_cleaning_config_file))
 
-        assert hasattr(config, 'numeric_strategy')
-        assert hasattr(config, 'categorical_strategy')
-        assert hasattr(config, 'duplicate_strategy')
-        assert hasattr(config, 'outlier_method')
-        assert hasattr(config, 'iqr_multiplier')
-        assert hasattr(config, 'minimum_rows_retained')
+        assert hasattr(config, "numeric_strategy")
+        assert hasattr(config, "categorical_strategy")
+        assert hasattr(config, "duplicate_strategy")
+        assert hasattr(config, "outlier_method")
+        assert hasattr(config, "iqr_multiplier")
+        assert hasattr(config, "minimum_rows_retained")
 
 
 class TestDataCleaningStep:
@@ -70,12 +70,11 @@ class TestDataCleaningStep:
     def test_cleans_data_successfully(
         self,
         cleaning_config: DataCleaningConfig,
-        sample_dataframe_with_issues: pd.DataFrame
+        sample_dataframe_with_issues: pd.DataFrame,
     ) -> None:
         """Test successful data cleaning."""
         cleaned_data, report = data_cleaning_step(
-            config=cleaning_config,
-            data=sample_dataframe_with_issues
+            config=cleaning_config, data=sample_dataframe_with_issues
         )
 
         assert isinstance(cleaned_data, pd.DataFrame)
@@ -85,131 +84,123 @@ class TestDataCleaningStep:
     def test_returns_cleaned_dataframe_and_report(
         self,
         cleaning_config: DataCleaningConfig,
-        sample_dataframe_with_issues: pd.DataFrame
+        sample_dataframe_with_issues: pd.DataFrame,
     ) -> None:
         """Test that both cleaned data and report are returned."""
         cleaned_data, report = data_cleaning_step(
-            config=cleaning_config,
-            data=sample_dataframe_with_issues
+            config=cleaning_config, data=sample_dataframe_with_issues
         )
 
         assert isinstance(cleaned_data, pd.DataFrame)
         assert isinstance(report, dict)
-        assert 'original_shape' in report
-        assert 'cleaned_shape' in report
-        assert 'cleaning_summary' in report
+        assert "original_shape" in report
+        assert "cleaned_shape" in report
+        assert "cleaning_summary" in report
 
     def test_handles_missing_values(
         self,
         cleaning_config: DataCleaningConfig,
-        sample_dataframe_with_issues: pd.DataFrame
+        sample_dataframe_with_issues: pd.DataFrame,
     ) -> None:
         """Test that missing values are handled."""
         original_missing = sample_dataframe_with_issues.isna().sum().sum()
 
         cleaned_data, report = data_cleaning_step(
-            config=cleaning_config,
-            data=sample_dataframe_with_issues
+            config=cleaning_config, data=sample_dataframe_with_issues
         )
 
         cleaned_missing = cleaned_data.isna().sum().sum()
         assert cleaned_missing < original_missing
-        assert 'missing_values_handled' in report
+        assert "missing_values_handled" in report
 
     def test_removes_duplicates(
         self,
         cleaning_config: DataCleaningConfig,
-        sample_dataframe_with_issues: pd.DataFrame
+        sample_dataframe_with_issues: pd.DataFrame,
     ) -> None:
         """Test that duplicates are removed."""
         original_len = len(sample_dataframe_with_issues)
 
         cleaned_data, report = data_cleaning_step(
-            config=cleaning_config,
-            data=sample_dataframe_with_issues
+            config=cleaning_config, data=sample_dataframe_with_issues
         )
 
         assert len(cleaned_data) < original_len
-        assert report['duplicates_removed'] > 0
+        assert report["duplicates_removed"] > 0
 
     def test_handles_outliers(
         self,
         cleaning_config: DataCleaningConfig,
-        sample_dataframe_with_issues: pd.DataFrame
+        sample_dataframe_with_issues: pd.DataFrame,
     ) -> None:
         """Test that outliers are handled."""
         cleaned_data, report = data_cleaning_step(
-            config=cleaning_config,
-            data=sample_dataframe_with_issues
+            config=cleaning_config, data=sample_dataframe_with_issues
         )
 
-        assert 'outliers_handled' in report
-        assert report['outliers_handled']['method'] == 'cap'
+        assert "outliers_handled" in report
+        assert report["outliers_handled"]["method"] == "cap"
         # Extreme outlier (200 in Hours_Studied) should be capped
-        assert cleaned_data['Hours_Studied'].max() < 200
+        assert cleaned_data["Hours_Studied"].max() < 200
 
     def test_raises_error_for_insufficient_data_after_cleaning(
-        self,
-        cleaning_config: DataCleaningConfig
+        self, cleaning_config: DataCleaningConfig
     ) -> None:
         """Test that error is raised if too few rows remain after cleaning."""
         # Create tiny dataset that will fall below minimum threshold
-        tiny_df = pd.DataFrame({
-            'Hours_Studied': [10, 10],  # Duplicates will be removed
-            'Exam_Score': [75, 75]
-        })
+        tiny_df = pd.DataFrame(
+            {
+                "Hours_Studied": [10, 10],  # Duplicates will be removed
+                "Exam_Score": [75, 75],
+            }
+        )
 
         with pytest.raises(ValueError, match="Insufficient data after cleaning"):
-            data_cleaning_step(
-                config=cleaning_config,
-                data=tiny_df
-            )
+            data_cleaning_step(config=cleaning_config, data=tiny_df)
 
     def test_preserves_data_quality(
         self,
         cleaning_config: DataCleaningConfig,
-        sample_dataframe_with_issues: pd.DataFrame
+        sample_dataframe_with_issues: pd.DataFrame,
     ) -> None:
         """Test that cleaned data maintains quality standards."""
         cleaned_data, report = data_cleaning_step(
-            config=cleaning_config,
-            data=sample_dataframe_with_issues
+            config=cleaning_config, data=sample_dataframe_with_issues
         )
 
         # Post-cleaning validation should pass
-        assert report['post_validation']['meets_minimum_threshold'] is True
-        assert report['post_validation']['rows_retained'] >= cleaning_config.minimum_rows_retained
+        assert report["post_validation"]["meets_minimum_threshold"] is True
+        assert (
+            report["post_validation"]["rows_retained"]
+            >= cleaning_config.minimum_rows_retained
+        )
 
     def test_handles_clean_data_gracefully(
-        self,
-        cleaning_config: DataCleaningConfig,
-        sample_dataframe: pd.DataFrame
+        self, cleaning_config: DataCleaningConfig, sample_dataframe: pd.DataFrame
     ) -> None:
         """Test that already clean data is processed without issues."""
         original_len = len(sample_dataframe)
 
         cleaned_data, report = data_cleaning_step(
-            config=cleaning_config,
-            data=sample_dataframe
+            config=cleaning_config, data=sample_dataframe
         )
 
         assert len(cleaned_data) == original_len
-        assert report['duplicates_removed'] == 0
+        assert report["duplicates_removed"] == 0
 
     def test_logs_cleaning_statistics(
         self,
         cleaning_config: DataCleaningConfig,
-        sample_dataframe_with_issues: pd.DataFrame
+        sample_dataframe_with_issues: pd.DataFrame,
     ) -> None:
         """Test that cleaning statistics are properly logged in report."""
         cleaned_data, report = data_cleaning_step(
-            config=cleaning_config,
-            data=sample_dataframe_with_issues
+            config=cleaning_config, data=sample_dataframe_with_issues
         )
 
-        assert report['rows_removed'] >= 0
-        assert 'cleaning_summary' in report
-        assert len(report['cleaning_summary']) > 0
+        assert report["rows_removed"] >= 0
+        assert "cleaning_summary" in report
+        assert len(report["cleaning_summary"]) > 0
 
 
 class TestSaveCleaningReportStep:
@@ -219,99 +210,96 @@ class TestSaveCleaningReportStep:
     def sample_cleaning_report(self) -> dict:
         """Fixture providing sample cleaning report."""
         return {
-            'output_dir': 'artifacts/reports/cleaning',
-            'original_shape': (12, 20),
-            'cleaned_shape': (11, 20),
-            'rows_removed': 1,
-            'missing_values_handled': {
-                'Hours_Studied': {'strategy': 'median', 'missing_count': 2, 'imputed': 2},
-                'Parental_Involvement': {'strategy': 'mode', 'missing_count': 1, 'imputed': 1}
+            "output_dir": "artifacts/reports/cleaning",
+            "original_shape": (12, 20),
+            "cleaned_shape": (11, 20),
+            "rows_removed": 1,
+            "missing_values_handled": {
+                "Hours_Studied": {
+                    "strategy": "median",
+                    "missing_count": 2,
+                    "imputed": 2,
+                },
+                "Parental_Involvement": {
+                    "strategy": "mode",
+                    "missing_count": 1,
+                    "imputed": 1,
+                },
             },
-            'duplicates_removed': 1,
-            'outliers_handled': {
-                'method': 'cap',
-                'columns_processed': {
-                    'Hours_Studied': {'method': 'cap', 'count': 1, 'lower_bound': 5.0, 'upper_bound': 30.0}
-                }
+            "duplicates_removed": 1,
+            "outliers_handled": {
+                "method": "cap",
+                "columns_processed": {
+                    "Hours_Studied": {
+                        "method": "cap",
+                        "count": 1,
+                        "lower_bound": 5.0,
+                        "upper_bound": 30.0,
+                    }
+                },
             },
-            'types_corrected': {},
-            'cleaning_summary': '3 missing values imputed; 1 duplicate rows removed; 1 outliers handled',
-            'post_validation': {
-                'rows_retained': 11,
-                'meets_minimum_threshold': True
-            }
+            "types_corrected": {},
+            "cleaning_summary": "3 missing values imputed; 1 duplicate rows removed; 1 outliers handled",
+            "post_validation": {"rows_retained": 11, "meets_minimum_threshold": True},
         }
 
     def test_saves_report_to_json(
-        self,
-        sample_cleaning_report: dict,
-        tmp_path: Path
+        self, sample_cleaning_report: dict, tmp_path: Path
     ) -> None:
         """Test that report is saved to JSON file."""
         output_dir = tmp_path / "cleaning"
 
         report_path = save_cleaning_report_step(
-            cleaning_report=sample_cleaning_report,
-            output_dir=str(output_dir)
+            cleaning_report=sample_cleaning_report, output_dir=str(output_dir)
         )
 
         assert report_path.exists()
-        assert report_path.suffix == '.json'
+        assert report_path.suffix == ".json"
         assert report_path.parent == output_dir
 
     def test_saves_valid_json_content(
-        self,
-        sample_cleaning_report: dict,
-        tmp_path: Path
+        self, sample_cleaning_report: dict, tmp_path: Path
     ) -> None:
         """Test that saved JSON content is valid and correct."""
         output_dir = tmp_path / "cleaning"
 
         report_path = save_cleaning_report_step(
-            cleaning_report=sample_cleaning_report,
-            output_dir=str(output_dir)
+            cleaning_report=sample_cleaning_report, output_dir=str(output_dir)
         )
 
-        with open(report_path, 'r') as f:
+        with open(report_path) as f:
             saved_report = json.load(f)
 
-        assert saved_report['rows_removed'] == 1
-        assert saved_report['duplicates_removed'] == 1
-        assert 'cleaning_summary' in saved_report
+        assert saved_report["rows_removed"] == 1
+        assert saved_report["duplicates_removed"] == 1
+        assert "cleaning_summary" in saved_report
 
     def test_creates_output_directory_if_not_exists(
-        self,
-        sample_cleaning_report: dict,
-        tmp_path: Path
+        self, sample_cleaning_report: dict, tmp_path: Path
     ) -> None:
         """Test that output directory is created if it doesn't exist."""
         output_dir = tmp_path / "new" / "nested" / "directory"
 
         report_path = save_cleaning_report_step(
-            cleaning_report=sample_cleaning_report,
-            output_dir=str(output_dir)
+            cleaning_report=sample_cleaning_report, output_dir=str(output_dir)
         )
 
         assert output_dir.exists()
         assert report_path.exists()
 
     def test_uses_report_output_dir_when_none_provided(
-        self,
-        sample_cleaning_report: dict
+        self, sample_cleaning_report: dict
     ) -> None:
         """Test that report's output_dir is used when None provided."""
         report_path = save_cleaning_report_step(
-            cleaning_report=sample_cleaning_report,
-            output_dir=None
+            cleaning_report=sample_cleaning_report, output_dir=None
         )
 
         assert report_path.exists()
-        assert 'cleaning' in str(report_path.parent)
+        assert "cleaning" in str(report_path.parent)
 
     def test_overwrites_existing_report(
-        self,
-        sample_cleaning_report: dict,
-        tmp_path: Path
+        self, sample_cleaning_report: dict, tmp_path: Path
     ) -> None:
         """Test that existing report is overwritten."""
         output_dir = tmp_path / "cleaning"
@@ -323,16 +311,15 @@ class TestSaveCleaningReportStep:
 
         # Save new report
         report_path = save_cleaning_report_step(
-            cleaning_report=sample_cleaning_report,
-            output_dir=str(output_dir)
+            cleaning_report=sample_cleaning_report, output_dir=str(output_dir)
         )
 
         # Verify new content
-        with open(report_path, 'r') as f:
+        with open(report_path) as f:
             saved_report = json.load(f)
 
-        assert 'rows_removed' in saved_report
-        assert 'old' not in saved_report
+        assert "rows_removed" in saved_report
+        assert "old" not in saved_report
 
 
 class TestDataCleaningPipelineIntegration:
@@ -342,7 +329,7 @@ class TestDataCleaningPipelineIntegration:
         self,
         data_cleaning_config_file: Path,
         sample_dataframe_with_issues: pd.DataFrame,
-        tmp_path: Path
+        tmp_path: Path,
     ) -> None:
         """Test complete flow of all cleaning steps together."""
         # Step 1: Load configuration
@@ -350,14 +337,12 @@ class TestDataCleaningPipelineIntegration:
 
         # Step 2: Clean data
         cleaned_data, cleaning_report = data_cleaning_step(
-            config=config,
-            data=sample_dataframe_with_issues
+            config=config, data=sample_dataframe_with_issues
         )
 
         # Step 3: Save report
         report_path = save_cleaning_report_step(
-            cleaning_report=cleaning_report,
-            output_dir=str(tmp_path / "cleaning")
+            cleaning_report=cleaning_report, output_dir=str(tmp_path / "cleaning")
         )
 
         # Verify full pipeline results
@@ -367,14 +352,14 @@ class TestDataCleaningPipelineIntegration:
         assert report_path.exists()
 
         # Verify saved report content
-        with open(report_path, 'r') as f:
+        with open(report_path) as f:
             saved_report = json.load(f)
-        assert saved_report['duplicates_removed'] > 0
+        assert saved_report["duplicates_removed"] > 0
 
     def test_pipeline_improves_data_quality(
         self,
         data_cleaning_config_file: Path,
-        sample_dataframe_with_issues: pd.DataFrame
+        sample_dataframe_with_issues: pd.DataFrame,
     ) -> None:
         """Test that pipeline improves overall data quality."""
         config = data_cleaning_config_step(config_path=str(data_cleaning_config_file))
@@ -385,8 +370,7 @@ class TestDataCleaningPipelineIntegration:
 
         # Clean data
         cleaned_data, report = data_cleaning_step(
-            config=config,
-            data=sample_dataframe_with_issues
+            config=config, data=sample_dataframe_with_issues
         )
 
         # Measure data quality after cleaning
@@ -398,52 +382,52 @@ class TestDataCleaningPipelineIntegration:
         assert cleaned_duplicates < original_duplicates
 
     def test_pipeline_handles_various_data_issues(
-        self,
-        data_cleaning_config_file: Path
+        self, data_cleaning_config_file: Path
     ) -> None:
         """Test pipeline handles different types of data issues."""
         config = data_cleaning_config_step(config_path=str(data_cleaning_config_file))
 
         # Test 1: Missing values only
-        df1 = pd.DataFrame({
-            'Hours_Studied': [10, None, 30, 40, 50, 60, 70, 80, 90, 100],
-            'Exam_Score': [75, 80, 85, 90, 95, 88, 92, 78, 82, 86]
-        })
+        df1 = pd.DataFrame(
+            {
+                "Hours_Studied": [10, None, 30, 40, 50, 60, 70, 80, 90, 100],
+                "Exam_Score": [75, 80, 85, 90, 95, 88, 92, 78, 82, 86],
+            }
+        )
         cleaned1, report1 = data_cleaning_step(config=config, data=df1)
-        assert cleaned1['Hours_Studied'].isna().sum() == 0
+        assert cleaned1["Hours_Studied"].isna().sum() == 0
 
         # Test 2: Duplicates only
-        df2 = pd.DataFrame({
-            'Hours_Studied': [10, 20, 10, 40, 50, 60, 70, 80, 90, 100],
-            'Exam_Score': [75, 80, 75, 90, 95, 88, 92, 78, 82, 86]
-        })
+        df2 = pd.DataFrame(
+            {
+                "Hours_Studied": [10, 20, 10, 40, 50, 60, 70, 80, 90, 100],
+                "Exam_Score": [75, 80, 75, 90, 95, 88, 92, 78, 82, 86],
+            }
+        )
         cleaned2, report2 = data_cleaning_step(config=config, data=df2)
-        assert report2['duplicates_removed'] > 0
+        assert report2["duplicates_removed"] > 0
 
         # Test 3: Outliers only
-        df3 = pd.DataFrame({
-            'Hours_Studied': [10, 20, 30, 40, 50, 60, 70, 80, 90, 500],
-            'Exam_Score': [75, 80, 85, 90, 95, 88, 92, 78, 82, 86]
-        })
+        df3 = pd.DataFrame(
+            {
+                "Hours_Studied": [10, 20, 30, 40, 50, 60, 70, 80, 90, 500],
+                "Exam_Score": [75, 80, 85, 90, 95, 88, 92, 78, 82, 86],
+            }
+        )
         cleaned3, report3 = data_cleaning_step(config=config, data=df3)
-        assert cleaned3['Hours_Studied'].max() < 500
+        assert cleaned3["Hours_Studied"].max() < 500
 
     def test_pipeline_integration_with_validation_output(
-        self,
-        data_cleaning_config_file: Path,
-        sample_dataframe: pd.DataFrame
+        self, data_cleaning_config_file: Path, sample_dataframe: pd.DataFrame
     ) -> None:
         """Test that cleaning step integrates well with validation step output."""
         # Simulate data coming from validation step (already validated)
         config = data_cleaning_config_step(config_path=str(data_cleaning_config_file))
 
         # Clean the validated data
-        cleaned_data, report = data_cleaning_step(
-            config=config,
-            data=sample_dataframe
-        )
+        cleaned_data, report = data_cleaning_step(config=config, data=sample_dataframe)
 
         # Should process without errors
         assert isinstance(cleaned_data, pd.DataFrame)
         assert len(cleaned_data) > 0
-        assert report['post_validation']['meets_minimum_threshold'] is True
+        assert report["post_validation"]["meets_minimum_threshold"] is True

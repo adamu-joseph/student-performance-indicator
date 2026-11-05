@@ -15,6 +15,7 @@ from utils.logger import get_logger
 
 logger = get_logger()
 
+
 @pipeline(enable_cache=True)
 def train_pipeline(
     data_ingestion_config_path: str | Path | None = None,
@@ -58,15 +59,15 @@ def train_pipeline(
         None. Artifacts are automatically tracked by ZenML.
     """
 
-    #============= Whole data ingestion Step ============
-    
+    # ============= Whole data ingestion Step ============
+
     logger.info("Starting training pipeline execution")
 
     # Step 1: Data Ingestion Configuration
     logger.info("Pipeline Step 1: Data Ingestion Configuration")
-    
+
     config = data_ingestion_config_step(config_path=data_ingestion_config_path)
-    
+
     # Step 2: Data Acquisition
     logger.info("Pipeline Step 2: Data Ingestion Acquisition")
     ingestion_object, raw_data = data_acquisition_step(config=config)
@@ -75,7 +76,7 @@ def train_pipeline(
     logger.info("Pipeline Step 3: Collecting Metadata")
     metadata = collect_metadata_step(ingestion_object=ingestion_object)
 
-    #============= Data Validation Step ============
+    # ============= Data Validation Step ============
 
     logger.info("Pipeline Step 4: Data Validation")
 
@@ -92,11 +93,10 @@ def train_pipeline(
     # Step 4.3: Save Validation Report (optional JSON export)
     logger.info("Pipeline Step 4.3: Saving Validation Report to JSON")
     validation_report_path = save_validation_report_step(
-        validation_report=validation_report,
-        output_dir=output_dir
+        validation_report=validation_report, output_dir=output_dir
     )
 
-    #============= Data Cleaning Step ============
+    # ============= Data Cleaning Step ============
 
     logger.info("Pipeline Step 5: Data Cleaning")
 
@@ -115,18 +115,18 @@ def train_pipeline(
 
     # Step 5.3: Save Cleaning Report (optional JSON export)
     logger.info("Pipeline Step 5.3: Saving Cleaning Report to JSON")
-    cleaning_report_path = save_cleaning_report_step(
-        cleaning_report=cleaning_report
-    )
+    cleaning_report_path = save_cleaning_report_step(cleaning_report=cleaning_report)
 
-    #============= Feature Engineering Step ============
+    # ============= Feature Engineering Step ============
 
     logger.info("Pipeline Step 6: Feature Engineering")
 
     # Step 6.1: Feature Engineering Configuration
     logger.info("Pipeline Step 6.1: Loading Feature Engineering Configuration")
     if feature_engineering_config:
-        fe_config = feature_engineering_config_step(config_path=feature_engineering_config)
+        fe_config = feature_engineering_config_step(
+            config_path=feature_engineering_config
+        )
     else:
         fe_config = feature_engineering_config_step()
 
@@ -136,7 +136,7 @@ def train_pipeline(
         data=cleaned_data, config=fe_config
     )
 
-    #============= Model Training Step ============
+    # ============= Model Training Step ============
 
     logger.info("Pipeline Step 7: Model Training")
 
@@ -164,7 +164,7 @@ def train_pipeline(
         best_model_name=best_model_name,
     )
 
-    #============= Model Evaluation Step ============
+    # ============= Model Evaluation Step ============
 
     logger.info("Pipeline Step 8: Model Evaluation")
 
@@ -180,9 +180,9 @@ def train_pipeline(
     # Step 8.2: Evaluate model performance
     logger.info("Pipeline Step 8.2: Evaluating Model Performance")
     evaluation_results, predictions, thresholds_passed = model_evaluation_step(
-        model=best_model,        # Model artifact from training step
-        x_test=x_test,           # Array artifact from feature engineering
-        y_test=y_test,           # Array artifact from feature engineering
+        model=best_model,  # Model artifact from training step
+        x_test=x_test,  # Array artifact from feature engineering
+        y_test=y_test,  # Array artifact from feature engineering
         model_name=best_model_name,
         config=evaluation_config,
     )
@@ -204,5 +204,6 @@ def train_pipeline(
         x_train_shape=x_train.shape,
         x_test_shape=x_test.shape,
     )
+
 
 __all__ = ["train_pipeline"]

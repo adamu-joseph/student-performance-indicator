@@ -30,7 +30,7 @@ def save_object(file_path: Path | str, obj: Any) -> None:
         logger.info("Object saved successfully", path=str(path))
     except Exception as exc:
         logger.error("Failed to save object", path=str(path), error=str(exc))
-        raise IOError(f"Failed to save object to {path}") from exc
+        raise OSError(f"Failed to save object to {path}") from exc
 
 
 def load_object(file_path: Path | str) -> Any:
@@ -59,7 +59,7 @@ def load_object(file_path: Path | str) -> Any:
         return obj
     except Exception as exc:
         logger.error("Failed to load object", path=str(path), error=str(exc))
-        raise IOError(f"Failed to load object from {path}") from exc
+        raise OSError(f"Failed to load object from {path}") from exc
 
 
 __all__ = ["save_object", "load_object"]

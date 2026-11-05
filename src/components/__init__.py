@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from components.data_ingestion import DataIngestionConfig, DataIngestion
-from components.data_validation import DataValidationConfig, DataValidation
-from components.data_cleaning import DataCleaningConfig, DataCleaning
-from components.feature_engineering import FeatureEngineeringConfig, FeatureEngineering
-from components.model_trainer import ModelTrainingConfig, ModelTrainer
-from components.model_evaluation import ModelEvaluationConfig, ModelEvaluation
+from components.data_cleaning import DataCleaning, DataCleaningConfig
+from components.data_ingestion import DataIngestion, DataIngestionConfig
+from components.data_validation import DataValidation, DataValidationConfig
+from components.feature_engineering import FeatureEngineering, FeatureEngineeringConfig
+from components.model_evaluation import ModelEvaluation, ModelEvaluationConfig
+from components.model_trainer import ModelTrainer, ModelTrainingConfig
 
 __all__ = [
     "DataIngestionConfig",

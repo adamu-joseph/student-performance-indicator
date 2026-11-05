@@ -54,7 +54,9 @@ def main() -> None:
             if path.exists():
                 logger.info("✓ %s config found: %s", name, path.name)
             else:
-                logger.warning("✗ %s config not found: %s (will use defaults)", name, path.name)
+                logger.warning(
+                    "✗ %s config not found: %s (will use defaults)", name, path.name
+                )
 
         logger.info("-" * 80)
 

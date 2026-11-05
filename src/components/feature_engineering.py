@@ -287,9 +287,7 @@ class FeatureEngineering:
         if not ordinal_cols:
             return None
 
-        ordinal_categories = [
-            self.config.ordinal_mappings[col] for col in ordinal_cols
-        ]
+        ordinal_categories = [self.config.ordinal_mappings[col] for col in ordinal_cols]
         ordinal_pipeline = Pipeline(
             [
                 ("imputer", SimpleImputer(strategy="most_frequent")),
@@ -326,9 +324,7 @@ class FeatureEngineering:
         if not nominal_cols:
             return None
 
-        nominal_categories = [
-            self.config.nominal_mappings[col] for col in nominal_cols
-        ]
+        nominal_categories = [self.config.nominal_mappings[col] for col in nominal_cols]
         nominal_pipeline = Pipeline(
             [
                 ("imputer", SimpleImputer(strategy="most_frequent")),
