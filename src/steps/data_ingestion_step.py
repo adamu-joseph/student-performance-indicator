@@ -52,7 +52,7 @@ def data_acquisition_step(
         Path to the saved versioned dataset CSV file.
     """
 
-    logger.info("Starting data ingestion step", config_path=str(config_path))
+    logger.info("Starting data ingestion step")
 
     try:
         # Initialize the data ingestion component

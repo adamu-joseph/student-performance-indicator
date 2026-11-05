@@ -64,7 +64,7 @@ class TestDataValidationConfig:
         """Test that DataValidationConfig is immutable (frozen)."""
         config = DataValidationConfig.from_yaml(data_validation_config_file)
 
-        with pytest.raises(Exception):
+        with pytest.raises((AttributeError, TypeError)):
             config.target_column = "New_Target"
 
 

@@ -63,7 +63,7 @@ class TestDataCleaningConfig:
         """Test that DataCleaningConfig is immutable (frozen)."""
         config = DataCleaningConfig.from_yaml(data_cleaning_config_file)
 
-        with pytest.raises(Exception):
+        with pytest.raises((AttributeError, TypeError)):
             config.numeric_strategy = "mean"
 
 
@@ -314,7 +314,6 @@ class TestDataCleaning:
         sample_dataframe_with_issues: pd.DataFrame,
     ) -> None:
         """Test that original DataFrame is not modified during cleaning."""
-        original_data = sample_dataframe_with_issues.copy()
         original_missing_count = (
             sample_dataframe_with_issues["Hours_Studied"].isna().sum()
         )

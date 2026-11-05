@@ -43,20 +43,20 @@ class DataValidationConfig:
             A validated DataValidationConfig instance.
         """
         path = Path(config_path)
-        _validate_path(path)
-        raw_config = _load_config(path)
-        values = _get_required_values(raw_config)
-        _validate_config_values(values)
+        cls._validate_path(path)
+        raw_config = cls._load_config(path)
+        values = cls._get_required_values(raw_config)
+        cls._validate_config_values(values)
 
         return cls(
             output_dir=str(values["config"].get("output_dir", "")),
             target_column=str(values["schema"].get("target_column")),
             numeric_columns=tuple(values["schema"].get("numeric_columns", [])),
             categorical_columns=tuple(values["schema"].get("categorical_columns", [])),
-            expected_categories=_parse_expected_categories(values["schema"]),
+            expected_categories=cls._parse_expected_categories(values["schema"]),
             max_missing_pct=float(values["thresholds"].get("max_missing_pct")),
             min_row_count=int(values["thresholds"].get("min_row_count")),
-            numeric_ranges=_parse_numeric_ranges(values["thresholds"]),
+            numeric_ranges=cls._parse_numeric_ranges(values["thresholds"]),
         )
 
     @staticmethod

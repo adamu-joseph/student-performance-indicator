@@ -56,12 +56,12 @@ class DataIngestionConfig:
         """
 
         path = Path(config_path)
-        _validate_config_path(path)
-        raw_config = _load_config(path)
-        values = _get_required_values(raw_config)
-        _validate_config_values(values, cls.required)
+        cls._validate_config_path(path)
+        raw_config = cls._load_config(path)
+        values = cls._get_required_values(raw_config)
+        cls._validate_config_values(values, cls.required)
 
-        source = _validate_source(values)
+        source = cls._validate_source(values)
 
         return cls(
             source=source,
@@ -75,37 +75,40 @@ class DataIngestionConfig:
             dtype_target=values["type"],
         )
 
-    def _validate_config_path(path):
-        str(values["source"]).lower().strip()
-        # Validate path exists
+    @staticmethod
+    def _validate_config_path(path: Path) -> None:
+        """Validate that the configuration path exists."""
         if not path.exists():
             logger.error("Data ingestion configuration file not found", path=str(path))
             raise FileNotFoundError(
                 f"Data ingestion configuration file not found: {path}"
             )
 
-    def _validate_source(values):
+    @staticmethod
+    def _validate_source(values: dict[str, Any]) -> str:
+        """Validate and return the data source."""
         source = str(values["source"]).lower().strip()
+        accepted_source = {'device'}
         if source not in accepted_source:
             raise ValueError(f"Data ingestion source must be from {accepted_source}")
-        else:
-            return source
+        return source
 
-    def _load_config(path):
-        # Load the config file
+    @staticmethod
+    def _load_config(path: Path) -> dict[str, Any]:
+        """Load the YAML configuration file."""
         try:
             with path.open("r", encoding="utf-8") as config_file:
                 raw_config: dict[str, Any] = yaml.safe_load(config_file) or {}
             return raw_config
-
         except yaml.YAMLError as error:
             logger.error(
                 "Failed to parse data ingestion YAML configuration", path=str(path)
             )
             raise ValueError(f"Invalid data ingestion file.: {path}") from error
 
-    def _get_required_values(raw_config):
-        # Get the required values from the file
+    @staticmethod
+    def _get_required_values(raw_config: dict[str, Any]) -> dict[str, Any]:
+        """Get the required values from the configuration."""
         try:
             values = raw_config.get("config")
             return values
@@ -115,7 +118,9 @@ class DataIngestionConfig:
                 "Could not find required keys ['config'] in config file"
             ) from exc
 
-    def _validate_config_values(values, required):
+    @staticmethod
+    def _validate_config_values(values: dict[str, Any], required: frozenset[str]) -> None:
+        """Validate configuration values."""
         if not isinstance(values, dict):
             raise ValueError("Expected 'config' to be mappings")
 
@@ -145,12 +150,12 @@ class DataIngestionConfig:
 
         try:
             int(values["request_timeout"])
-        except ValueError:
+        except ValueError as error:
             logger.error(
                 "Request timeout value should be integer",
                 request_timeout=values["request_timeout"],
             )
-            raise ValueError("Request timeout value should be integer")
+            raise ValueError("Request timeout value should be integer") from error
 
         supported_types = tuple(
             str(file_type).lower() for file_type in values["supported_file_types"]

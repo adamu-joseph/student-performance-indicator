@@ -10,7 +10,25 @@ from pathlib import Path
 
 from zenml import pipeline
 
-from steps import *
+from steps import (
+    collect_metadata_step,
+    data_acquisition_step,
+    data_cleaning_config_step,
+    data_cleaning_step,
+    data_ingestion_config_step,
+    data_validation_check_step,
+    data_validation_config_step,
+    feature_engineering_config_step,
+    feature_engineering_step,
+    model_evaluation_config_step,
+    model_evaluation_step,
+    model_training_config_step,
+    model_training_step,
+    save_cleaning_report_step,
+    save_evaluation_report_step,
+    save_training_report_step,
+    save_validation_report_step,
+)
 from utils.logger import get_logger
 
 logger = get_logger()
@@ -74,7 +92,7 @@ def train_pipeline(
 
     # Step 3: Collect Metadata
     logger.info("Pipeline Step 3: Collecting Metadata")
-    metadata = collect_metadata_step(ingestion_object=ingestion_object)
+    _ = collect_metadata_step(ingestion_object=ingestion_object)
 
     # ============= Data Validation Step ============
 
@@ -92,7 +110,7 @@ def train_pipeline(
 
     # Step 4.3: Save Validation Report (optional JSON export)
     logger.info("Pipeline Step 4.3: Saving Validation Report to JSON")
-    validation_report_path = save_validation_report_step(
+    _ = save_validation_report_step(
         validation_report=validation_report, output_dir=output_dir
     )
 
@@ -115,7 +133,7 @@ def train_pipeline(
 
     # Step 5.3: Save Cleaning Report (optional JSON export)
     logger.info("Pipeline Step 5.3: Saving Cleaning Report to JSON")
-    cleaning_report_path = save_cleaning_report_step(cleaning_report=cleaning_report)
+    _ = save_cleaning_report_step(cleaning_report=cleaning_report)
 
     # ============= Feature Engineering Step ============
 
@@ -159,7 +177,7 @@ def train_pipeline(
 
     # Step 7.3: Save training report (optional JSON export)
     logger.info("Pipeline Step 7.3: Saving Training Report to JSON")
-    training_report_path = save_training_report_step(
+    _ = save_training_report_step(
         training_results=training_results,
         best_model_name=best_model_name,
     )
