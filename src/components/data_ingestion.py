@@ -88,7 +88,7 @@ class DataIngestionConfig:
     def _validate_source(values: dict[str, Any]) -> str:
         """Validate and return the data source."""
         source = str(values["source"]).lower().strip()
-        accepted_source = {'device'}
+        accepted_source = {"device"}
         if source not in accepted_source:
             raise ValueError(f"Data ingestion source must be from {accepted_source}")
         return source
@@ -119,7 +119,9 @@ class DataIngestionConfig:
             ) from exc
 
     @staticmethod
-    def _validate_config_values(values: dict[str, Any], required: frozenset[str]) -> None:
+    def _validate_config_values(
+        values: dict[str, Any], required: frozenset[str]
+    ) -> None:
         """Validate configuration values."""
         if not isinstance(values, dict):
             raise ValueError("Expected 'config' to be mappings")

@@ -53,7 +53,9 @@ class TestDataIngestionConfig:
         """Test that DataIngestionConfig is immutable (frozen)."""
         config = DataIngestionConfig.from_yaml(data_ingestion_config_file)
 
-        with pytest.raises((AttributeError, TypeError)):  # FrozenInstanceError or AttributeError
+        with pytest.raises(
+            (AttributeError, TypeError)
+        ):  # FrozenInstanceError or AttributeError
             config.source = "cloud"
 
 
