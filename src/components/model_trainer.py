@@ -16,7 +16,7 @@ from sklearn.neighbors import KNeighborsRegressor
 from utils.logger import get_logger
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "model_training_config.yaml"
+
 logger = get_logger()
 
 
@@ -28,7 +28,8 @@ class ModelTrainingConfig:
     random_state: int
     cv_folds: int
     n_jobs: int
-    models: dict[str, dict[str, Any]]
+    active_models: [str]
+    models_settings: dict[str, dict[str, Any]]
     metrics: dict[str, Any]
     selection_criterion: str
     higher_is_better: bool
@@ -68,6 +69,13 @@ class ModelTrainingConfig:
 
         if not isinstance(config, dict):
             raise ValueError("Model training config must be a mapping")
+        if not isinstance(models, dict):
+            raise ValueError("Model training config must be a mapping")
+        if not isinstance(metrics, dict):
+            raise ValueError("Model training config must be a mapping")
+        if not isinstance(selection, dict):
+            raise ValueError("Model training config must be a mapping")
+        
 
         missing = cls.required.difference(config)
         if missing:
@@ -79,7 +87,8 @@ class ModelTrainingConfig:
             random_state=int(config["random_state"]),
             cv_folds=int(config.get("cv_folds", 5)),
             n_jobs=int(config.get("n_jobs", -1)),
-            models=models,
+            active_models=models.get("active_models")
+            models_settings=models.get("settings"),
             metrics=metrics,
             selection_criterion=str(selection.get("criterion", "r2_score")),
             higher_is_better=bool(selection.get("higher_is_better", True)),
@@ -109,13 +118,13 @@ class ModelTrainer:
 
         models = {}
 
-        if "linear_regression" in self.config.models:
-            params = self.config.models["linear_regression"]
+        if "linear_regression" in self.config.active_models:
+            params = self.config.models_settings["linear_regression"]
             models["LinearRegression"] = LinearRegression(**params)
             logger.info("LinearRegression model initialized", params=params)
 
-        if "knn_regression" in self.config.models:
-            params = self.config.models["knn_regression"]
+        if "knn_regression" in self.config.active_models:
+            params = self.config.models_settings["knn_regression"]
             models["KNNRegression"] = KNeighborsRegressor(**params)
             logger.info("KNNRegression model initialized", params=params)
 
@@ -186,22 +195,35 @@ class ModelTrainer:
         Returns:
             Dictionary with cross-validation mean and std.
         """
+        scoring = self.config.metrics.primary
+        if scoring == "r2_score":
+            abr = 'r2' #abbreviation
+        elif scoring == "mean_absolute_error":
+            abr = "mae"
+        elif scoring == "mean_squared_error":
+            abr = "mse"
+        elif scoring == "root_mean_squared_error":
+            abr = "rmse"
+        else:
+            logger.error("Unknown primary metric", metric=scoring)
+            raise ValueError("Unknown primary metric", metric=scoring)
+
         try:
             cv_scores = cross_val_score(
                 model,
                 x_train,
                 y_train,
                 cv=self.config.cv_folds,
-                scoring="r2",
+                scoring=scoring,
                 n_jobs=self.config.n_jobs,
             )
             return {
-                "cv_r2_mean": float(cv_scores.mean()),
-                "cv_r2_std": float(cv_scores.std()),
+                "cv_mean": float(cv_scores.mean()),
+                "cv_std": float(cv_scores.std()),
             }
         except Exception as exc:
             logger.warning("Cross-validation failed", error=str(exc))
-            return {"cv_r2_mean": 0.0, "cv_r2_std": 0.0}
+            return {f"cv_{abr}_mean": 0.0, f"cv_{abr}_std": 0.0}
 
     def _evaluate_predictions(
         self,
