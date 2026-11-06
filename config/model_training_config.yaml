@@ -6,19 +6,23 @@ config:
 
 # Models to train and their hyperparameters
 models:
-  linear_regression:
-    fit_intercept: true  # Whether to calculate the intercept for the model
-    copy_X: true  # If True, X will be copied; else, it may be overwritten
-    n_jobs: -1  # Number of jobs to use for computation (-1 = all processors)
-    positive: false  # When True, forces coefficients to be positive
+  active_models: 
+    - linear_regression
 
-  knn_regression:
-    n_neighbors: 5
-    weights: uniform  # 'uniform' or 'distance'
-    algorithm: auto  # 'auto', 'ball_tree', 'kd_tree', 'brute'
-    leaf_size: 30
-    p: 2  # 2 for euclidean distance
-    n_jobs: -1
+  settings:
+    linear_regression:
+      fit_intercept: true  # Whether to calculate the intercept for the model
+      copy_X: true  # If True, X will be copied; else, it may be overwritten
+      n_jobs: -1  # Number of jobs to use for computation (-1 = all processors)
+      positive: false  # When True, forces coefficients to be positive
+
+    knn_regression:
+      n_neighbors: 5
+      weights: uniform  # 'uniform' or 'distance'
+      algorithm: auto  # 'auto', 'ball_tree', 'kd_tree', 'brute'
+      leaf_size: 30
+      p: 2  # 2 for euclidean distance
+      n_jobs: -1
 
 # Evaluation metrics
 metrics:
