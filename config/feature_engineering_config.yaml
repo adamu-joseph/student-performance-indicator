@@ -38,7 +38,7 @@ imputation:
     - Distance_from_Home
 
 scaling:
-  method: RobustScaler
+  method: RobustScaler # Scaling method for numeric columns
   columns:
     - Hours_Studied
     - Attendance
