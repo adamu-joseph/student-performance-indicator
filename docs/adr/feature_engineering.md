@@ -1,7 +1,6 @@
 # Feature Engineering Architecture
 
-## Status
-Implemented (Refactored 2026-11-03)
+Status: Accepted
 
 ## Context
 The student performance prediction system requires comprehensive feature engineering to transform raw, validated and cleaned data into model-ready numerical arrays. The transformation process must handle categorical encoding, numeric scaling, and train/test splitting while maintaining reproducibility and traceability.
@@ -79,6 +78,16 @@ scaling:
   - `scaling_columns`, `scaling_method`
   - `missing_indicator_columns`
 - **Removed fields** (refactoring): `input_dir`, `output_dir` (ZenML handles storage)
+
+- **Class methods**:
+  - **`from_yaml(config_path) -> FeatureEngineeringConfig`**: Factory method to load config from YAML
+
+- **Static/helper methods**:
+  - **`_validate_config_path(path) -> None`**: Validates that config file exists, raises FileNotFoundError if missing
+  - **`_load_config(path) -> dict`**: Loads and parses YAML file, raises ValueError on parse errors
+  - **`_extract_config_sections(raw) -> dict`**: Extracts config, encoding, scaling, and imputation sections from raw YAML
+  - **`_validate_config_sections(sections) -> None`**: Validates required keys present in config section
+  - **`_extract_encoding_mappings(encoding) -> tuple`**: Parses ordinal, nominal, and binary mappings from encoding section, returns (ordinal_mappings, nominal_mappings, binary_mappings)
 
 #### `FeatureEngineering` (Transformer Class)
 - **`__init__(config: FeatureEngineeringConfig)`**: Initialize with validated config
@@ -200,20 +209,47 @@ Model Training Step
 - Unused `_resolve_path()` helper function
 - `build_preprocessor()` was 185 lines doing too much (all pipeline building logic)
 - Critical logging for missing Tutoring_Sessions column
+- Config validation logic was incomplete and had scoping issues
 
 **After**:
 - Constructor accepts `config: FeatureEngineeringConfig` object (matches DataValidation pattern)
 - Removed unused `input_dir`, `output_dir`, and `_resolve_path()`
 - `build_preprocessor()` is now a 30-line orchestrator
-- Broke down into 6 focused private methods:
+- Broke down into 6 focused private methods for pipeline building:
   - `_get_scaler()` - Get scaler from config (15 lines)
   - `_build_numeric_pipeline()` - Build numeric pipeline (20 lines)
   - `_build_tutoring_pipeline()` - Build tutoring pipeline (25 lines)
   - `_build_ordinal_pipeline()` - Build ordinal pipeline (25 lines)
   - `_build_nominal_pipeline()` - Build nominal pipeline (25 lines)
   - `_build_binary_pipeline()` - Build binary pipeline (25 lines)
+- Added 5 helper methods for config loading and validation:
+  - `_validate_config_path()` - Validates file existence (5 lines)
+  - `_load_config()` - Loads and parses YAML safely (10 lines)
+  - `_extract_config_sections()` - Extracts main config sections (8 lines)
+  - `_validate_config_sections()` - Validates required keys (15 lines)
+  - `_extract_encoding_mappings()` - Parses encoding mappings with proper handling of dict/list formats (20 lines)
 - Warning for missing Tutoring_Sessions (not critical - returns None)
-- Each builder method has single responsibility
+- Each method has single responsibility and proper type hints
+- Fixed variable scoping issues in `from_yaml()` - proper data flow through helper methods
+
+### Implementation Details
+
+**`from_yaml()` Flow**:
+```python
+1. Convert config_path to Path object
+2. _validate_config_path(path) → checks file exists
+3. _load_config(path) → returns raw dict from YAML
+4. _extract_config_sections(raw) → returns {config, encoding, scaling, imputation}
+5. _validate_config_sections(sections) → validates required keys
+6. _extract_encoding_mappings(encoding) → returns (ordinal, nominal, binary) mappings
+7. Construct FeatureEngineeringConfig with extracted values
+```
+
+**Encoding Mappings Extraction**:
+- Handles both list format: `[Low, Medium, High]` and dict format: `{Low: 0, Medium: 1, High: 2}`
+- Extracts keys if dict, converts to list if already list
+- Returns three separate dictionaries for ordinal, nominal, and binary features
+- Each dictionary maps column name to ordered list of categories
 
 ### Step Layer Changes
 **Before**:
