@@ -18,7 +18,9 @@ Implement a modular, focused model training process using ZenML pipeline orchest
 
 **Responsibilities**:
 - Define experiment settings (name, random seed, CV folds, parallelism)
-- Specify model hyperparameters for each algorithm
+- Specify default model hyperparameters for each algorithm
+- **Define hyperparameter search spaces for RandomizedSearchCV**
+- Configure RandomizedSearchCV settings (n_iter, verbose, use_random_search)
 - Configure evaluation metrics to track
 - Set model selection criterion and direction (higher/lower is better)
 - Define minimum improvement threshold for model comparison
@@ -35,23 +37,27 @@ Implement a modular, focused model training process using ZenML pipeline orchest
 - Provides type-safe access to training parameters
 - **Fields**:
   - `experiment_name`, `random_state`, `cv_folds`, `n_jobs`
-  - `models` (dict of model name → hyperparameters)
+  - `use_random_search`, `n_iter`, `verbose` (RandomizedSearchCV settings)
+  - `active_models` (tuple of model keys to train)
+  - `models_settings` (dict of model name → default hyperparameters)
+  - `search_spaces` (dict of model name → hyperparameter distributions)
   - `metrics` (dict with primary metric and tracked metrics)
   - `selection_criterion`, `higher_is_better`, `min_improvement`
 
 #### `ModelTrainer` (Trainer Class)
-- **`__init__(config: ModelTrainingConfig)`**: Initialize with validated config
+- **`__init__(config: ModelTrainingConfig)`**: Initialize with validated config, stores `best_params` dict
 - **Public methods** (orchestration):
   - **`initialize_models() -> dict[str, Any]`**: Initialize all configured models (24 lines)
-  - **`evaluate_model(model, x_train, y_train, x_test, y_test) -> dict[str, float]`**: Orchestrate evaluation pipeline (29 lines)
-  - **`train_all_models(x_train, y_train, x_test, y_test) -> dict[str, dict[str, float]]`**: Train all models, collect metrics (42 lines)
+  - **`evaluate_model(model_name, model, model_key, x_train, y_train, x_test, y_test) -> tuple[model, dict]`**: Orchestrate evaluation with optional hyperparameter tuning (95 lines)
+  - **`train_all_models(x_train, y_train, x_test, y_test) -> dict[str, dict[str, float]]`**: Train all models with tuning, collect metrics (55 lines)
   - **`select_best_model() -> tuple[str, Any, dict[str, float]]`**: Select best based on criterion (47 lines)
 
-- **5 Private methods** (single-responsibility):
+- **6 Private methods** (single-responsibility):
+  - **`_get_param_distribution(model_key) -> dict | None`**: Get hyperparameter search space for model (5 lines)
   - **`_fit_model(model, x_train, y_train) -> model`**: Fit model on training data (13 lines)
   - **`_predict(model, x) -> np.ndarray`**: Generate predictions (11 lines)
   - **`_calculate_metrics(y_true, y_pred, prefix) -> dict`**: Calculate regression metrics (18 lines)
-  - **`_cross_validate(model, x_train, y_train) -> dict`**: Perform k-fold cross-validation (28 lines)
+  - **`_cross_validate(model, x_train, y_train) -> dict`**: Perform k-fold cross-validation with proper metric mapping (35 lines)
   - **`_evaluate_predictions(y_train, y_train_pred, y_test, y_test_pred) -> dict`**: Orchestrate metric calculation (18 lines)
 
 **Design Principles**:
@@ -300,15 +306,22 @@ training_report_path = save_training_report_step(
 - **Output**: Dictionary mapping model names to metrics
 
 ### 3. Model Evaluation (per model)
-- **Method**: `evaluate_model(model, x_train, y_train, x_test, y_test)`
+- **Method**: `evaluate_model(model_name, model, model_key, x_train, y_train, x_test, y_test)`
 - **Pipeline**:
-  1. **Fit**: Train model on training data
-  2. **Predict Train**: Generate predictions on training set
-  3. **Predict Test**: Generate predictions on test set
-  4. **Calculate Train Metrics**: R², MAE, MSE, RMSE
-  5. **Calculate Test Metrics**: R², MAE, MSE, RMSE
-  6. **Cross-Validate**: 5-fold CV on training data (R² scoring)
-  7. **Combine**: Merge train, test, and CV metrics
+  1. **Hyperparameter Tuning** (if enabled):
+     - Check if `use_random_search=True` in config
+     - Get hyperparameter search space for model
+     - Run RandomizedSearchCV with configured n_iter and cv_folds
+     - Use best estimator from search
+     - Store best parameters in `self.best_params`
+  2. **Fit**: Train model on training data (or use best model from search)
+  3. **Predict Train**: Generate predictions on training set
+  4. **Predict Test**: Generate predictions on test set
+  5. **Calculate Train Metrics**: R², MAE, MSE, RMSE
+  6. **Calculate Test Metrics**: R², MAE, MSE, RMSE
+  7. **Cross-Validate**: 5-fold CV on final model
+  8. **Combine**: Merge train, test, and CV metrics
+  9. **Return**: Tuple of (fitted_model, metrics_dict)
 
 ### 4. Metrics Calculation
 - **R² Score**: Coefficient of determination (goodness of fit)
@@ -318,14 +331,54 @@ training_report_path = save_training_report_step(
 - **CV R² Mean**: Average R² across CV folds
 - **CV R² Std**: Standard deviation of R² across CV folds
 
-### 5. Cross-Validation
+### 5. Hyperparameter Tuning with RandomizedSearchCV
+- **Enabled**: Controlled by `use_random_search` flag in config (default: true)
+- **Method**: RandomizedSearchCV for efficient hyperparameter search
+- **Iterations**: Configurable via `n_iter` (default: 20 random combinations)
+- **Search Spaces**: Defined per model in `config.models.search_spaces`
+- **Scoring**: Uses primary metric from config (r2_score, mae, mse, rmse)
+- **Cross-Validation**: Uses configured `cv_folds` during search
+- **Parallelism**: Uses all CPU cores (`n_jobs=-1`)
+- **Reproducibility**: Fixed `random_state` ensures deterministic search
+- **Output**: Best estimator and best parameters stored
+- **Logging**: Logs best parameters and best score for each model
+- **Fallback**: If no search space defined, uses default parameters
+
+**Supported Search Spaces**:
+```yaml
+search_spaces:
+  linear_regression:
+    fit_intercept: [true, false]
+    positive: [true, false]
+  
+  knn_regression:
+    n_neighbors: [3, 5, 7, 9, 11, 15, 20]
+    weights: [uniform, distance]
+    algorithm: [auto, ball_tree, kd_tree, brute]
+    leaf_size: [10, 20, 30, 40, 50]
+    p: [1, 2]  # 1=manhattan, 2=euclidean
+```
+
+**Search Process**:
+1. Sample `n_iter` random combinations from search space
+2. For each combination:
+   - Train model with those hyperparameters
+   - Evaluate with k-fold cross-validation
+   - Record mean CV score
+3. Select combination with best CV score
+4. Refit model on full training set with best hyperparameters
+5. Return best estimator for final evaluation
+
+### 6. Cross-Validation
 - **Folds**: 5-fold cross-validation (configurable)
-- **Scoring**: R² score
+- **Scoring**: Configurable primary metric (r2, mae, mse, rmse)
+- **Metric Mapping**: Automatically maps to sklearn scoring strings (e.g., "neg_mean_absolute_error")
 - **Parallelism**: Uses all CPU cores (`n_jobs=-1`)
 - **Error Handling**: Returns zero mean/std on failure
 - **Purpose**: Assess model stability and generalization
+- **Applied Twice**: During RandomizedSearchCV and on final model
 
-### 6. Model Selection
+### 7. Model Selection
 - **Method**: `select_best_model()`
 - **Criterion**: Configurable (default: `test_r2_score`)
 - **Direction**: Configurable (higher_is_better: true/false)
@@ -333,8 +386,9 @@ training_report_path = save_training_report_step(
 - **Selection**: Argmax/argmin based on criterion and direction
 - **Output**: Tuple of (best_model_name, best_model_instance, best_metrics)
 - **Error Handling**: Raises ValueError if no valid models
+- **Note**: Best model instance includes tuned hyperparameters from RandomizedSearchCV
 
-### 7. Report Generation
+### 8. Report Generation
 - **Format**: JSON
 - **Location**: `artifacts/reports/training/training_report.json`
 - **Contents**:
@@ -398,7 +452,7 @@ Pipeline → Catches exceptions, logs error, halts execution
 
 ### Negative
 - **Limited model library**: Only LinearRegression and KNNRegression (hardcoded)
-- **No hyperparameter tuning**: Models use fixed parameters from config
+- **RandomizedSearchCV compute cost**: Hyperparameter tuning adds training time (n_iter × cv_folds × model fits)
 - **No early stopping**: Training continues even if models converge
 - **Memory constraints**: Loads entire dataset into memory (no streaming)
 - **No feature importance**: Trained models don't log feature importance
@@ -427,10 +481,12 @@ Pipeline → Catches exceptions, logs error, halts execution
    - **Workaround**: Add models to config and update `initialize_models()` method
    - **Future**: Use factory pattern or dynamic model loading from config
 
-2. **No hyperparameter tuning**: Models use fixed parameters from config
-   - **Impact**: Cannot search for optimal hyperparameters
-   - **Workaround**: Manually tune parameters and update config
-   - **Future**: Add GridSearchCV or RandomizedSearchCV integration
+2. **~~No hyperparameter tuning~~**: ✅ **IMPLEMENTED** - RandomizedSearchCV integrated
+   - Models now use RandomizedSearchCV for hyperparameter optimization
+   - Search spaces defined in config per model
+   - Configurable n_iter, cv_folds, and random_state
+   - Best parameters logged and stored in `self.best_params`
+   - Can be disabled via `use_random_search: false` in config
 
 3. **No model persistence layer**: Models saved as ZenML artifacts only
    - **Impact**: Cannot manually inspect/load models outside pipeline
@@ -465,8 +521,9 @@ Pipeline → Catches exceptions, logs error, halts execution
 ## Future Enhancements
 
 1. Add support for more models (Random Forest, Gradient Boosting, XGBoost, LightGBM)
-2. Implement hyperparameter tuning with GridSearchCV or RandomizedSearchCV
-3. Add MLflow Model Registry integration for model versioning and deployment
+2. ~~Implement hyperparameter tuning with GridSearchCV or RandomizedSearchCV~~ ✅ **IMPLEMENTED**
+3. Add GridSearchCV as alternative to RandomizedSearchCV for exhaustive search
+4. Add MLflow Model Registry integration for model versioning and deployment
 4. Generate training report with visualizations (bar charts, scatter plots)
 5. Extract and log feature importance for interpretable models
 6. Add support for model ensembling (stacking, voting, blending)

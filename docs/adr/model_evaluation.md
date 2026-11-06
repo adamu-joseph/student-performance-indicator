@@ -16,32 +16,6 @@ Implement a modular, focused model evaluation process using ZenML pipeline orche
 
 **Purpose**: Define evaluation metrics, acceptance thresholds, and analysis settings
 
-**Structure**:
-```yaml
-config:
-  output_dir: artifacts/evaluation
-  generate_plots: true
-  save_predictions: true
-
-metrics:
-  - r2_score
-  - mean_absolute_error
-  - root_mean_squared_error
-
-thresholds:
-  min_r2_score: 0.60
-  max_mae: 5.0
-  max_rmse: 7.0
-
-residual_analysis:
-  bins: 30
-  outlier_threshold: 3.0
-  segment_ranges:
-    low: [55, 65]
-    medium: [65, 75]
-    high: [75, 101]
-```
-
 **Responsibilities**:
 - Define output directory for JSON reports and CSV predictions
 - Specify evaluation metrics to compute (R², MAE, RMSE)

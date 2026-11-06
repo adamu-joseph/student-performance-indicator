@@ -3,11 +3,15 @@ config:
   random_state: 42
   cv_folds: 5
   n_jobs: -1  # Use all CPU cores
+  use_random_search: true  # Enable RandomizedSearchCV for hyperparameter tuning
+  n_iter: 20  # Number of parameter settings sampled in RandomizedSearchCV
+  verbose: 1  # Verbosity level for RandomizedSearchCV
 
 # Models to train and their hyperparameters
 models:
-  active_models: 
+  active_models:
     - linear_regression
+    - knn_regression
 
   settings:
     linear_regression:
@@ -23,6 +27,19 @@ models:
       leaf_size: 30
       p: 2  # 2 for euclidean distance
       n_jobs: -1
+
+  # Hyperparameter search spaces for RandomizedSearchCV
+  search_spaces:
+    linear_regression:
+      fit_intercept: [true, false]
+      positive: [true, false]
+
+    knn_regression:
+      n_neighbors: [3, 5, 7, 9, 11, 15, 20]
+      weights: [uniform, distance]
+      algorithm: [auto, ball_tree, kd_tree, brute]
+      leaf_size: [10, 20, 30, 40, 50]
+      p: [1, 2]  # 1 for manhattan, 2 for euclidean
 
 # Evaluation metrics
 metrics:

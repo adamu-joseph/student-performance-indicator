@@ -10,12 +10,13 @@ import numpy as np
 import yaml
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from sklearn.model_selection import cross_val_score
+from sklearn.model_selection import RandomizedSearchCV, cross_val_score
 from sklearn.neighbors import KNeighborsRegressor
 
 from utils.logger import get_logger
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "model_training_config.yaml"
 
 logger = get_logger()
 
@@ -28,12 +29,16 @@ class ModelTrainingConfig:
     random_state: int
     cv_folds: int
     n_jobs: int
-    active_models: [str]
+    active_models: tuple[str, ...]
     models_settings: dict[str, dict[str, Any]]
+    search_spaces: dict[str, dict[str, list[Any]]]
     metrics: dict[str, Any]
     selection_criterion: str
     higher_is_better: bool
     min_improvement: float
+    use_random_search: bool
+    n_iter: int
+    verbose: int
 
     required: ClassVar[frozenset[str]] = frozenset({"experiment_name", "random_state"})
 
@@ -87,8 +92,12 @@ class ModelTrainingConfig:
             random_state=int(config["random_state"]),
             cv_folds=int(config.get("cv_folds", 5)),
             n_jobs=int(config.get("n_jobs", -1)),
-            active_models=models.get("active_models")
-            models_settings=models.get("settings"),
+            use_random_search=bool(config.get("use_random_search", True)),
+            n_iter=int(config.get("n_iter", 20)),
+            verbose=int(config.get("verbose", 1)),
+            active_models=tuple(models.get("active_models", [])),
+            models_settings=models.get("settings", {}),
+            search_spaces=models.get("search_spaces", {}),
             metrics=metrics,
             selection_criterion=str(selection.get("criterion", "r2_score")),
             higher_is_better=bool(selection.get("higher_is_better", True)),
@@ -108,6 +117,7 @@ class ModelTrainer:
         self.config = config
         self.models: dict[str, Any] = {}
         self.results: dict[str, dict[str, float]] = {}
+        self.best_params: dict[str, dict[str, Any]] = {}
 
     def initialize_models(self) -> dict[str, Any]:
         """Initialize all configured models with their hyperparameters.
@@ -131,6 +141,17 @@ class ModelTrainer:
         self.models = models
         logger.info("All models initialized", model_count=len(models))
         return models
+
+    def _get_param_distribution(self, model_key: str) -> dict[str, list[Any]] | None:
+        """Get hyperparameter search space for a model.
+
+        Args:
+            model_key: The model key (e.g., 'linear_regression', 'knn_regression').
+
+        Returns:
+            Dictionary mapping parameter names to lists of values, or None if not defined.
+        """
+        return self.config.search_spaces.get(model_key)
 
     def _fit_model(self, model: Any, x_train: np.ndarray, y_train: np.ndarray) -> Any:
         """Fit a model on training data.
@@ -195,18 +216,21 @@ class ModelTrainer:
         Returns:
             Dictionary with cross-validation mean and std.
         """
-        scoring = self.config.metrics.primary
-        if scoring == "r2_score":
-            abr = 'r2' #abbreviation
-        elif scoring == "mean_absolute_error":
-            abr = "mae"
-        elif scoring == "mean_squared_error":
-            abr = "mse"
-        elif scoring == "root_mean_squared_error":
-            abr = "rmse"
-        else:
+        scoring = self.config.metrics.get("primary", "r2_score")
+
+        # Map metric name to abbreviation and sklearn scoring string
+        metric_map = {
+            "r2_score": ("r2", "r2"),
+            "mean_absolute_error": ("mae", "neg_mean_absolute_error"),
+            "mean_squared_error": ("mse", "neg_mean_squared_error"),
+            "root_mean_squared_error": ("rmse", "neg_root_mean_squared_error"),
+        }
+
+        if scoring not in metric_map:
             logger.error("Unknown primary metric", metric=scoring)
-            raise ValueError("Unknown primary metric", metric=scoring)
+            raise ValueError(f"Unknown primary metric: {scoring}")
+
+        abr, sklearn_scoring = metric_map[scoring]
 
         try:
             cv_scores = cross_val_score(
@@ -214,12 +238,17 @@ class ModelTrainer:
                 x_train,
                 y_train,
                 cv=self.config.cv_folds,
-                scoring=scoring,
+                scoring=sklearn_scoring,
                 n_jobs=self.config.n_jobs,
             )
+
+            # If using negative metrics, convert back to positive
+            if sklearn_scoring.startswith("neg_"):
+                cv_scores = -cv_scores
+
             return {
-                "cv_mean": float(cv_scores.mean()),
-                "cv_std": float(cv_scores.std()),
+                f"cv_{abr}_mean": float(cv_scores.mean()),
+                f"cv_{abr}_std": float(cv_scores.std()),
             }
         except Exception as exc:
             logger.warning("Cross-validation failed", error=str(exc))
@@ -249,33 +278,96 @@ class ModelTrainer:
 
     def evaluate_model(
         self,
+        model_name: str,
         model: Any,
+        model_key: str,
         x_train: np.ndarray,
         y_train: np.ndarray,
         x_test: np.ndarray,
         y_test: np.ndarray,
-    ) -> dict[str, float]:
-        """Train a model and compute evaluation metrics.
+    ) -> tuple[Any, dict[str, float]]:
+        """Train a model with optional hyperparameter tuning and compute metrics.
 
         Orchestrates the complete evaluation pipeline:
-        1. Fit model on training data
-        2. Generate predictions for train and test sets
-        3. Calculate metrics for both sets
-        4. Run cross-validation
-        5. Combine all metrics
+        1. Optionally perform RandomizedSearchCV for hyperparameter tuning
+        2. Fit model on training data (or use best model from search)
+        3. Generate predictions for train and test sets
+        4. Calculate metrics for both sets
+        5. Run cross-validation
+        6. Combine all metrics
 
         Args:
+            model_name: Display name of the model.
             model: The model instance to train.
+            model_key: The model key for looking up search space.
             x_train: Training features.
             y_train: Training labels.
             x_test: Test features.
             y_test: Test labels.
 
         Returns:
-            Dictionary containing all computed metrics.
+            Tuple of (fitted_model, metrics_dict).
         """
-        # Fit the model
-        model = self._fit_model(model, x_train, y_train)
+        # Use RandomizedSearchCV if enabled and search space is defined
+        if self.config.use_random_search:
+            param_dist = self._get_param_distribution(model_key)
+
+            if param_dist:
+                logger.info(
+                    "Starting RandomizedSearchCV",
+                    model_name=model_name,
+                    n_iter=self.config.n_iter,
+                    cv_folds=self.config.cv_folds,
+                )
+
+                # Get primary metric for scoring
+                scoring = self.config.metrics.get("primary", "r2_score")
+                metric_map = {
+                    "r2_score": "r2",
+                    "mean_absolute_error": "neg_mean_absolute_error",
+                    "mean_squared_error": "neg_mean_squared_error",
+                    "root_mean_squared_error": "neg_root_mean_squared_error",
+                }
+                sklearn_scoring = metric_map.get(scoring, "r2")
+
+                # Perform randomized search
+                random_search = RandomizedSearchCV(
+                    estimator=model,
+                    param_distributions=param_dist,
+                    n_iter=self.config.n_iter,
+                    cv=self.config.cv_folds,
+                    scoring=sklearn_scoring,
+                    n_jobs=self.config.n_jobs,
+                    random_state=self.config.random_state,
+                    verbose=self.config.verbose,
+                    return_train_score=True,
+                )
+
+                random_search.fit(x_train, y_train)
+
+                # Use best estimator
+                model = random_search.best_estimator_
+                best_params = random_search.best_params_
+
+                logger.info(
+                    "RandomizedSearchCV completed",
+                    model_name=model_name,
+                    best_params=best_params,
+                    best_score=random_search.best_score_,
+                )
+
+                # Store best parameters
+                self.best_params[model_name] = best_params
+            else:
+                logger.info(
+                    "No search space defined, using default parameters",
+                    model_name=model_name,
+                )
+                model = self._fit_model(model, x_train, y_train)
+        else:
+            # Standard training without hyperparameter search
+            logger.info("Training with default parameters", model_name=model_name)
+            model = self._fit_model(model, x_train, y_train)
 
         # Generate predictions
         y_train_pred = self._predict(model, x_train)
@@ -286,11 +378,13 @@ class ModelTrainer:
             y_train, y_train_pred, y_test, y_test_pred
         )
 
-        # Perform cross-validation
+        # Perform cross-validation on final model
         cv_metrics = self._cross_validate(model, x_train, y_train)
 
         # Combine all metrics
-        return {**prediction_metrics, **cv_metrics}
+        metrics = {**prediction_metrics, **cv_metrics}
+
+        return model, metrics
 
     def train_all_models(
         self,
@@ -299,7 +393,7 @@ class ModelTrainer:
         x_test: np.ndarray,
         y_test: np.ndarray,
     ) -> dict[str, dict[str, float | str]]:
-        """Train all configured models and collect their metrics.
+        """Train all configured models with hyperparameter tuning and collect metrics.
 
         Args:
             x_train: Training features.
@@ -310,21 +404,37 @@ class ModelTrainer:
         Returns:
             Dictionary mapping model names to their evaluation metrics.
         """
-
         logger.info("Starting model training", model_count=len(self.models))
         results = {}
+
+        # Map display names to model keys
+        model_key_map = {
+            "LinearRegression": "linear_regression",
+            "KNNRegression": "knn_regression",
+        }
 
         for model_name, model in self.models.items():
             logger.info("Training model", model_name=model_name)
             try:
-                metrics = self.evaluate_model(model, x_train, y_train, x_test, y_test)
+                # Get model key for search space lookup
+                model_key = model_key_map.get(model_name, model_name.lower())
+
+                # Train and evaluate with optional hyperparameter tuning
+                fitted_model, metrics = self.evaluate_model(
+                    model_name, model, model_key, x_train, y_train, x_test, y_test
+                )
+
+                # Update the stored model with the fitted/tuned version
+                self.models[model_name] = fitted_model
+
                 results[model_name] = metrics
                 logger.info(
                     "Model trained successfully",
                     model_name=model_name,
-                    test_r2=metrics["test_r2"],
-                    test_rmse=metrics["test_rmse"],
-                    test_mae=metrics["test_mae"],
+                    test_r2=metrics.get("test_r2", "N/A"),
+                    test_rmse=metrics.get("test_rmse", "N/A"),
+                    test_mae=metrics.get("test_mae", "N/A"),
+                    best_params=self.best_params.get(model_name, "default"),
                 )
             except Exception as exc:
                 logger.error(
