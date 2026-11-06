@@ -1,6 +1,6 @@
 # Data Cleaning Architecture
 
-Status: Implemented
+Status: Accepted
 
 ## Context
 
@@ -236,10 +236,9 @@ Pipeline → Continues with cleaned data artifact
 ## Assumptions
 
 1. **Validated data**: Cleaning receives data that passed validation checks
-2. **Target completeness**: Target column has no missing values (validated earlier)
-3. **Numeric outliers only**: Outlier handling applies only to numeric columns
-4. **Strategy completeness**: All columns have a defined cleaning strategy
-5. **Type safety**: Data types are consistent with validation schema
+2. **Numeric outliers only**: Outlier handling applies only to numeric columns
+3. **Strategy completeness**: All columns have a defined cleaning strategy
+4. **Type safety**: Data types are consistent with validation schema
 
 ## Distinctions from Data Validation
 
