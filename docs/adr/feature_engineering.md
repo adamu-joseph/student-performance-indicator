@@ -4,7 +4,7 @@
 Implemented (Refactored 2026-11-03)
 
 ## Context
-The student performance prediction system requires comprehensive feature engineering to transform raw, validated data into model-ready numerical arrays. The transformation process must handle categorical encoding, numeric scaling, missing value imputation, missing indicators, and train/test splitting while maintaining reproducibility and traceability.
+The student performance prediction system requires comprehensive feature engineering to transform raw, validated and cleaned data into model-ready numerical arrays. The transformation process must handle categorical encoding, numeric scaling, and train/test splitting while maintaining reproducibility and traceability.
 
 The feature engineering pipeline must integrate seamlessly with ZenML's artifact management system, following the project's established architecture: **configuration → component → step → pipeline**.
 
@@ -60,7 +60,6 @@ scaling:
 **Responsibilities**:
 - Define train/test split ratio and random seed
 - Specify encoding strategy per categorical column type
-- Configure columns for missing value indicators
 - Define scaling method and target numeric columns
 - Provide ordered categories for ordinal/nominal encoders
 
