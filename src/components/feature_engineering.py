@@ -24,6 +24,7 @@ from utils.logger import get_logger
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "feature_engineering_config.yaml"
+
 logger = get_logger()
 
 
@@ -55,29 +56,101 @@ class FeatureEngineeringConfig:
         Returns:
             A validated FeatureEngineeringConfig instance.
         """
-
         path = Path(config_path)
+        cls._validate_config_path(path)
+
+        raw = cls._load_config(path)
+        config_sections = cls._extract_config_sections(raw)
+        cls._validate_config_sections(config_sections)
+
+        # Extract encoding mappings
+        ordinal_mappings, nominal_mappings, binary_mappings = cls._extract_encoding_mappings(
+            config_sections["encoding"]
+        )
+
+        return cls(
+            test_size=float(config_sections["config"]["test_size"]),
+            random_state=int(config_sections["config"]["random_state"]),
+            target_column=str(config_sections["config"].get("target_column", "Exam_Score")),
+            ordinal_mappings=ordinal_mappings,
+            nominal_mappings=nominal_mappings,
+            binary_mappings=binary_mappings,
+            scaling_columns=tuple(config_sections["scaling"].get("columns", [])),
+            scaling_method=str(config_sections["scaling"].get("method", "RobustScaler")),
+            missing_indicator_columns=tuple(
+                config_sections["imputation"].get("missing_indicator_columns", [])
+            ),
+        )
+
+    @staticmethod
+    def _validate_config_path(path: Path) -> None:
+        """Validate that the config file exists.
+
+        Args:
+            path: Path to the configuration file.
+
+        Raises:
+            FileNotFoundError: If config file doesn't exist.
+        """
         if not path.exists():
             logger.error("Feature engineering config not found", path=str(path))
             raise FileNotFoundError(f"Feature engineering config not found: {path}")
 
+    @staticmethod
+    def _load_config(path: Path) -> dict[str, Any]:
+        """Load YAML configuration from file.
+
+        Args:
+            path: Path to the YAML configuration file.
+
+        Returns:
+            Dictionary containing the parsed YAML content.
+
+        Raises:
+            ValueError: If YAML parsing fails.
+        """
         try:
             with path.open("r", encoding="utf-8") as config_file:
                 raw = yaml.safe_load(config_file) or {}
+                return raw
         except yaml.YAMLError as error:
             logger.error("Failed to parse feature engineering YAML", path=str(path))
             raise ValueError(f"Invalid feature engineering YAML: {path}") from error
 
-        config = raw.get("config", {})
-        encoding = raw.get("encoding", {})
-        scaling = raw.get("scaling", {})
-        imputation = raw.get("imputation", {})
+    @staticmethod
+    def _extract_config_sections(raw: dict[str, Any]) -> dict[str, dict[str, Any]]:
+        """Extract configuration sections from raw YAML.
+
+        Args:
+            raw: Raw YAML dictionary.
+
+        Returns:
+            Dictionary with config, encoding, scaling, and imputation sections.
+        """
+        return {
+            "config": raw.get("config", {}),
+            "encoding": raw.get("encoding", {}),
+            "scaling": raw.get("scaling", {}),
+            "imputation": raw.get("imputation", {}),
+        }
+
+    @classmethod
+    def _validate_config_sections(cls, sections: dict[str, dict[str, Any]]) -> None:
+        """Validate that required config sections and keys are present.
+
+        Args:
+            sections: Dictionary of config sections.
+
+        Raises:
+            ValueError: If config structure is invalid or required keys are missing.
+        """
+        config = sections["config"]
 
         if not isinstance(config, dict):
             logger.error("Feature engineering config must be a mapping")
             raise ValueError("Feature engineering config must be a mapping")
 
-        missing = cls.required.difference(config)
+        missing = cls.required.difference(config.keys())
         if missing:
             logger.error(
                 "Missing feature engineering config keys", missing=sorted(missing)
@@ -86,6 +159,18 @@ class FeatureEngineeringConfig:
                 f"Missing feature engineering config keys: {sorted(missing)}"
             )
 
+    @staticmethod
+    def _extract_encoding_mappings(
+        encoding: dict[str, Any]
+    ) -> tuple[dict[str, list[str]], dict[str, list[str]], dict[str, list[str]]]:
+        """Extract ordinal, nominal, and binary encoding mappings.
+
+        Args:
+            encoding: Encoding section from config.
+
+        Returns:
+            Tuple of (ordinal_mappings, nominal_mappings, binary_mappings).
+        """
         # For ordinal features: keep explicit order
         ordinal_raw = encoding.get("ordinal", {})
         ordinal_mappings = {
@@ -100,24 +185,14 @@ class FeatureEngineeringConfig:
             for col, mapping in nominal_raw.items()
         }
 
+        # For binary features: extract category list
         binary_raw = encoding.get("binary", {})
         binary_mappings = {
-            col: list(mapping.keys()) for col, mapping in binary_raw.items()
+            col: list(mapping.keys()) if isinstance(mapping, dict) else list(mapping)
+            for col, mapping in binary_raw.items()
         }
 
-        return cls(
-            test_size=float(config["test_size"]),
-            random_state=int(config["random_state"]),
-            target_column=str(config.get("target_column", "Exam_Score")),
-            ordinal_mappings=ordinal_mappings,
-            nominal_mappings=nominal_mappings,
-            binary_mappings=binary_mappings,
-            scaling_columns=tuple(scaling.get("columns", [])),
-            scaling_method=str(scaling.get("method")),
-            missing_indicator_columns=tuple(
-                imputation.get("missing_indicator_columns", [])
-            ),
-        )
+        return ordinal_mappings, nominal_mappings, binary_mappings
 
 
 class FeatureEngineering:
