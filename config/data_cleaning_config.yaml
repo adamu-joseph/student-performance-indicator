@@ -1,12 +1,13 @@
 config:
   output_dir: artifacts/reports/cleaning
+  target_col: Exam_Score
 
 # Missing value imputation strategies
 missing_value_strategies:
   # Strategy: 'median', 'mean', 'mode', 'drop', or 'none'
   numeric_strategy: median  # Use median for robustness to outliers
   categorical_strategy: mode  # Use most frequent value
-  target_strategy: none  # Target should have no missing values (validated earlier)
+  target_strategy: drop  # Target should have no missing values
 
 # Columns to apply specific strategies (override defaults)
 column_specific_strategies: {}
@@ -34,6 +35,6 @@ type_corrections: {}
 
 # Validation of cleaning results
 post_cleaning_validation:
-  check_no_missing_in_target: true
+  check_no_missing_in_target: true # Set if to retain missing values in the target
   check_duplicates_removed: true
   minimum_rows_retained: 4500  # At least 90% of validated minimum (5000)

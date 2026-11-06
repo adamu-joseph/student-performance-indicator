@@ -21,6 +21,7 @@ class DataCleaningConfig:
     """Configuration for data cleaning strategies and rules."""
 
     output_dir: str
+    target_col: str
     numeric_strategy: str
     categorical_strategy: str
     target_strategy: str
@@ -57,6 +58,9 @@ class DataCleaningConfig:
         return cls(
             output_dir=str(
                 values["config"].get("output_dir", "artifacts/reports/cleaning")
+            ),
+            target_col=str(
+                values["config"].get("target_col", "")
             ),
             numeric_strategy=str(
                 values["missing_value_strategies"].get("numeric_strategy", "median")
@@ -248,6 +252,8 @@ class DataCleaning:
             # Determine strategy for this column
             if col in self.config.column_specific_strategies:
                 strategy = self.config.column_specific_strategies[col]
+            elif col == self.config.target_col and self.config.check_no_missing_in_target == True:
+                strategy = self.config.target_strategy
             elif pd.api.types.is_numeric_dtype(data_cleaned[col]):
                 strategy = self.config.numeric_strategy
             else:
@@ -257,14 +263,20 @@ class DataCleaning:
             if strategy == "median" and pd.api.types.is_numeric_dtype(
                 data_cleaned[col]
             ):
+                if col == self.config.target_col:
+                    continue
                 fill_value = data_cleaned[col].median()
                 data_cleaned[col].fillna(fill_value, inplace=True)
             elif strategy == "mean" and pd.api.types.is_numeric_dtype(
                 data_cleaned[col]
             ):
+                if col == self.config.target_col:
+                    continue
                 fill_value = data_cleaned[col].mean()
                 data_cleaned[col].fillna(fill_value, inplace=True)
             elif strategy == "mode":
+                if col == self.config.target_col:
+                    continue
                 fill_value = (
                     data_cleaned[col].mode()[0]
                     if not data_cleaned[col].mode().empty
