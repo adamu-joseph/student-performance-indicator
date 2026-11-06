@@ -1,7 +1,6 @@
 # Model Training Architecture
 
-## Status
-Implemented (Refactored 2026-11-03)
+Status: Implemented
 
 ## Context
 The student performance prediction system requires a robust model training pipeline to train multiple regression models, evaluate their performance, and select the best performer based on configured criteria. The training process must handle model initialization, fitting, prediction, metric calculation, cross-validation, and model selection while maintaining reproducibility and traceability.
@@ -16,43 +15,6 @@ Implement a modular, focused model training process using ZenML pipeline orchest
 ### Layer 1: Configuration (`config/model_training_config.yaml`)
 
 **Purpose**: Define model hyperparameters, evaluation metrics, and selection criteria
-
-**Structure**:
-```yaml
-config:
-  experiment_name: student_performance_prediction
-  random_state: 42
-  cv_folds: 5
-  n_jobs: -1  # Use all CPU cores
-
-models:
-  linear_regression:
-    fit_intercept: true
-    copy_X: true
-    n_jobs: -1
-    positive: false
-  
-  knn_regression:
-    n_neighbors: 5
-    weights: uniform
-    algorithm: auto
-    leaf_size: 30
-    p: 2
-    n_jobs: -1
-
-metrics:
-  primary: r2_score
-  track:
-    - r2_score
-    - mean_absolute_error
-    - mean_squared_error
-    - root_mean_squared_error
-
-selection:
-  criterion: r2_score
-  higher_is_better: true
-  min_improvement: 0.01
-```
 
 **Responsibilities**:
 - Define experiment settings (name, random seed, CV folds, parallelism)
