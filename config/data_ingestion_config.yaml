@@ -1,6 +1,6 @@
 config:
   source: device
-  input_path: artifacts/data/raw/dataset.csv
+  input_path: artifacts/data/raw/dataset1.csv
   dataset_version: 1.0.0
   request_timeout: 30
   supported_file_types:
