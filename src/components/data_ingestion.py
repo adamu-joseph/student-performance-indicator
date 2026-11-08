@@ -28,14 +28,12 @@ class DataIngestionConfig:
     supported_file_types: tuple[str, ...]
     target_column: str
     dtype_target: str
-    request_timeout: int = 30
 
     required: ClassVar[frozenset[str]] = frozenset(
         {
             "source",
             "input_path",
             "dataset_version",
-            "request_timeout",
             "supported_file_types",
             "target_column",
             "dtype_target",
@@ -67,7 +65,6 @@ class DataIngestionConfig:
             source=source,
             input_path=_resolve_path(values["input_path"]),
             dataset_version=str(values["dataset_version"]),
-            request_timeout=int(values.get("request_timeout", 30)),
             supported_file_types=tuple(
                 str(ft).lower() for ft in values.get("supported_file_types", [])
             ),
@@ -153,15 +150,6 @@ class DataIngestionConfig:
         if not Path(input_path).exists():
             logger.error("Dataset input path does not exist", path=input_path)
             raise ValueError(f"Dataset input path does not exist: {input_path}")
-
-        try:
-            int(values["request_timeout"])
-        except ValueError as error:
-            logger.error(
-                "Request timeout value should be integer",
-                request_timeout=values["request_timeout"],
-            )
-            raise ValueError("Request timeout value should be integer") from error
 
         supported_types = tuple(
             str(file_type).lower() for file_type in values["supported_file_types"]
