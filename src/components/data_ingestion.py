@@ -40,7 +40,7 @@ class DataIngestionConfig:
         }
     )
 
-    accepted_source = {"device"}
+    accepted_source: ClassVar[frozenset[str]] = frozenset({"device"})
 
     @classmethod
     def from_yaml(cls, config_path: Path | str) -> DataIngestionConfig:
@@ -81,13 +81,12 @@ class DataIngestionConfig:
                 f"Data ingestion configuration file not found: {path}"
             )
 
-    @staticmethod
-    def _validate_source(values: dict[str, Any]) -> str:
+    @classmethod
+    def _validate_source(cls, values: dict[str, Any]) -> str:
         """Validate and return the data source."""
         source = str(values["source"]).lower().strip()
-        accepted_source = {"device"}
-        if source not in accepted_source:
-            raise ValueError(f"Data ingestion source must be from {accepted_source}")
+        if source not in cls.accepted_source:
+            raise ValueError(f"Data ingestion source must be from {cls.accepted_source}")
         return source
 
     @staticmethod
