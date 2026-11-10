@@ -40,7 +40,7 @@ schema:
     Gender: [Female, Male]
 
 thresholds:
-  max_missing_pct: 5.0
+  max_missing_pct: 0.0
   min_row_count: 5000
   # Ranges derived from EDA: 6,607 rows observed
   numeric_ranges:

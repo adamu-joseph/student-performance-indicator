@@ -47,17 +47,17 @@ def train_pipeline(
 
     This pipeline executes the following steps in sequence:
     1. Data Ingestion - Acquire and version the dataset
-    2. Data Validation - Validate schema, quality, and constraints
-    3. Data Cleaning - Handle missing values, duplicates, and outliers
+    2. Data Cleaning - Handle missing values, duplicates, and outliers
+    3. Data Validation - Validate schema, quality, and constraints
     4. Feature Engineering - Transform raw features into model-ready arrays
     5. Model Training - Train multiple models and select the best performer
     6. Model Evaluation - Evaluate performance with comprehensive metrics
 
     The pipeline produces:
     - Versioned dataset with manifest
-    - Validation report
     - Cleaned dataset
     - Cleaning report
+    - Validation report
     - Processed feature arrays (train/test)
     - Fitted preprocessor
     - Trained model
@@ -67,8 +67,8 @@ def train_pipeline(
 
     Args:
         data_ingestion_config: Path to data ingestion YAML config (optional).
-        data_validation_config: Path to data validation YAML config (optional).
         data_cleaning_config: Path to data cleaning YAML config (optional).
+        data_validation_config: Path to data validation YAML config (optional).
         feature_engineering_config: Path to feature engineering YAML config (optional).
         model_training_config: Path to model training YAML config (optional).
         model_evaluation_config: Path to model evaluation YAML config (optional).
@@ -96,44 +96,44 @@ def train_pipeline(
 
     # ============= Data Validation Step ============
 
-    logger.info("Pipeline Step 4: Data Validation")
+    logger.info("Pipeline Step 4: Data Cleaning")
 
-    # Step 4.1: Data Validation Configuration
-    logger.info("Pipeline Step 4.1: Loading Validation Configuration")
-    validation_config = data_validation_config_step(config_path=data_validation_config)
-
-    # Step 4.2: Data Validation Checks
-    logger.info("Pipeline Step 4.2: Running Validation Checks")
-    output_dir, validation_report = data_validation_check_step(
-        config=validation_config, data=raw_data
-    )
-
-    # Step 4.3: Save Validation Report (optional JSON export)
-    logger.info("Pipeline Step 4.3: Saving Validation Report to JSON")
-    _ = save_validation_report_step(
-        validation_report=validation_report, output_dir=output_dir
-    )
-
-    # ============= Data Cleaning Step ============
-
-    logger.info("Pipeline Step 5: Data Cleaning")
-
-    # Step 5.1: Data Cleaning Configuration
-    logger.info("Pipeline Step 5.1: Loading Cleaning Configuration")
+    # Step 4.1: Data Cleaning Configuration
+    logger.info("Pipeline Step 4.1: Loading Cleaning Configuration")
     if data_cleaning_config:
         cleaning_config = data_cleaning_config_step(config_path=data_cleaning_config)
     else:
         cleaning_config = data_cleaning_config_step()
 
-    # Step 5.2: Data Cleaning Operations
-    logger.info("Pipeline Step 5.2: Running Cleaning Operations")
+    # Step 4.2: Data Cleaning Operations
+    logger.info("Pipeline Step 4.2: Running Cleaning Operations")
     cleaned_data, cleaning_report = data_cleaning_step(
         config=cleaning_config, data=raw_data
     )
 
-    # Step 5.3: Save Cleaning Report (optional JSON export)
-    logger.info("Pipeline Step 5.3: Saving Cleaning Report to JSON")
+    # Step 4.3: Save Cleaning Report (optional JSON export)
+    logger.info("Pipeline Step 4.3: Saving Cleaning Report to JSON")
     _ = save_cleaning_report_step(cleaning_report=cleaning_report)
+    
+    # ============= Data Cleaning Step ============
+    
+    logger.info("Pipeline Step 5: Data Validation")
+
+    # Step 5.1: Data Validation Configuration
+    logger.info("Pipeline Step 5.1: Loading Validation Configuration")
+    validation_config = data_validation_config_step(config_path=data_validation_config)
+
+    # Step 5.2: Data Validation Checks
+    logger.info("Pipeline Step 5.2: Running Validation Checks")
+    output_dir, validation_report = data_validation_check_step(
+        config=validation_config, data=raw_data
+    )
+
+    # Step 5.3: Save Validation Report (optional JSON export)
+    logger.info("Pipeline Step 5.3: Saving Validation Report to JSON")
+    _ = save_validation_report_step(
+        validation_report=validation_report, output_dir=output_dir
+    )
 
     # ============= Feature Engineering Step ============
 

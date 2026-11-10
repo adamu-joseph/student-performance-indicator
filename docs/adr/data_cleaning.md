@@ -4,7 +4,7 @@ Status: Accepted
 
 ## Context
 
-After data validation confirms the dataset meets quality thresholds, the student performance prediction system requires data cleaning to prepare the dataset for feature engineering. The cleaning process must:
+Before data validation confirms the dataset meets quality thresholds, the student performance prediction system requires data cleaning to prepare the dataset for feature engineering. The cleaning process must:
 
 - Handle missing values appropriately
 - Remove duplicate records
