@@ -13,7 +13,7 @@ Status: Accepted
 
 ## Project Overview
 
-The **Student Performance Indicator** is a machine learning project designed to predict and analyze student performance. It uses a complete ML pipeline that includes data ingestion, transformation, model training, and prediction capabilities.
+The **Student Performance Indicator** is a machine learning project designed to predict and analyze student performance. It uses a complete ML pipeline that includes data ingestion, cleaning, validation, transformation, model training, evaluation and prediction capabilities.
 
 > Find the problem statement at [problem statement](./001-problem-definition.md)
 
@@ -55,5 +55,5 @@ Main pipeline uses the CRISP-DM framework for implementaion
 
 ---
 
-**Last Updated:** 2026-09-01  
+**Last Updated:** 10th-11-2026  
 **Maintainer:** Joseph Ohigwere Adamu
