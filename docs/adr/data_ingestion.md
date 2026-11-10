@@ -1,6 +1,6 @@
 # Data Ingestion Architecture
 
-Status: Implemented
+Status: Accepted
 
 ## Context
 
@@ -108,5 +108,5 @@ YAML Config → Config Loading → Data Acquisition → Metadata Collection
 - `src/pipeline/train_pipeline.py` - Pipeline orchestration
 - `config/data_ingestion_config.yaml` - Configuration schema
 
-**Last Updated:** 4th-11-2026  
+**Last Updated:** 10th-11-2026  
 **Maintainer:** Joseph Ohigwere Adamu
