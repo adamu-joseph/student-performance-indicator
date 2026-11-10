@@ -29,6 +29,9 @@ class ModelTrainingConfig:
     random_state: int
     cv_folds: int
     n_jobs: int
+    use_random_search: bool
+    n_iter: int
+    verbose: int
     active_models: tuple[str, ...]
     models_settings: dict[str, dict[str, Any]]
     search_spaces: dict[str, dict[str, list[Any]]]
@@ -36,9 +39,6 @@ class ModelTrainingConfig:
     selection_criterion: str
     higher_is_better: bool
     min_improvement: float
-    use_random_search: bool
-    n_iter: int
-    verbose: int
 
     required: ClassVar[frozenset[str]] = frozenset({"experiment_name", "random_state"})
 
@@ -118,6 +118,14 @@ class ModelTrainer:
         self.models: dict[str, Any] = {}
         self.results: dict[str, dict[str, float]] = {}
         self.best_params: dict[str, dict[str, Any]] = {}
+        self.default_primary_score = "r2_score"
+
+        # Map display names to model keys
+        #schema: {model_name: name_in_config}
+        self.model_key_map = {
+            "LinearRegression": "linear_regression",
+            "KNNRegression": "knn_regression",
+        }
 
     def initialize_models(self) -> dict[str, Any]:
         """Initialize all configured models with their hyperparameters.
@@ -216,7 +224,10 @@ class ModelTrainer:
         Returns:
             Dictionary with cross-validation mean and std.
         """
-        scoring = self.config.metrics.get("primary", "r2_score")
+        scoring = self.config.metrics.get("primary", "")
+        if not scoring:
+            logger.warning("No primary scoring defined, using default", default_primary_scoring='r2_score')
+            scoring = self.default_primary_score
 
         # Map metric name to abbreviation and sklearn scoring string
         metric_map = {
@@ -407,17 +418,15 @@ class ModelTrainer:
         logger.info("Starting model training", model_count=len(self.models))
         results = {}
 
-        # Map display names to model keys
-        model_key_map = {
-            "LinearRegression": "linear_regression",
-            "KNNRegression": "knn_regression",
-        }
-
         for model_name, model in self.models.items():
             logger.info("Training model", model_name=model_name)
             try:
                 # Get model key for search space lookup
-                model_key = model_key_map.get(model_name, model_name.lower())
+                model_key = self.model_key_map.get(model_name)
+
+                if not model_key:
+                    logger.error("Could not find model in model key map", model_name=model_name)
+                    raise KeyError("Could not find model in model key map", model_name=model_name)
 
                 # Train and evaluate with optional hyperparameter tuning
                 fitted_model, metrics = self.evaluate_model(
