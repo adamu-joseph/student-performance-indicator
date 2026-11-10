@@ -47,37 +47,25 @@ Implement a modular, focused model training process using ZenML pipeline orchest
 #### `ModelTrainer` (Trainer Class)
 - **`__init__(config: ModelTrainingConfig)`**: Initialize with validated config, stores `best_params` dict
 - **Public methods** (orchestration):
-  - **`initialize_models() -> dict[str, Any]`**: Initialize all configured models (24 lines)
-  - **`evaluate_model(model_name, model, model_key, x_train, y_train, x_test, y_test) -> tuple[model, dict]`**: Orchestrate evaluation with optional hyperparameter tuning (95 lines)
-  - **`train_all_models(x_train, y_train, x_test, y_test) -> dict[str, dict[str, float]]`**: Train all models with tuning, collect metrics (55 lines)
-  - **`select_best_model() -> tuple[str, Any, dict[str, float]]`**: Select best based on criterion (47 lines)
+  - **`initialize_models() -> dict[str, Any]`**: Initialize all configured models
+  - **`evaluate_model(model_name, model, model_key, x_train, y_train, x_test, y_test) -> tuple[model, dict]`**: Orchestrate evaluation with optional hyperparameter tuning
+  - **`train_all_models(x_train, y_train, x_test, y_test) -> dict[str, dict[str, float]]`**: Train all models with tuning, collect metrics
+  - **`select_best_model() -> tuple[str, Any, dict[str, float]]`**: Select best based on criterion
 
 - **6 Private methods** (single-responsibility):
-  - **`_get_param_distribution(model_key) -> dict | None`**: Get hyperparameter search space for model (5 lines)
-  - **`_fit_model(model, x_train, y_train) -> model`**: Fit model on training data (13 lines)
-  - **`_predict(model, x) -> np.ndarray`**: Generate predictions (11 lines)
-  - **`_calculate_metrics(y_true, y_pred, prefix) -> dict`**: Calculate regression metrics (18 lines)
-  - **`_cross_validate(model, x_train, y_train) -> dict`**: Perform k-fold cross-validation with proper metric mapping (35 lines)
-  - **`_evaluate_predictions(y_train, y_train_pred, y_test, y_test_pred) -> dict`**: Orchestrate metric calculation (18 lines)
+  - **`_get_param_distribution(model_key) -> dict | None`**: Get hyperparameter search space for model
+  - **`_fit_model(model, x_train, y_train) -> model`**: Fit model on training data
+  - **`_predict(model, x) -> np.ndarray`**: Generate predictions
+  - **`_calculate_metrics(y_true, y_pred, prefix) -> dict`**: Calculate regression metrics
+  - **`_cross_validate(model, x_train, y_train) -> dict`**: Perform k-fold cross-validation with proper metric mapping
+  - **`_evaluate_predictions(y_train, y_train_pred, y_test, y_test_pred) -> dict`**: Orchestrate metric calculation
 
 **Design Principles**:
 - Each method has single, clear responsibility
-- Methods are focused (11-47 lines each)
+- Methods are focused
 - No side effects (no file I/O, models returned, not saved)
 - Returns metrics and models - caller decides action
 - Private methods build results, public methods orchestrate
-
-**Evaluation Pipeline Structure**:
-```python
-evaluate_model() [orchestrator]
-  ├─ _fit_model()              # Fit on training data
-  ├─ _predict()                # Generate train predictions
-  ├─ _predict()                # Generate test predictions
-  ├─ _evaluate_predictions()   # Orchestrate metrics
-  │   ├─ _calculate_metrics()  # Train metrics (R², MAE, MSE, RMSE)
-  │   └─ _calculate_metrics()  # Test metrics (R², MAE, MSE, RMSE)
-  └─ _cross_validate()         # 5-fold CV on training data
-```
 
 **Training Results Structure**:
 ```python
@@ -145,148 +133,6 @@ evaluate_model() [orchestrator]
 
 **Purpose**: Orchestrate model training steps in the training pipeline
 
-**Integration**:
-```python
-# Step 7.1: Load model training configuration
-logger.info("Pipeline Step 7.1: Loading Model Training Configuration")
-if model_training_config:
-    training_config = model_training_config_step(
-        config_path=model_training_config
-    )
-else:
-    training_config = model_training_config_step()  # Default config
-
-# Step 7.2: Train models and select best
-logger.info("Pipeline Step 7.2: Training Models and Selecting Best")
-best_model, best_model_name, training_results = model_training_step(
-    x_train=x_train,     # Array artifact from feature engineering
-    x_test=x_test,       # Array artifact from feature engineering
-    y_train=y_train,     # Array artifact from feature engineering
-    y_test=y_test,       # Array artifact from feature engineering
-    config=training_config,  # Config artifact from step 7.1
-)
-
-# Step 7.3: Save training report (optional JSON export)
-logger.info("Pipeline Step 7.3: Saving Training Report to JSON")
-training_report_path = save_training_report_step(
-    training_results=training_results,
-    best_model_name=best_model_name,
-)
-```
-
-**Artifact Flow**:
-```
-Feature Engineering Step (feature_engineering_step)
-      ↓
-  (x_train, x_test, y_train, y_test, preprocessor) as np.ndarray artifacts
-      ↓
-Model Training Config Step → training_config (ModelTrainingConfig artifact)
-      ↓
-Model Training Step → 3 artifacts:
-  - best_model (fitted sklearn model)
-  - best_model_name (str)
-  - training_results (dict[str, dict[str, float]])
-      ↓
-Save Training Report Step → training_report_path (Path artifact)
-      ↓
-Model Evaluation Step (next to refactor)
-```
-
-## Refactoring Changes
-
-### Configuration Layer Changes
-**Before**:
-- Had unused `output_dir: artifacts/models` field for file storage
-
-**After**:
-- Removed `output_dir` - ZenML handles artifact storage automatically
-- Config focused purely on training parameters and selection criteria
-
-### Component Layer Changes
-**Before**:
-- `evaluate_model()` was a 33-line method doing too much:
-  - Fit model
-  - Generate train predictions
-  - Generate test predictions
-  - Calculate train metrics
-  - Calculate test metrics
-  - Run cross-validation
-  - Combine metrics
-- Prediction generation was inlined in `evaluate_model()`
-- Metric calculation for train/test was repeated code
-
-**After**:
-- **Added `_predict()` method** (11 lines):
-  - Single responsibility: generate predictions using fitted model
-  - Extracted from inline code in `evaluate_model()`
-  - Reusable for both train and test predictions
-
-- **Added `_evaluate_predictions()` method** (18 lines):
-  - Single responsibility: orchestrate metric calculation for train/test
-  - Calls `_calculate_metrics()` twice
-  - Combines results into single dict
-  - Reduces duplication in `evaluate_model()`
-
-- **Refactored `evaluate_model()`** (29 lines):
-  - Now a clear orchestrator with 5 steps
-  - Delegates to focused private methods
-  - Much more readable and testable
-  - Each step has one line with clear purpose
-
-**Method Size Breakdown** (Before → After):
-- `evaluate_model`: 33 lines → 29 lines (more readable, delegates work)
-- New `_predict`: 0 → 11 lines (extracted responsibility)
-- New `_evaluate_predictions`: 0 → 18 lines (extracted responsibility)
-- **Total lines similar, but responsibilities now separated**
-
-### Step Layer Changes
-**Before**:
-- Only `model_training_config_step` and `model_training_step`
-- No JSON report export for human inspection
-- Training results only available as ZenML artifact
-
-**After**:
-- **Added `save_training_report_step()`**:
-  - Optional JSON export of training results
-  - Follows same pattern as `save_validation_report_step()`
-  - Creates `artifacts/reports/training/training_report.json`
-  - Includes best model name and all model metrics
-  - Human-readable format for external inspection
-
-- **Added imports**:
-  - `import json` for serialization
-  - `DEFAULT_OUTPUT_DIR` for report location
-
-- **Updated `__all__`**:
-  - Exported `save_training_report_step`
-
-### Pipeline Layer Changes
-**Before**:
-```python
-# Step 7.1: Load config
-training_config = model_training_config_step(...)
-
-# Step 7.2: Train models
-best_model, best_model_name, training_results = model_training_step(...)
-
-# No report saving step
-```
-
-**After**:
-```python
-# Step 7.1: Load config
-training_config = model_training_config_step(...)
-
-# Step 7.2: Train models
-best_model, best_model_name, training_results = model_training_step(...)
-
-# Step 7.3: Save training report (new)
-training_report_path = save_training_report_step(
-    training_results=training_results,
-    best_model_name=best_model_name,
-)
-```
-
 ## Training Process
 
 ### 1. Model Initialization
@@ -343,21 +189,6 @@ training_report_path = save_training_report_step(
 - **Output**: Best estimator and best parameters stored
 - **Logging**: Logs best parameters and best score for each model
 - **Fallback**: If no search space defined, uses default parameters
-
-**Supported Search Spaces**:
-```yaml
-search_spaces:
-  linear_regression:
-    fit_intercept: [true, false]
-    positive: [true, false]
-  
-  knn_regression:
-    n_neighbors: [3, 5, 7, 9, 11, 15, 20]
-    weights: [uniform, distance]
-    algorithm: [auto, ball_tree, kd_tree, brute]
-    leaf_size: [10, 20, 30, 40, 50]
-    p: [1, 2]  # 1=manhattan, 2=euclidean
-```
 
 **Search Process**:
 1. Sample `n_iter` random combinations from search space
@@ -565,5 +396,5 @@ Pipeline → Catches exceptions, logs error, halts execution
 
 ---
 
-**Last Updated:** 2026-11-03  
+**Last Updated:** 10th-11-2026  
 **Maintainer:** Joseph Ohigwere Adamu
