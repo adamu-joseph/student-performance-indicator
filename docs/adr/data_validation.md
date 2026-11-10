@@ -2,7 +2,6 @@
 
 Status: Accepted
 
-
 ## Context
 
 The student performance prediction system requires comprehensive data validation to ensure dataset quality before feature engineering and model training. The validation process must verify:
@@ -138,7 +137,7 @@ Feature Engineering Step
 ### 1. Row Count Validation
 
 - Ensures dataset has minimum required rows
-- Threshold: `min_row_count` from config (default 100)
+- Threshold: `min_row_count` from config
 
 ### 2. Schema Validation
 
@@ -149,7 +148,7 @@ Feature Engineering Step
 ### 3. Missing Value Validation
 
 - Computes missing percentage for each column
-- Flags columns exceeding `max_missing_pct` threshold (default 5%)
+- Flags columns exceeding `max_missing_pct` threshold
 
 ### 4. Numeric Range Validation
 
@@ -226,7 +225,6 @@ Pipeline → Catches ValueError, logs error, halts execution
 4. Generate data quality dashboard with visualization
 5. Support incremental validation for large datasets
 6. Add custom validation rule plugins
-7. Make cleaning rules configurable via YAML
 
 ## Related Documents
 
