@@ -27,7 +27,6 @@ DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "feature_engineering_config.yaml
 
 logger = get_logger()
 
-
 @dataclass(frozen=True)
 class FeatureEngineeringConfig:
     """Configuration for feature transformation and storage."""
@@ -42,7 +41,10 @@ class FeatureEngineeringConfig:
     scaling_method: str
     missing_indicator_columns: tuple[str, ...]
 
-    required: ClassVar[frozenset[str]] = frozenset({"test_size", "random_state"})
+    required: ClassVar[frozenset[str]] = frozenset(
+        {"target_column", "test_size", 
+        "random_state",}
+        )
 
     @classmethod
     def from_yaml(
@@ -71,7 +73,7 @@ class FeatureEngineeringConfig:
         return cls(
             test_size=float(config_sections["config"]["test_size"]),
             random_state=int(config_sections["config"]["random_state"]),
-            target_column=str(config_sections["config"].get("target_column", "Exam_Score")),
+            target_column=str(config_sections["config"].get("target_column", "")),
             ordinal_mappings=ordinal_mappings,
             nominal_mappings=nominal_mappings,
             binary_mappings=binary_mappings,

@@ -1,5 +1,4 @@
 config:
-  input_dir: artifacts/data/processed
   output_dir: artifacts/data/features
   target_column: Exam_Score
   test_size: 0.2

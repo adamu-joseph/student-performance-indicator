@@ -3,7 +3,7 @@
 Status: Accepted
 
 ## Context
-The student performance prediction system requires comprehensive feature engineering to transform raw, validated and cleaned data into model-ready numerical arrays. The transformation process must handle categorical encoding, numeric scaling, and train/test splitting while maintaining reproducibility and traceability.
+The student performance prediction system requires comprehensive feature engineering to transform raw, cleaned and validated data into model-ready numerical arrays. The transformation process must handle categorical encoding, numeric scaling, and train/test splitting while maintaining reproducibility and traceability.
 
 The feature engineering pipeline must integrate seamlessly with ZenML's artifact management system, following the project's established architecture: **configuration → component → step → pipeline**.
 
@@ -15,46 +15,6 @@ Implement a modular, focused feature engineering process using ZenML pipeline or
 ### Layer 1: Configuration (`config/feature_engineering_config.yaml`)
 
 **Purpose**: Define transformation rules, encoding strategies, and split parameters
-
-**Structure**:
-```yaml
-config:
-  target_column: Exam_Score
-  test_size: 0.2
-  random_state: 42
-
-encoding:
-  ordinal:
-    Parental_Involvement: [Low, Medium, High]
-    Access_to_Resources: [Low, Medium, High]
-    # ... (5 ordinal mappings with natural order)
-  
-  nominal:
-    Peer_Influence: [Negative, Neutral, Positive]
-    Parental_Education_Level: [High School, College, Postgraduate]
-    # ... (3 nominal mappings without natural order)
-  
-  binary:
-    Extracurricular_Activities: [No, Yes]
-    Internet_Access: [No, Yes]
-    # ... (5 binary mappings)
-
-imputation:
-  missing_indicator_columns:
-    - Teacher_Quality
-    - Parental_Education_Level
-    - Distance_from_Home
-
-scaling:
-  method: RobustScaler
-  columns:
-    - Hours_Studied
-    - Attendance
-    - Sleep_Hours
-    - Previous_Scores
-    - Tutoring_Sessions
-    - Physical_Activity
-```
 
 **Responsibilities**:
 - Define train/test split ratio and random seed
@@ -81,12 +41,12 @@ scaling:
 
 - **Class methods**:
   - **`from_yaml(config_path) -> FeatureEngineeringConfig`**: Factory method to load config from YAML
+  - **`_validate_config_sections(sections) -> None`**: Validates required keys present in config section
 
 - **Static/helper methods**:
   - **`_validate_config_path(path) -> None`**: Validates that config file exists, raises FileNotFoundError if missing
   - **`_load_config(path) -> dict`**: Loads and parses YAML file, raises ValueError on parse errors
-  - **`_extract_config_sections(raw) -> dict`**: Extracts config, encoding, scaling, and imputation sections from raw YAML
-  - **`_validate_config_sections(sections) -> None`**: Validates required keys present in config section
+  - **`_extract_config_sections(raw) -> dict`**: Extracts config, encoding, scaling, and imputation sections from raw YAML 
   - **`_extract_encoding_mappings(encoding) -> tuple`**: Parses ordinal, nominal, and binary mappings from encoding section, returns (ordinal_mappings, nominal_mappings, binary_mappings)
 
 #### `FeatureEngineering` (Transformer Class)
@@ -445,3 +405,6 @@ Pipeline → Catches exceptions, logs error, halts execution
 - **EDA Report**: `docs/adr/eda_report.md` - Justification for encoding strategies
 - **sklearn Documentation**: Pipeline, ColumnTransformer, encoders, scalers
 - **ZenML Documentation**: Step patterns, artifact management
+
+**Last Updated:** 10th-11-2026  
+**Maintainer:** Joseph Ohigwere Adamu
