@@ -87,17 +87,7 @@ severity_level = "medium"
 testpaths = [
     "tests"
 ]
+addopts = ["-v", "--strict-markers", "--tb=short", "--color=yes"]
 pythonpath = [
     "src"
 ]
-addopts = "-v --strict-markers"
-
-[tool.pip-audit]
-# pip-audit configuration for dependency vulnerability scanning
-# Add CVE IDs to ignore if necessary
-skip-editable = true  # Skip checking editable installations
-skip-wheels = false  # Check wheel distributions
-skip-dirs = ["tests", "docs", "code-images"]  # Directories to skip
-desc = true  # Show detailed vulnerability descriptions
-# Ignore acceptable dependencies vuln
-ignore-vulns = ["PYSEC-2026-2132"]
