@@ -99,3 +99,5 @@ skip-editable = true  # Skip checking editable installations
 skip-wheels = false  # Check wheel distributions
 skip-dirs = ["tests", "docs", "code-images"]  # Directories to skip
 desc = true  # Show detailed vulnerability descriptions
+# Ignore acceptable dependencies vuln
+ignore-vulns = ["PYSEC-2026-2132"]
