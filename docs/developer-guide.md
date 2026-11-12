@@ -20,6 +20,21 @@ Quick technical setup guide for the **Student Performance Indicator** project.
 
 ## Development Setup
 
+### Developer installation
+
+1. **Install pre commit hooks**
+
+   ```bash
+   pre-commit install --hook-type pre-push
+   ```
+
+2. **Set up zenml and mlflow**
+
+   ```bash
+   zenml integration install mlflow -y
+   zenml init
+   ```
+
 ### Orchestration and design
 
 - Use zenml automatic artifact management with steps returned values
@@ -33,7 +48,7 @@ Quick technical setup guide for the **Student Performance Indicator** project.
 - Use object-oriented programming as the programming paradigm to keep code clean and modular
 - Use configuration-driven architecture to ensure reusability
 
-> Get the tools documentation at [code quality implementation](./003-code-quality-implementation.md)
+> Get the linting tools documentation at [code quality implementation](./003-code-quality-implementation.md)
 
 ### Coding Patterns
 
