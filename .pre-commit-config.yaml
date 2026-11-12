@@ -31,6 +31,7 @@ repos:
     hooks:
       - id: bandit
         name: bandit
+        args: [-c, pyproject.toml]
         files: ^src/
         language: system
         language_version: python3.13
