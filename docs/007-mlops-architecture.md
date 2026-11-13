@@ -32,3 +32,6 @@ Status: Accepted
                         │
                         ▼
                      AWS + Flask
+
+**Last Updated:** 13th-11-2026
+**Maintainer:** Joseph Ohigwere Adamu
