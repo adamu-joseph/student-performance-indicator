@@ -71,7 +71,7 @@ jobs:
         with:
           name: coverage-report
           path: htmlcov/
-          retention-days: 30
+          retention-days: 7
 
       - name: Upload Security Reports
         uses: actions/upload-artifact@v4
@@ -81,7 +81,7 @@ jobs:
           path: |
             bandit-report.json
             audit-report.json
-          retention-days: 30
+          retention-days: 7
 
       # ==================== SUMMARY ====================
       - name: Test Summary
