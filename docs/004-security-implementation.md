@@ -2,6 +2,16 @@
 
 Status: Accepted
 
+## Table of Contents
+
+1. [Overview](#overview)
+2. [Bandit](#1-bandit---code-security-scanner)
+3. [Pip-audit](#2-pip-audit---dependency-vulnerability-scanner)
+4. [Integration/Workflow](#integration--workflow)
+5. [Best practices](#best-practices)
+6. [Security Checklist](#security-checklist)
+7. [Resources](#resources)
+
 This document outlines the security tools and practices for the **Student Performance Indicator** project. We use industry-standard security scanners to identify and prevent vulnerabilities before they reach production.
 
 ## Overview

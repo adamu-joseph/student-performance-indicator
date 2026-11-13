@@ -2,6 +2,17 @@
 
 Status: Accepted
 
+## Table of Contents
+
+1. [Overview](#overview)
+2. [Black](#black---code-formatter)
+3. [Ruff](#ruff---fast-error-catcher-and-debugger)
+4. [Mypy](#mypy---static-type-checker)
+5. [Integration/Workflow](#integration--workflow)
+6. [Development workflow](#development-workflow)
+7. [Best Practices](#best-practices)
+8. [Resources](#resources)
+
 This document outlines the code quality tools and practices for the **Student Performance Indicator** project. We use industry-standard tools to ensure code consistency, correctness, and maintainability.
 
 ## Overview
@@ -16,7 +27,7 @@ Each tool serves a specific purpose in maintaining high code standards.
 
 ---
 
-## 1. Black - Code Formatter
+## Black - Code Formatter
 
 ### What it does
 
@@ -51,7 +62,7 @@ black --check src/
 
 ---
 
-## 2. Ruff - Fast error catcher and debugger
+## Ruff - Fast error catcher and debugger
 
 ### What it does
 
@@ -95,7 +106,7 @@ ruff check --show-source src/
 
 ---
 
-## 3. MyPy - Static Type Checker
+## MyPy - Static Type Checker
 
 ### What it does
 

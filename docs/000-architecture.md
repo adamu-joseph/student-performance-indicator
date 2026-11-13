@@ -6,8 +6,7 @@ Status: Accepted
 
 1. [Project Overview](#project-overview)
 2. [Project Structure](#project-structure)
-3. [Key Components](#key-components)
-4. [Workflow & Pipeline](#workflow--pipeline)
+3. [Workflow & Pipeline](#workflow--pipeline)
 
 ---
 

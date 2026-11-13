@@ -2,6 +2,15 @@
 
 Status: Accepted
 
+## Table of Contents
+
+1. [Project Overview](#project-overview)
+2. [Business Objective](#business-objective)
+3. [Success Metrics](#success-metrics)
+4. [Constraints](#constraints)
+5. [Inputs](#inputs)
+6. [Outputs](#outputs)
+
 ## Project Overview
 
 Educational institutions and students often struggle to identify students who may underperform academically before final assessments are conducted. Early identification of at-risk students enables educators to provide timely interventions, personalized support, and improved learning strategies. It also enables all students to be able to seek ways to cope future setbacks.

@@ -2,6 +2,16 @@
 
 Status: Accepted
 
+## Table of Contents
+
+1. [Overview](#overview)
+2. [Pytest](#pytest---testing-framework)
+3. [Pytest Coverage](#pytest-cov---code-coverage-analysis)
+4. [Integration/Workflow](#integration--workflow)
+5. [Best practices](#best-practices)
+6. [Test Checklist](#test-checklist)
+7. [Resources](#resources)
+
 This document outlines the testing practices and tools for the **Student Performance Indicator** project. We use industry-standard testing frameworks to ensure code quality, reliability, and regression prevention.
 
 ## Overview
@@ -15,7 +25,7 @@ Each tool serves a specific purpose in maintaining application reliability and s
 
 ---
 
-## 1. pytest - Testing Framework
+## pytest - Testing Framework
 
 ### What it does
 
@@ -192,7 +202,7 @@ markers = [
 
 ---
 
-## 2. pytest-cov - Code Coverage Analysis
+## pytest-cov - Code Coverage Analysis
 
 ### What it does
 
