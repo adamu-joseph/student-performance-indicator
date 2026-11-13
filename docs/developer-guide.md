@@ -39,6 +39,8 @@ Quick technical setup guide for the **Student Performance Indicator** project.
 
 - Use zenml automatic artifact management with steps returned values
 
+> Get the [Mlops architecture](./007-mlops-architecture.md)
+
 ### Code Quality
 
 - Follow PEP 8 style guidelines
@@ -47,6 +49,7 @@ Quick technical setup guide for the **Student Performance Indicator** project.
 - Keep functions and classes focused and modular
 - Use object-oriented programming as the programming paradigm to keep code clean and modular
 - Use configuration-driven architecture to ensure reusability
+- Write understandable logging at each stage to capture the process and ensure bug fix is less stressful
 
 > Get the linting tools documentation at [code quality implementation](./003-code-quality-implementation.md)
 
@@ -70,16 +73,22 @@ These patterns are established across the codebase — follow them when writing 
 - Use pip-audit to detect vulnerable dependency versions before release
 - Fix security issues promptly and review findings before merging
 
-> Get the tools documentation at [security implementation](./004-security-implementation.md)
+> Get the security tools documentation at [security implementation](./004-security-implementation.md)
+
+**Note:** Find ignored security vulns at [Ignored security vulns](./010-ignored-security-vulns.md)
 
 ### Testing
 
 - Use pytest for unit and integration testing across the project
 - Write clear tests for data processing, model logic, and regression prevention
 
-> Get the tools documentation at [testing implementation](./005-testing-implementation.md)
+> Get the testing tools documentation at [test implementation](./005-testing-implementation.md)
+
+### Logging implementation
+
+> Get the logging implementation doc at [Logging Implementation](./009-logging-implementation.md)
 
 ---
 
-**Last Updated:** 2026-09
+**Last Updated:** 13th-11-2026
 **Maintainer:** Joseph Ohigwere Adamu
