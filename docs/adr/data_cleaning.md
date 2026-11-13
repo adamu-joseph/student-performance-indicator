@@ -4,7 +4,7 @@ Status: Accepted
 
 ## Context
 
-Before data validation confirms the dataset meets quality thresholds, the student performance prediction system requires data cleaning to prepare the dataset for feature engineering. The cleaning process must:
+Before data validation confirms the dataset meets quality thresholds, the student performance prediction system requires data cleaning to prepare the dataset for downstream validation and feature engineering. The cleaning process must:
 
 - Handle missing values appropriately
 - Remove duplicate records
@@ -133,14 +133,14 @@ Data Ingestion Step
       ↓
   raw_data (pd.DataFrame artifact)
       ↓
-Data Validation Step → validation_report (dict artifact)
-      ↓
 Cleaning Config Step → cleaning_config (DataCleaningConfig artifact)
       ↓
 Data Cleaning Step → cleaned_data (pd.DataFrame artifact)
                   → cleaning_report (dict artifact)
       ↓
 Save Cleaning Report Step (optional) → cleaning_report.json (Path artifact)
+      ↓
+Data Validation Step → validation_report (dict artifact)
       ↓
 Feature Engineering Step
 ```
@@ -152,7 +152,7 @@ Feature Engineering Step
 **Strategies by column type**:
 - **Numeric columns**: Median imputation (robust to outliers)
 - **Categorical columns**: Mode imputation (most frequent value)
-- **Target column**: No imputation (already validated to have no missing values)
+- **Target column**: No imputation
 
 **Process**:
 - Compute statistics before imputation
@@ -251,13 +251,7 @@ Pipeline → Continues with cleaned data artifact
 - **Purpose**: Transform data to meet quality requirements
 - **Action**: Active data transformation
 - **Output**: Cleaned DataFrame + cleaning report
-- **Timing**: Occurs AFTER validation confirms basic quality
-
-**Non-duplication**:
-- Validation identifies problems
-- Cleaning fixes problems
-- Cleaning does NOT repeat validation checks
-- Cleaning assumes validation has already passed
+- **Timing**: Occurs BEFORE validation confirms quality
 
 ## Future Enhancements
 
@@ -278,5 +272,5 @@ Pipeline → Continues with cleaned data artifact
 - `docs/adr/data_validation.md` - Upstream data validation architecture
 - `docs/adr/data_ingestion.md` - Data ingestion architecture
 
-**Last Updated:** 5th-11-2026  
+**Last Updated:** 13th-11-2026  
 **Maintainer:** Joseph Ohigwere Adamu
