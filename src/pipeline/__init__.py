@@ -2,6 +2,6 @@
 
 from __future__ import annotations
 
-from pipeline.train_pipeline import quick_train_pipeline, train_pipeline
+from pipeline.train_pipeline import train_pipeline
 
-__all__ = ["train_pipeline", "quick_train_pipeline"]
+__all__ = ["train_pipeline"]

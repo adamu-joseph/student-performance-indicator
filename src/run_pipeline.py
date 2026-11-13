@@ -76,16 +76,16 @@ def main() -> None:
         logger.info("=" * 80)
 
     except FileNotFoundError as e:
-        logger.error("Configuration file not found: %s", str(e))
-        logger.error("Pipeline execution failed")
+        logger.exception("Configuration file not found: %s", str(e))
+        logger.exception("Pipeline execution failed")
         raise
     except ValueError as e:
         logger.error("Configuration or validation error: %s", str(e))
-        logger.error("Pipeline execution failed")
+        logger.exception("Pipeline execution failed")
         raise
     except Exception as e:
         logger.error("Unexpected error during pipeline execution: %s", str(e))
-        logger.error("Pipeline execution failed")
+        logger.exception("Pipeline execution failed")
         raise
 
 
