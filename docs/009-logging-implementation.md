@@ -106,7 +106,6 @@ When the same key exists in both `extra` and direct keyword arguments, the direc
 Use the standard log levels like this:
 
 ```python
-logger.debug("Detailed diagnostic information")
 logger.info("Normal application progress")
 logger.warning("Recoverable or unexpected condition")
 logger.error("Operation failed")
@@ -187,5 +186,5 @@ pytest tests/test_logger.py -v
 
 These tests cover logger creation, JSON serialization, metadata propagation, and exception payload generation.
 
-**Last updated**: 2026-09-04
+**Last updated**: 13th-11-2026
 **Maintainer**: Joseph Ohigwere Adamu
