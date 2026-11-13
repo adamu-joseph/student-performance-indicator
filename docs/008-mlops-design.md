@@ -52,7 +52,7 @@ All machine learning workflows must be executed through ZenML pipelines.
 
 #### 1. Data Ingestion, Labeling and Validation
 
-- Collect raw data from device, or KAGGLE if kaggle selected download using the url provided.  
+- Collect raw data from device. 
 - Clean, annotate, and version datasets.
 - **Output:** versioned datasets ready for feature engineering.
 
@@ -121,14 +121,14 @@ Each stage of the workflow will be implemented as an independent and reusable Ze
 
 ZenML is the backbone of the project.
 
-It should manage
+It should manage:
 
-pipeline execution
-step orchestration
-artifact tracking
-lineage
-caching
-reproducibility
+- pipeline execution
+- step orchestration
+- artifact tracking
+- lineage
+- caching
+- reproducibility
 
 Every operation should be a ZenML Step.
 
@@ -299,5 +299,5 @@ Every model version must be traceable to:
 - Learning curve for ZenML and MLflow
 - Longer initial project setup time
 
-**Last Updated:** 2026-09
+**Last Updated:** 13th-11-2026
 **Maintainer:** Joseph Ohigwere Adamu
