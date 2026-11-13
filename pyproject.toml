@@ -42,6 +42,7 @@ dev = [
     "pre-commit",
     "types-PyYAML",
     "pytest",
+    "pytest-cov",
     "bandit",
     "pip-audit",
 ]
@@ -87,7 +88,18 @@ severity_level = "medium"
 testpaths = [
     "tests"
 ]
-addopts = ["-v", "--strict-markers", "--tb=short", "--color=yes"]
+addopts = ["-v", "--strict-markers", "--tb=short", "--color=yes", 
+    "--cov=student-performance-indicator", "--cov-report=term-missing", "--cov-fail-under=80"
+    "--junitxml=artifacts/reports/test-results.xml", "--cov-report=html:artifacts/reports/coverage"]
+
+[tool.coverage.run]
+branch = true
+source = ["student-performance-indicator"]
+
+[tool.coverage.report]
+show_missing = true
+skip-covered = true
+
 pythonpath = [
     "src"
 ]
