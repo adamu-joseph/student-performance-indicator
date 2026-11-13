@@ -31,7 +31,7 @@ Implement a modular, focused data validation process using ZenML pipeline orches
 - Specify expected categorical values
 - Set quality thresholds (missing percentages, row counts)
 - Define numeric value ranges from EDA
-- Configure output directories
+- Configure output directories for report
 
 ### Layer 2: Component (`components/data_validation.py`)
 
@@ -108,7 +108,6 @@ Implement a modular, focused data validation process using ZenML pipeline orches
 
 **Key Design Decisions**:
 
-- **Removed** `data_loading_step` - redundant with ZenML artifact flow
 - Steps receive and return **actual artifacts** (DataFrames, dicts, configs), not file paths
 - ZenML automatically serializes and stores artifacts
 - Steps focus on orchestration, not I/O
@@ -234,5 +233,5 @@ Pipeline → Catches ValueError, logs error, halts execution
 - `src/pipeline/train_pipeline.py` - Pipeline orchestration
 - `docs/adr/data_ingestion.md` - Upstream data ingestion architecture
 
-**Last Updated:** 4th-11-2026  
+**Last Updated:** 13th-11-2026  
 **Maintainer:** Joseph Ohigwere Adamu
