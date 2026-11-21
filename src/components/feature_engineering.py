@@ -208,6 +208,7 @@ class FeatureEngineering:
         """
         self.config = config
 
+
     def split_data(
         self, data: pd.DataFrame
     ) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]:
@@ -255,7 +256,7 @@ class FeatureEngineering:
 
         result = data.copy()
         for col in self.config.missing_indicator_columns:
-            if col in result.columns:
+            if col in result.columns and result[col].isna().any():
                 result[f"{col}_missing"] = result[col].isna().astype(int)
         return result
 
@@ -347,7 +348,7 @@ class FeatureEngineering:
         return ("tutoring", tutoring_pipeline, ["Tutoring_Sessions"])
 
     def _build_ordinal_pipeline(
-        self, x_train: pd.DataFrame
+        self, x_train: pd.DataFrame, scaler: Any
     ) -> tuple[str, Pipeline, list[str]] | None:
         """Build pipeline for ordinal categorical features.
 
@@ -357,6 +358,10 @@ class FeatureEngineering:
         Returns:
             Transformer tuple (name, pipeline, columns) or None if no columns.
         """
+        # Do nothing in scaler. Helps give pipeline build functions uniformity
+        if scaler:
+            pass
+
         ordinal_cols = [
             col for col in self.config.ordinal_mappings if col in x_train.columns
         ]
@@ -384,7 +389,7 @@ class FeatureEngineering:
         return ("ordinal", ordinal_pipeline, ordinal_cols)
 
     def _build_nominal_pipeline(
-        self, x_train: pd.DataFrame
+        self, x_train: pd.DataFrame, scaler: Any
     ) -> tuple[str, Pipeline, list[str]] | None:
         """Build pipeline for nominal categorical features.
 
@@ -394,6 +399,11 @@ class FeatureEngineering:
         Returns:
             Transformer tuple (name, pipeline, columns) or None if no columns.
         """
+
+        # Do nothing in scaler. Helps give pipeline build functions uniformity
+        if scaler:
+            pass
+
         nominal_cols = [
             col for col in self.config.nominal_mappings if col in x_train.columns
         ]
@@ -422,7 +432,7 @@ class FeatureEngineering:
         return ("nominal", nominal_pipeline, nominal_cols)
 
     def _build_binary_pipeline(
-        self, x_train: pd.DataFrame
+        self, x_train: pd.DataFrame, scaler: Any
     ) -> tuple[str, Pipeline, list[str]] | None:
         """Build pipeline for binary categorical features.
 
@@ -432,6 +442,11 @@ class FeatureEngineering:
         Returns:
             Transformer tuple (name, pipeline, columns) or None if no columns.
         """
+
+        # Do nothing in scaler. Helps give pipeline build functions uniformity
+        if scaler:
+            pass
+
         binary_cols = [
             col for col in self.config.binary_mappings if col in x_train.columns
         ]
@@ -468,35 +483,25 @@ class FeatureEngineering:
         Returns:
             A configured but unfitted ColumnTransformer.
         """
+
+        pipeline_build_functions = frozenset({
+            self._build_numeric_pipeline,
+            self._build_tutoring_pipeline,
+            self._build_ordinal_pipeline
+            self._build_nominal_pipeline,
+            self._build_binary_pipeline
+        })
+        
         transformers: list[tuple[str, Any, list[str]]] = []
 
         # Get scaler instance
         scaler = self._get_scaler()
 
-        # Build numeric pipeline
-        numeric_transformer = self._build_numeric_pipeline(x_train, scaler)
-        if numeric_transformer:
-            transformers.append(numeric_transformer)
-
-        # Build tutoring sessions pipeline
-        tutoring_transformer = self._build_tutoring_pipeline(x_train, scaler)
-        if tutoring_transformer:
-            transformers.append(tutoring_transformer)
-
-        # Build ordinal pipeline
-        ordinal_transformer = self._build_ordinal_pipeline(x_train)
-        if ordinal_transformer:
-            transformers.append(ordinal_transformer)
-
-        # Build nominal pipeline
-        nominal_transformer = self._build_nominal_pipeline(x_train)
-        if nominal_transformer:
-            transformers.append(nominal_transformer)
-
-        # Build binary pipeline
-        binary_transformer = self._build_binary_pipeline(x_train)
-        if binary_transformer:
-            transformers.append(binary_transformer)
+        # Build each pipeline
+        for func in pipeline_build_functions:
+            _tf = func(x_train, scaler)
+            if _tf:
+                transformers.append(_tf)
 
         # Add missing indicator columns (passthrough)
         indicator_cols = [

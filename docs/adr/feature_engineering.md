@@ -3,6 +3,7 @@
 Status: Accepted
 
 ## Context
+
 The student performance prediction system requires comprehensive feature engineering to transform raw, cleaned and validated data into model-ready numerical arrays. The transformation process must handle categorical encoding, numeric scaling, and train/test splitting while maintaining reproducibility and traceability.
 
 The feature engineering pipeline must integrate seamlessly with ZenML's artifact management system, following the project's established architecture: **configuration → component → step → pipeline**.
@@ -144,9 +145,9 @@ x_train, x_test, y_train, y_test, preprocessor = feature_engineering_step(
 
 **Artifact Flow**:
 ```
-Validation Step (data_validation_check_step)
+cleaned_data (pd.DataFrame artifact)
       ↓
-  cleaned_data (pd.DataFrame artifact)
+Validation Step (data_validation_check_step)
       ↓
 Feature Config Step → fe_config (FeatureEngineeringConfig artifact)
       ↓
@@ -159,154 +160,6 @@ Feature Engineering Step → 5 artifacts:
       ↓
 Model Training Step
 ```
-
-## Refactoring Changes
-
-### Component Layer Changes
-**Before**:
-- Constructor took `config_path` and called `from_yaml()` internally
-- Config had unused `input_dir` and `output_dir` fields
-- Unused `_resolve_path()` helper function
-- `build_preprocessor()` was 185 lines doing too much (all pipeline building logic)
-- Critical logging for missing Tutoring_Sessions column
-- Config validation logic was incomplete and had scoping issues
-
-**After**:
-- Constructor accepts `config: FeatureEngineeringConfig` object (matches DataValidation pattern)
-- Removed unused `input_dir`, `output_dir`, and `_resolve_path()`
-- `build_preprocessor()` is now a 30-line orchestrator
-- Broke down into 6 focused private methods for pipeline building:
-  - `_get_scaler()` - Get scaler from config (15 lines)
-  - `_build_numeric_pipeline()` - Build numeric pipeline (20 lines)
-  - `_build_tutoring_pipeline()` - Build tutoring pipeline (25 lines)
-  - `_build_ordinal_pipeline()` - Build ordinal pipeline (25 lines)
-  - `_build_nominal_pipeline()` - Build nominal pipeline (25 lines)
-  - `_build_binary_pipeline()` - Build binary pipeline (25 lines)
-- Added 5 helper methods for config loading and validation:
-  - `_validate_config_path()` - Validates file existence (5 lines)
-  - `_load_config()` - Loads and parses YAML safely (10 lines)
-  - `_extract_config_sections()` - Extracts main config sections (8 lines)
-  - `_validate_config_sections()` - Validates required keys (15 lines)
-  - `_extract_encoding_mappings()` - Parses encoding mappings with proper handling of dict/list formats (20 lines)
-- Warning for missing Tutoring_Sessions (not critical - returns None)
-- Each method has single responsibility and proper type hints
-- Fixed variable scoping issues in `from_yaml()` - proper data flow through helper methods
-
-### Implementation Details
-
-**`from_yaml()` Flow**:
-```python
-1. Convert config_path to Path object
-2. _validate_config_path(path) → checks file exists
-3. _load_config(path) → returns raw dict from YAML
-4. _extract_config_sections(raw) → returns {config, encoding, scaling, imputation}
-5. _validate_config_sections(sections) → validates required keys
-6. _extract_encoding_mappings(encoding) → returns (ordinal, nominal, binary) mappings
-7. Construct FeatureEngineeringConfig with extracted values
-```
-
-**Encoding Mappings Extraction**:
-- Handles both list format: `[Low, Medium, High]` and dict format: `{Low: 0, Medium: 1, High: 2}`
-- Extracts keys if dict, converts to list if already list
-- Returns three separate dictionaries for ordinal, nominal, and binary features
-- Each dictionary maps column name to ordered list of categories
-
-### Step Layer Changes
-**Before**:
-- `__new__` hack to bypass constructor and set config directly
-- Missing proper imports (`numpy`, `ColumnTransformer`)
-- Return type annotations didn't match actual artifacts
-- Config step not in exports
-
-**After**:
-- Proper instantiation: `FeatureEngineering(config)`
-- Added all required imports
-- Correct return type annotations for all 5 artifacts
-- Config step added to `__all__`
-- Removed fragile `__new__` pattern
-
-### Pipeline Layer Changes
-**Before**:
-```python
-# Feature engineering commented out - incomplete refactoring
-```
-
-**After**:
-```python
-# Step 6.1: Load config
-fe_config = feature_engineering_config_step(config_path)
-
-# Step 6.2: Transform features (receives DataFrame directly)
-x_train, x_test, y_train, y_test, preprocessor = feature_engineering_step(
-    data=cleaned_data,  # ✓ Direct artifact
-    config=fe_config    # ✓ Direct artifact
-)
-```
-
-## Feature Transformations
-
-### 1. Train/Test Splitting
-- **Ratio**: 80% train, 20% test (configurable via `test_size`)
-- **Reproducibility**: Fixed `random_state=42`
-- **Stratification**: Not used (continuous target variable)
-- **Output**: 4 DataFrames/Series (X_train, X_test, y_train, y_test)
-
-### 2. Missing Value Indicators
-- **Columns**: `Teacher_Quality`, `Parental_Education_Level`, `Distance_from_Home`
-- **Transformation**: Create binary `*_missing` columns (1 if NaN, 0 otherwise)
-- **Rationale**: EDA shows missing groups score at/below lowest category → missingness is predictive
-- **Placement**: Applied before preprocessing, passed through without transformation
-
-### 3. Numeric Feature Scaling
-
-#### Standard Numeric Columns
-- **Columns**: `Hours_Studied`, `Attendance`, `Sleep_Hours`, `Previous_Scores`, `Physical_Activity`
-- **Pipeline**: Impute (median) → Scale (RobustScaler)
-- **Imputation**: Median strategy (robust to outliers)
-- **Scaling**: RobustScaler (uses IQR, robust to outliers)
-
-#### Tutoring_Sessions (Special Handling)
-- **Column**: `Tutoring_Sessions`
-- **Pipeline**: Impute (median) → Log1p Transform → Scale (RobustScaler)
-- **Log Transform**: `np.log1p(x)` reduces right skewness
-- **Rationale**: EDA shows right-skewed distribution (many zeros, few high values)
-
-### 4. Ordinal Encoding (Natural Order)
-- **Columns**: 
-  - `Parental_Involvement` (Low → Medium → High)
-  - `Access_to_Resources` (Low → Medium → High)
-  - `Motivation_Level` (Low → Medium → High)
-  - `Family_Income` (Low → Medium → High)
-  - `Teacher_Quality` (Low → Medium → High)
-- **Pipeline**: Impute (most_frequent) → OrdinalEncoder
-- **Encoding**: Maps categories to 0, 1, 2 preserving order
-- **Unknown handling**: `use_encoded_value=-1` for unseen categories
-
-### 5. Nominal Encoding (One-Hot)
-- **Columns**:
-  - `Peer_Influence` (Negative, Neutral, Positive)
-  - `Parental_Education_Level` (High School, College, Postgraduate)
-  - `Distance_from_Home` (Far, Moderate, Near)
-- **Pipeline**: Impute (most_frequent) → OneHotEncoder
-- **Encoding**: Creates N binary columns (drops one if binary)
-- **Unknown handling**: `ignore` - all zeros for unseen categories
-- **Output**: Dense arrays (`sparse_output=False`)
-
-### 6. Binary Encoding (One-Hot with Drop)
-- **Columns**:
-  - `Extracurricular_Activities` (No, Yes)
-  - `Internet_Access` (No, Yes)
-  - `School_Type` (Public, Private)
-  - `Learning_Disabilities` (No, Yes)
-  - `Gender` (Female, Male)
-- **Pipeline**: Impute (most_frequent) → OneHotEncoder(drop='if_binary')
-- **Drop strategy**: Automatically drops one column per binary feature (avoids multicollinearity)
-- **Output**: 1 column per binary feature
-
-### 7. Passthrough
-- **Columns**: `*_missing` indicator columns
-- **Transformation**: None - passed through as-is
-- **Purpose**: Preserve binary missingness signals
 
 ## Error Handling
 
@@ -336,7 +189,7 @@ Pipeline → Catches exceptions, logs error, halts execution
 - **Artifact-native**: Full integration with ZenML's artifact management
 - **No manual I/O**: ZenML handles all serialization and storage
 - **Type-safe**: Frozen dataclasses provide compile-time guarantees
-- **Focused components**: Single-responsibility methods (15-30 lines each)
+- **Focused components**: Single-responsibility methods
 - **Traceable**: All artifacts versioned and tracked by ZenML
 - **Reproducible**: Random seed fixed, transformations deterministic
 - **Reusable preprocessor**: Fitted preprocessor can be used for inference
@@ -406,5 +259,5 @@ Pipeline → Catches exceptions, logs error, halts execution
 - **sklearn Documentation**: Pipeline, ColumnTransformer, encoders, scalers
 - **ZenML Documentation**: Step patterns, artifact management
 
-**Last Updated:** 10th-11-2026  
+**Last Updated:** 21th-11-2026  
 **Maintainer:** Joseph Ohigwere Adamu

@@ -2,8 +2,8 @@
 
 This script runs the end-to-end ML pipeline including:
 - Data Ingestion
-- Data Validation
 - Data Cleaning
+- Data Validation
 - Feature Engineering
 - Model Training
 - Model Evaluation
@@ -80,11 +80,11 @@ def main() -> None:
         logger.exception("Pipeline execution failed")
         raise
     except ValueError as e:
-        logger.error("Configuration or validation error: %s", str(e))
+        logger.exception("Configuration or validation error: %s", str(e))
         logger.exception("Pipeline execution failed")
         raise
     except Exception as e:
-        logger.error("Unexpected error during pipeline execution: %s", str(e))
+        logger.exception("Unexpected error during pipeline execution: %s", str(e))
         logger.exception("Pipeline execution failed")
         raise
 
