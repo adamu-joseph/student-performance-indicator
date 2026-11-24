@@ -487,7 +487,7 @@ class FeatureEngineering:
         pipeline_build_functions = frozenset({
             self._build_numeric_pipeline,
             self._build_tutoring_pipeline,
-            self._build_ordinal_pipeline
+            self._build_ordinal_pipeline,
             self._build_nominal_pipeline,
             self._build_binary_pipeline
         })
