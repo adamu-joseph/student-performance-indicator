@@ -305,50 +305,6 @@ Pipeline → Catches exceptions, logs error, halts execution
 11. **Pipeline execution order**: Training occurs after feature engineering completes
 12. **Artifact availability**: Next step (model evaluation) can access returned artifacts
 
-## Remaining Issues
-
-1. **Limited model library**: Only LinearRegression and KNNRegression - hardcoded in `initialize_models()`
-   - **Impact**: Cannot easily add new models (would need code changes)
-   - **Workaround**: Add models to config and update `initialize_models()` method
-   - **Future**: Use factory pattern or dynamic model loading from config
-
-2. **~~No hyperparameter tuning~~**: ✅ **IMPLEMENTED** - RandomizedSearchCV integrated
-   - Models now use RandomizedSearchCV for hyperparameter optimization
-   - Search spaces defined in config per model
-   - Configurable n_iter, cv_folds, and random_state
-   - Best parameters logged and stored in `self.best_params`
-   - Can be disabled via `use_random_search: false` in config
-
-3. **No model persistence layer**: Models saved as ZenML artifacts only
-   - **Impact**: Cannot manually inspect/load models outside pipeline
-   - **Workaround**: Use ZenML CLI to retrieve artifacts
-   - **Future**: Add MLflow Model Registry integration
-
-4. **Training report lacks visualizations**: JSON report is text-only
-   - **Impact**: No charts for metric comparison across models
-   - **Workaround**: Manually plot metrics from JSON file
-   - **Future**: Add matplotlib/seaborn visualizations in report step
-
-5. **No feature importance tracking**: Trained models don't log feature importance
-   - **Impact**: Cannot interpret which features drive predictions
-   - **Workaround**: Manually extract feature importance post-training
-   - **Future**: Extract and log feature importance for tree-based models
-
-6. **Single selection criterion**: Only one metric used for selection
-   - **Impact**: Cannot do multi-objective optimization (e.g., balance R² and MAE)
-   - **Workaround**: Manually review all metrics in JSON report
-   - **Future**: Support composite selection criteria (weighted metrics)
-
-7. **No early stopping**: Training continues even if loss plateaus
-   - **Impact**: Wasted compute for iterative algorithms
-   - **Note**: Less relevant for LinearRegression/KNN (closed-form/non-iterative)
-   - **Future**: Add early stopping for iterative models (gradient boosting, neural nets)
-
-8. **Cross-validation failures**: Silently return zero mean/std on CV failure
-   - **Impact**: May not detect CV issues until reviewing logs
-   - **Workaround**: Check logs for CV failure warnings
-   - **Future**: Raise warnings or optionally fail pipeline on CV failure
-
 ## Future Enhancements
 
 1. Add support for more models (Random Forest, Gradient Boosting, XGBoost, LightGBM)
@@ -396,5 +352,5 @@ Pipeline → Catches exceptions, logs error, halts execution
 
 ---
 
-**Last Updated:** 10th-11-2026  
+**Last Updated:** 24th November, 2026  
 **Maintainer:** Joseph Ohigwere Adamu
