@@ -589,9 +589,17 @@ class FeatureEngineering:
             preprocessor: A fitted ColumnTransformer.
 
         Returns:
-            List of feature names in output column order.
+            List of feature names in output column order, or empty list if extraction fails.
         """
-        return list(preprocessor.get_feature_names_out())
+        try:
+            return list(preprocessor.get_feature_names_out())
+        except (AttributeError, NotImplementedError) as exc:
+            self.logger.warning(
+                "Could not extract feature names from preprocessor (FunctionTransformer doesn't support this)",
+                error=str(exc)
+            )
+            # Return empty list as fallback - feature names are for logging only
+            return []
 
 
 __all__ = ["FeatureEngineeringConfig", "FeatureEngineering"]

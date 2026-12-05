@@ -109,13 +109,16 @@ def feature_engineering_step(
             test_shape=x_test_processed.shape,
         )
 
-        # Get feature names for logging
+        # Get feature names for logging (may fail with FunctionTransformer)
         feature_names = feature_eng.get_feature_names(preprocessor)
-        logger.info(
-            "Feature names extracted",
-            feature_count=len(feature_names),
-            first_five=feature_names[:5],
-        )
+        if feature_names:
+            logger.info(
+                "Feature names extracted",
+                feature_count=len(feature_names),
+                first_five=feature_names[:5],
+            )
+        else:
+            logger.info("Feature name extraction skipped (preprocessor contains FunctionTransformer)")
 
         # Convert y_train and y_test to numpy arrays
         y_train_array = (
