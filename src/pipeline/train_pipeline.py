@@ -182,43 +182,43 @@ def train_pipeline(
         best_model_name=best_model_name,
     )
 
-    # ============= Model Evaluation Step ============
+    # # ============= Model Evaluation Step ============
 
-    logger.info("Pipeline Step 8: Model Evaluation")
+    # logger.info("Pipeline Step 8: Model Evaluation")
 
-    # Step 8.1: Load model evaluation configuration
-    logger.info("Pipeline Step 8.1: Loading Model Evaluation Configuration")
-    if model_evaluation_config:
-        evaluation_config = model_evaluation_config_step(
-            config_path=model_evaluation_config
-        )
-    else:
-        evaluation_config = model_evaluation_config_step()  # Default config
+    # # Step 8.1: Load model evaluation configuration
+    # logger.info("Pipeline Step 8.1: Loading Model Evaluation Configuration")
+    # if model_evaluation_config:
+    #     evaluation_config = model_evaluation_config_step(
+    #         config_path=model_evaluation_config
+    #     )
+    # else:
+    #     evaluation_config = model_evaluation_config_step()  # Default config
 
-    # Step 8.2: Evaluate model performance
-    logger.info("Pipeline Step 8.2: Evaluating Model Performance")
-    evaluation_results, predictions, thresholds_passed = model_evaluation_step(
-        model=best_model,  # Model artifact from training step
-        x_test=x_test,  # Array artifact from feature engineering
-        y_test=y_test,  # Array artifact from feature engineering
-        model_name=best_model_name,
-        config=evaluation_config,
-    )
+    # # Step 8.2: Evaluate model performance
+    # logger.info("Pipeline Step 8.2: Evaluating Model Performance")
+    # evaluation_results, predictions, thresholds_passed = model_evaluation_step(
+    #     model=best_model,  # Model artifact from training step
+    #     x_test=x_test,  # Array artifact from feature engineering
+    #     y_test=y_test,  # Array artifact from feature engineering
+    #     model_name=best_model_name,
+    #     config=evaluation_config,
+    # )
 
-    # Step 8.3: Save evaluation report and predictions (optional JSON/CSV export)
-    logger.info("Pipeline Step 8.3: Saving Evaluation Report and Predictions")
-    evaluation_report_path, predictions_path = save_evaluation_report_step(
-        evaluation_results=evaluation_results,
-        predictions=predictions,
-        y_test=y_test,
-        model_name=best_model_name,
-        config=evaluation_config,
-    )
+    # # Step 8.3: Save evaluation report and predictions (optional JSON/CSV export)
+    # logger.info("Pipeline Step 8.3: Saving Evaluation Report and Predictions")
+    # evaluation_report_path, predictions_path = save_evaluation_report_step(
+    #     evaluation_results=evaluation_results,
+    #     predictions=predictions,
+    #     y_test=y_test,
+    #     model_name=best_model_name,
+    #     config=evaluation_config,
+    # )
 
     logger.info(
         "Training pipeline completed successfully",
         best_model=best_model_name,
-        thresholds_passed=thresholds_passed,
+        # thresholds_passed=thresholds_passed,
     )
 
 

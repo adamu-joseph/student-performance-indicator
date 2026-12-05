@@ -10,13 +10,13 @@ from typing import Any, ClassVar
 import pandas as pd
 import yaml
 
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
 @dataclass(frozen=True)
 class DataIngestionConfig:
     """Configuration required to acquire and version a dataset."""
 
     # Define variables (fields without defaults must come first)
-    logger: ClassVar[Any]
-
     source: str = ""
     input_path: Path = Path()
     dataset_version: str = ""
@@ -36,17 +36,24 @@ class DataIngestionConfig:
     )
 
     accepted_source: ClassVar[frozenset[str]] = frozenset({"device"})
+    logger: ClassVar[Any] = None
 
     @classmethod
-    def from_yaml(cls, config_path: Path | str) -> DataIngestionConfig:
+    def from_yaml(cls, config_path: Path | str, logger: Any) -> DataIngestionConfig:
         """Load and validate ingestion settings from from the config folder.
 
         "Args:
             config_path: Path to the YAML configuration file.
+            logger: Logger instance to use for logging.
 
         Returns:
             An instance of DataIngestionConfig with validated settings.
         """
+        # Initialize class logger if not already done
+        if cls.logger is None:
+            cls.logger = logger
+
+        cls.logger.info("Loading data ingestion configuration", path=str(config_path))
 
         path = Path(config_path)
         cls._validate_config_path(path)
@@ -55,6 +62,8 @@ class DataIngestionConfig:
         cls._validate_config_values(values, cls.required)
 
         source = cls._validate_source(values)
+
+        cls.logger.info("Data ingestion configuration loaded successfully")
 
         return cls(
             source=source,
@@ -189,6 +198,7 @@ class DataIngestion:
         Returns:
             The acquired dataset as pd.Dataframe.
         """
+        self.logger.info("Starting data acquisition", source=self.config.source)
 
         # Get the dataset from device
         if self.config.source == "device":
@@ -197,7 +207,9 @@ class DataIngestion:
             # confirm dataset file is a supported file type
             if input_path.suffix.lower() not in self.config.supported_file_types:
                 self.logger.error(
-                    f"Unsupported input file type: {input_path.suffix.lower()}"
+                    "Unsupported input file type",
+                    file_type=input_path.suffix.lower(),
+                    supported_types=self.config.supported_file_types
                 )
                 raise ValueError(
                     f"Unsupported input file type: {input_path.suffix.lower()}"
@@ -205,22 +217,38 @@ class DataIngestion:
 
             # Load dataset into pandas dataframe
             self.logger.info("Loading dataset from device", input_path=str(input_path))
-            return pd.read_csv(input_path)
+            try:
+                data = pd.read_csv(input_path)
+                self.logger.info("Dataset loaded successfully", rows=len(data), columns=len(data.columns))
+                return data
+            except Exception as exc:
+                self.logger.error("Failed to load dataset", input_path=str(input_path), error=str(exc))
+                raise
 
     def collect_metadata(self):
+        """Collect metadata about the ingested dataset.
+
+        Returns:
+            Dictionary containing dataset metadata.
+        """
+        self.logger.info("Collecting dataset metadata")
+
         source = self.config.source
         input_path = self.config.input_path
         dataset_version = self.config.dataset_version
         target = self.config.target_column
         target_type = self.config.dtype_target
 
-        return {
+        metadata = {
             "source": source,
             "input_path": str(input_path),
             "dataset_version": dataset_version,
             "target_column": target,
             "dtype_target": target_type,
         }
+
+        self.logger.info("Dataset metadata collected successfully")
+        return metadata
 
 
 __all__ = ["DataIngestion", "DataIngestionConfig"]

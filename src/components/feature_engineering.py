@@ -57,6 +57,8 @@ class FeatureEngineeringConfig:
         if cls.logger is None:
             cls.logger = logger
 
+        cls.logger.info("Loading feature engineering configuration", path=str(config_path))
+
         path = Path(config_path)
         cls._validate_config_path(path)
 
@@ -68,6 +70,8 @@ class FeatureEngineeringConfig:
         ordinal_mappings, nominal_mappings, binary_mappings = cls._extract_encoding_mappings(
             config_sections["encoding"]
         )
+
+        cls.logger.info("Feature engineering configuration loaded successfully")
 
         return cls(
             test_size=float(config_sections["config"]["test_size"]),
@@ -254,11 +258,24 @@ class FeatureEngineering:
         Returns:
             A copy of the DataFrame with additional ``*_missing`` columns.
         """
+        self.logger.info("Creating missing value indicators")
 
         result = data.copy()
+        indicators_created = 0
         for col in self.config.missing_indicator_columns:
             if col in result.columns and result[col].isna().any():
                 result[f"{col}_missing"] = result[col].isna().astype(int)
+                indicators_created += 1
+                self.logger.debug(
+                    "Missing indicator created",
+                    column=col,
+                    missing_count=result[col].isna().sum()
+                )
+
+        self.logger.info(
+            "Missing indicator creation complete",
+            indicators_created=indicators_created
+        )
         return result
 
     def _get_scaler(self) -> Any:
@@ -536,20 +553,34 @@ class FeatureEngineering:
         Returns:
             A tuple of (X_train_processed, X_test_processed, fitted_preprocessor).
         """
-
-        x_train = self.create_missing_indicators(x_train)
-        x_test = self.create_missing_indicators(x_test)
-
-        preprocessor = self.build_preprocessor(x_train)
-        x_train_processed = preprocessor.fit_transform(x_train)
-        x_test_processed = preprocessor.transform(x_test)
-
         self.logger.info(
-            "Feature transformation complete",
-            train_shape=x_train_processed.shape,
-            test_shape=x_test_processed.shape,
+            "Starting feature transformation",
+            train_shape=x_train.shape,
+            test_shape=x_test.shape
         )
-        return x_train_processed, x_test_processed, preprocessor
+
+        try:
+            x_train = self.create_missing_indicators(x_train)
+            x_test = self.create_missing_indicators(x_test)
+
+            preprocessor = self.build_preprocessor(x_train)
+
+            self.logger.info("Fitting preprocessor on training data")
+            x_train_processed = preprocessor.fit_transform(x_train)
+
+            self.logger.info("Transforming test data")
+            x_test_processed = preprocessor.transform(x_test)
+
+            self.logger.info(
+                "Feature transformation complete",
+                train_shape=x_train_processed.shape,
+                test_shape=x_test_processed.shape,
+            )
+            return x_train_processed, x_test_processed, preprocessor
+
+        except Exception as exc:
+            self.logger.error("Feature transformation failed", error=str(exc))
+            raise
 
     def get_feature_names(self, preprocessor: ColumnTransformer) -> list[str]:
         """Extract ordered feature names from a fitted preprocessor.

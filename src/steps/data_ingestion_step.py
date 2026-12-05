@@ -27,7 +27,7 @@ def data_ingestion_config_step(config_path: Union[str, Path]) -> DataIngestionCo
 
     logger.info("Acquiring data ingestion config", config_path=str(config_path))
 
-    data_ingestion_config = DataIngestionConfig.from_yaml(config_path)
+    data_ingestion_config = DataIngestionConfig.from_yaml(config_path, logger)
 
     return data_ingestion_config
 

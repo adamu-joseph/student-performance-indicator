@@ -42,11 +42,15 @@ class DataValidationConfig:
         if cls.logger is None:
             cls.logger = logger
 
+        cls.logger.info("Loading data validation configuration", path=str(config_path))
+
         path = Path(config_path)
         cls._validate_path(path)
         raw_config = cls._load_config(path)
         values = cls._get_required_values(raw_config)
         cls._validate_config_values(values)
+
+        cls.logger.info("Data validation configuration loaded successfully")
 
         return cls(
             output_dir=str(values["config"].get("output_dir", "")),
@@ -177,6 +181,7 @@ class DataValidation:
 
     def _validate_row_count(self, data: pd.DataFrame) -> dict[str, Any]:
         """Check that the dataset meets the minimum row count."""
+        self.logger.debug("Validating row count")
 
         count = len(data)
         passed = count >= self.config.min_row_count
@@ -191,10 +196,13 @@ class DataValidation:
                 row_count=count,
                 minimum=self.config.min_row_count,
             )
+        else:
+            self.logger.debug("Row count validation passed", row_count=count)
         return result
 
     def _validate_schema(self, data: pd.DataFrame) -> dict[str, Any]:
         """Check that expected columns exist and data types are correct."""
+        self.logger.debug("Validating schema")
 
         expected = (
             set(self.config.numeric_columns)
@@ -220,10 +228,13 @@ class DataValidation:
         }
         if not passed:
             self.logger.warning("Schema validation failed", issues=result)
+        else:
+            self.logger.debug("Schema validation passed")
         return result
 
     def _validate_missing(self, data: pd.DataFrame) -> dict[str, Any]:
         """Check missing-value percentages against the configured threshold."""
+        self.logger.debug("Validating missing values")
 
         missing_pct = data.isna().mean() * 100
         columns_with_missing = {
@@ -246,14 +257,21 @@ class DataValidation:
             self.logger.warning(
                 "Missing value threshold exceeded", violations=threshold_violations
             )
+        else:
+            self.logger.debug(
+                "Missing value validation passed",
+                columns_with_missing_count=len(columns_with_missing)
+            )
         return result
 
     def _validate_ranges(self, data: pd.DataFrame) -> dict[str, Any]:
         """Check that numeric columns fall within expected ranges."""
+        self.logger.debug("Validating numeric ranges")
 
         violations = {}
         for col, (low, high) in self.config.numeric_ranges.items():
             if col not in data.columns:
+                self.logger.warning("Range validation skipped for missing column", column=col)
                 continue
             col_min = float(data[col].min())
             col_max = float(data[col].max())
@@ -267,14 +285,18 @@ class DataValidation:
         result = {"passed": passed, "violations": violations}
         if not passed:
             self.logger.warning("Numeric range violations found", violations=violations)
+        else:
+            self.logger.debug("Numeric range validation passed")
         return result
 
     def _validate_categories(self, data: pd.DataFrame) -> dict[str, Any]:
         """Check that categorical columns contain only expected values."""
+        self.logger.debug("Validating categorical values")
 
         violations = {}
         for col, expected_values in self.config.expected_categories.items():
             if col not in data.columns:
+                self.logger.warning("Category validation skipped for missing column", column=col)
                 continue
             actual = set(data[col].dropna().unique())
             unexpected = sorted(actual - set(expected_values))
@@ -288,10 +310,13 @@ class DataValidation:
         result = {"passed": passed, "violations": violations}
         if not passed:
             self.logger.warning("Unexpected categorical values", violations=violations)
+        else:
+            self.logger.debug("Categorical validation passed")
         return result
 
     def _validate_target(self, data: pd.DataFrame) -> dict[str, Any]:
         """Validate that the target column exists, is numeric, and complete."""
+        self.logger.debug("Validating target column")
 
         target = self.config.target_column
         if target not in data.columns:
@@ -313,6 +338,8 @@ class DataValidation:
 
         if not passed:
             self.logger.warning("Target validation failed", **result)
+        else:
+            self.logger.debug("Target validation passed", target=target)
         return result
 
 

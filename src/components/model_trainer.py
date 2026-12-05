@@ -54,6 +54,8 @@ class ModelTrainingConfig:
         if cls.logger is None:
             cls.logger = logger
 
+        cls.logger.info("Loading model training configuration", path=str(config_path))
+
         path = Path(config_path)
         if not path.exists():
             cls.logger.error("Model training config not found", path=str(path))
@@ -85,6 +87,8 @@ class ModelTrainingConfig:
         if missing:
             cls.logger.error("Missing model training config keys", missing=sorted(missing))
             raise ValueError(f"Missing model training config keys: {sorted(missing)}")
+
+        cls.logger.info("Model training configuration loaded successfully")
 
         return cls(
             experiment_name=str(config["experiment_name"]),
@@ -173,8 +177,20 @@ class ModelTrainer:
         Returns:
             The fitted model instance.
         """
-        model.fit(x_train, y_train)
-        return model
+        self.logger.info(
+            "Fitting model",
+            model_type=type(model).__name__,
+            train_samples=len(x_train),
+            features=x_train.shape[1]
+        )
+
+        try:
+            model.fit(x_train, y_train)
+            self.logger.info("Model fitted successfully")
+            return model
+        except Exception as exc:
+            self.logger.error("Model fitting failed", error=str(exc))
+            raise
 
     def _predict(self, model: Any, x: np.ndarray) -> np.ndarray:
         """Generate predictions using a fitted model.
@@ -186,8 +202,19 @@ class ModelTrainer:
         Returns:
             Array of predictions.
         """
-        predictions: np.ndarray = model.predict(x)
-        return predictions
+        self.logger.debug(
+            "Generating predictions",
+            model_type=type(model).__name__,
+            sample_count=len(x)
+        )
+
+        try:
+            predictions: np.ndarray = model.predict(x)
+            self.logger.debug("Predictions generated successfully")
+            return predictions
+        except Exception as exc:
+            self.logger.error("Prediction generation failed", error=str(exc))
+            raise
 
     def _calculate_metrics(
         self,
@@ -225,6 +252,12 @@ class ModelTrainer:
         Returns:
             Dictionary with cross-validation mean and std.
         """
+        self.logger.info(
+            "Starting cross-validation",
+            cv_folds=self.config.cv_folds,
+            train_samples=len(x_train)
+        )
+
         scoring = self.config.metrics.get("primary", "")
         if not scoring:
             self.logger.warning("No primary scoring defined, using default", default_primary_scoring='r2_score')
@@ -258,12 +291,20 @@ class ModelTrainer:
             if sklearn_scoring.startswith("neg_"):
                 cv_scores = -cv_scores
 
-            return {
+            result = {
                 f"cv_{abr}_mean": float(cv_scores.mean()),
                 f"cv_{abr}_std": float(cv_scores.std()),
             }
+
+            self.logger.info(
+                "Cross-validation complete",
+                mean=result[f"cv_{abr}_mean"],
+                std=result[f"cv_{abr}_std"]
+            )
+
+            return result
         except Exception as exc:
-            self.logger.warning("Cross-validation failed", error=str(exc))
+            self.logger.error("Cross-validation failed", error=str(exc), exc_info=True)
             return {f"cv_{abr}_mean": 0.0, f"cv_{abr}_std": 0.0}
 
     def _evaluate_predictions(

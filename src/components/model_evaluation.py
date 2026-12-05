@@ -45,6 +45,8 @@ class ModelEvaluationConfig:
         if cls.logger is None:
             cls.logger = logger
 
+        cls.logger.info("Loading model evaluation configuration", path=str(config_path))
+
         path = Path(config_path)
         if not path.exists():
             cls.logger.error("Evaluation config not found", path=str(path))
@@ -69,6 +71,8 @@ class ModelEvaluationConfig:
         if missing:
             cls.logger.error("Missing evaluation config keys", missing=sorted(missing))
             raise ValueError(f"Missing evaluation config keys: {sorted(missing)}")
+
+        cls.logger.info("Model evaluation configuration loaded successfully")
 
         return cls(
             output_dir=_resolve_path(config["output_dir"]),
@@ -139,14 +143,21 @@ class ModelEvaluation:
         Returns:
             Dictionary mapping metric names to computed values.
         """
+        self.logger.info("Computing evaluation metrics", metric_count=len(self.config.metrics))
         metrics = {}
 
-        for metric_name in self.config.metrics:
-            value = self._calculate_single_metric(metric_name, y_true, y_pred)
-            metrics[metric_name] = value
-            self.logger.info("Metric computed", metric=metric_name, value=value)
+        try:
+            for metric_name in self.config.metrics:
+                value = self._calculate_single_metric(metric_name, y_true, y_pred)
+                metrics[metric_name] = value
+                self.logger.debug("Metric computed", metric=metric_name, value=value)
 
-        return metrics
+            self.logger.info("All metrics computed successfully")
+            return metrics
+
+        except Exception as exc:
+            self.logger.error("Metric computation failed", error=str(exc))
+            raise
 
     def analyze_residuals(
         self, y_true: np.ndarray, y_pred: np.ndarray
@@ -291,8 +302,19 @@ class ModelEvaluation:
         Returns:
             Array of predictions.
         """
-        predictions: np.ndarray = model.predict(x_test)
-        return predictions
+        self.logger.info(
+            "Generating predictions for evaluation",
+            model_type=type(model).__name__,
+            sample_count=len(x_test)
+        )
+
+        try:
+            predictions: np.ndarray = model.predict(x_test)
+            self.logger.info("Predictions generated successfully")
+            return predictions
+        except Exception as exc:
+            self.logger.error("Prediction generation failed", error=str(exc))
+            raise
 
     def evaluate_model(
         self,
@@ -374,23 +396,30 @@ class ModelEvaluation:
             self.logger.info("Prediction saving disabled")
             return Path()
 
-        self.config.output_dir.mkdir(parents=True, exist_ok=True)
-        predictions_path = (
-            self.config.output_dir / f"{model_name.lower()}_predictions.csv"
-        )
+        self.logger.info("Saving predictions to CSV", model_name=model_name)
 
-        df = pd.DataFrame(
-            {
-                "true_value": y_true,
-                "predicted_value": y_pred,
-                "residual": y_true - y_pred,
-                "absolute_error": np.abs(y_true - y_pred),
-            }
-        )
+        try:
+            self.config.output_dir.mkdir(parents=True, exist_ok=True)
+            predictions_path = (
+                self.config.output_dir / f"{model_name.lower()}_predictions.csv"
+            )
 
-        df.to_csv(predictions_path, index=False)
-        self.logger.info("Predictions saved", path=str(predictions_path))
-        return predictions_path
+            df = pd.DataFrame(
+                {
+                    "true_value": y_true,
+                    "predicted_value": y_pred,
+                    "residual": y_true - y_pred,
+                    "absolute_error": np.abs(y_true - y_pred),
+                }
+            )
+
+            df.to_csv(predictions_path, index=False)
+            self.logger.info("Predictions saved successfully", path=str(predictions_path))
+            return predictions_path
+
+        except Exception as exc:
+            self.logger.error("Failed to save predictions", error=str(exc))
+            raise
 
     def save_evaluation_report(self, results: dict[str, Any], model_name: str) -> Path:
         """Save evaluation results to JSON report.
@@ -402,15 +431,21 @@ class ModelEvaluation:
         Returns:
             Path to the saved report file.
         """
+        self.logger.info("Saving evaluation report", model_name=model_name)
 
-        self.config.output_dir.mkdir(parents=True, exist_ok=True)
-        report_path = self.config.output_dir / f"{model_name.lower()}_evaluation.json"
+        try:
+            self.config.output_dir.mkdir(parents=True, exist_ok=True)
+            report_path = self.config.output_dir / f"{model_name.lower()}_evaluation.json"
 
-        report_path.write_text(
-            json.dumps(results, indent=2, default=str), encoding="utf-8"
-        )
-        self.logger.info("Evaluation report saved", path=str(report_path))
-        return report_path
+            report_path.write_text(
+                json.dumps(results, indent=2, default=str), encoding="utf-8"
+            )
+            self.logger.info("Evaluation report saved successfully", path=str(report_path))
+            return report_path
+
+        except Exception as exc:
+            self.logger.error("Failed to save evaluation report", error=str(exc))
+            raise
 
 
 __all__ = ["ModelEvaluationConfig", "ModelEvaluation"]

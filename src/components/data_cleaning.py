@@ -49,11 +49,15 @@ class DataCleaningConfig:
         if cls.logger is None:
             cls.logger = logger
 
+        cls.logger.info("Loading data cleaning configuration", path=str(config_path))
+
         path = Path(config_path)
         cls._validate_path(path)
         raw_config = cls._load_config(path)
         values = cls._get_required_values(raw_config)
         cls._validate_config_values(values)
+
+        cls.logger.info("Data cleaning configuration loaded successfully")
 
         return cls(
             output_dir=str(
@@ -299,7 +303,18 @@ class DataCleaning:
                 "imputed": int(missing_count) if strategy != "none" else 0,
             }
 
-        self.logger.info(f"Handled missing values in {len(stats)} columns")
+            self.logger.debug(
+                "Column missing values handled",
+                column=col,
+                strategy=strategy,
+                missing_count=missing_count
+            )
+
+        self.logger.info(
+            "Missing value handling complete",
+            columns_processed=len(stats),
+            total_imputed=sum(s["imputed"] for s in stats.values())
+        )
         return data_cleaned, stats
 
     def _remove_duplicates(
