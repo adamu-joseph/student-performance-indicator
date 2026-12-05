@@ -83,7 +83,7 @@ def collect_metadata_step(
 
     try:
         # Collect dataset metadata
-        metadata: Dict[str, Any] = ingestion_object.get_metadata()
+        metadata: Dict[str, Any] = ingestion_object.collect_metadata()
 
     except Exception as exc:
         logger.error("Metadata collection failed: unexpected error", error=str(exc))
