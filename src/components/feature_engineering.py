@@ -356,7 +356,10 @@ class FeatureEngineering:
                 (
                     "log",
                     FunctionTransformer(
-                        func=np.log1p, inverse_func=np.expm1, validate=True
+                        func=np.log1p,
+                        inverse_func=np.expm1,
+                        validate=True,
+                        feature_names_out="one-to-one",
                     ),
                 ),
                 ("scaler", scaler),

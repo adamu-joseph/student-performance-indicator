@@ -82,65 +82,65 @@ def train_pipeline(
     logger.info("Starting training pipeline execution")
 
     # Step 1: Data Ingestion Configuration
-    logger.info("Pipeline Step 1: Data Ingestion Configuration")
+    logger.info("Registering Pipeline Step 1: Data Ingestion Configuration")
 
     config = data_ingestion_config_step(config_path=data_ingestion_config_path)
 
     # Step 2: Data Acquisition
-    logger.info("Pipeline Step 2: Data Ingestion Acquisition")
+    logger.info("Registering Pipeline Step 2: Data Ingestion Acquisition")
     ingestion_object, raw_data = data_acquisition_step(config=config)
 
     # Step 3: Collect Metadata
-    logger.info("Pipeline Step 3: Collecting Metadata")
+    logger.info("Registering Pipeline Step 3: Collecting Metadata")
     _ = collect_metadata_step(ingestion_object=ingestion_object)
 
     # ============= Data Validation Step ============
 
-    logger.info("Pipeline Step 4: Data Cleaning")
+    logger.info("Registering Pipeline Step 4: Data Cleaning")
 
     # Step 4.1: Data Cleaning Configuration
-    logger.info("Pipeline Step 4.1: Loading Cleaning Configuration")
+    logger.info("Registering Pipeline Step 4.1: Loading Cleaning Configuration")
     if data_cleaning_config:
         cleaning_config = data_cleaning_config_step(config_path=data_cleaning_config)
     else:
         cleaning_config = data_cleaning_config_step()
 
     # Step 4.2: Data Cleaning Operations
-    logger.info("Pipeline Step 4.2: Running Cleaning Operations")
+    logger.info("Registering Pipeline Step 4.2: Running Cleaning Operations")
     cleaned_data, cleaning_report = data_cleaning_step(
         config=cleaning_config, data=raw_data
     )
 
     # Step 4.3: Save Cleaning Report (optional JSON export)
-    logger.info("Pipeline Step 4.3: Saving Cleaning Report to JSON")
+    logger.info("Registering Pipeline Step 4.3: Saving Cleaning Report to JSON")
     _ = save_cleaning_report_step(cleaning_report=cleaning_report)
     
     # ============= Data Cleaning Step ============
     
-    logger.info("Pipeline Step 5: Data Validation")
+    logger.info("Registering Pipeline Step 5: Data Validation")
 
     # Step 5.1: Data Validation Configuration
-    logger.info("Pipeline Step 5.1: Loading Validation Configuration")
+    logger.info("Registering Pipeline Step 5.1: Loading Validation Configuration")
     validation_config = data_validation_config_step(config_path=data_validation_config)
 
     # Step 5.2: Data Validation Checks
-    logger.info("Pipeline Step 5.2: Running Validation Checks")
+    logger.info("Registering Pipeline Step 5.2: Running Validation Checks")
     output_dir, validation_report = data_validation_check_step(
         config=validation_config, data=raw_data
     )
 
     # Step 5.3: Save Validation Report (optional JSON export)
-    logger.info("Pipeline Step 5.3: Saving Validation Report to JSON")
+    logger.info("Registering Pipeline Step 5.3: Saving Validation Report to JSON")
     _ = save_validation_report_step(
         validation_report=validation_report, output_dir=output_dir
     )
 
     # ============= Feature Engineering Step ============
 
-    logger.info("Pipeline Step 6: Feature Engineering")
+    logger.info("Registering Pipeline Step 6: Feature Engineering")
 
     # Step 6.1: Feature Engineering Configuration
-    logger.info("Pipeline Step 6.1: Loading Feature Engineering Configuration")
+    logger.info("Registering Pipeline Step 6.1: Loading Feature Engineering Configuration")
     if feature_engineering_config:
         fe_config = feature_engineering_config_step(
             config_path=feature_engineering_config
@@ -149,24 +149,24 @@ def train_pipeline(
         fe_config = feature_engineering_config_step()
 
     # Step 6.2: Feature Transformation
-    logger.info("Pipeline Step 6.2: Transforming Features")
+    logger.info("Registering Pipeline Step 6.2: Transforming Features")
     x_train, x_test, y_train, y_test, preprocessor = feature_engineering_step(
         data=cleaned_data, config=fe_config
     )
 
     # ============= Model Training Step ============
 
-    logger.info("Pipeline Step 7: Model Training")
+    logger.info("Registering Pipeline Step 7: Model Training")
 
     # Step 7.1: Load model training configuration
-    logger.info("Pipeline Step 7.1: Loading Model Training Configuration")
+    logger.info("Registering Pipeline Step 7.1: Loading Model Training Configuration")
     if model_training_config:
         training_config = model_training_config_step(config_path=model_training_config)
     else:
         training_config = model_training_config_step()
 
     # Step 7.2: Train models and select best
-    logger.info("Pipeline Step 7.2: Training Models and Selecting Best")
+    logger.info("Registering Pipeline Step 7.2: Training Models and Selecting Best")
     best_model, best_model_name, training_results = model_training_step(
         x_train=x_train,
         x_test=x_test,
@@ -176,7 +176,7 @@ def train_pipeline(
     )
 
     # Step 7.3: Save training report (optional JSON export)
-    logger.info("Pipeline Step 7.3: Saving Training Report to JSON")
+    logger.info("Registering Pipeline Step 7.3: Saving Training Report to JSON")
     _ = save_training_report_step(
         training_results=training_results,
         best_model_name=best_model_name,
@@ -184,10 +184,10 @@ def train_pipeline(
 
     # # ============= Model Evaluation Step ============
 
-    # logger.info("Pipeline Step 8: Model Evaluation")
+    # logger.info("Registering Pipeline Step 8: Model Evaluation")
 
     # # Step 8.1: Load model evaluation configuration
-    # logger.info("Pipeline Step 8.1: Loading Model Evaluation Configuration")
+    # logger.info("Registering Pipeline Step 8.1: Loading Model Evaluation Configuration")
     # if model_evaluation_config:
     #     evaluation_config = model_evaluation_config_step(
     #         config_path=model_evaluation_config
@@ -196,7 +196,7 @@ def train_pipeline(
     #     evaluation_config = model_evaluation_config_step()  # Default config
 
     # # Step 8.2: Evaluate model performance
-    # logger.info("Pipeline Step 8.2: Evaluating Model Performance")
+    # logger.info("Registering Pipeline Step 8.2: Evaluating Model Performance")
     # evaluation_results, predictions, thresholds_passed = model_evaluation_step(
     #     model=best_model,  # Model artifact from training step
     #     x_test=x_test,  # Array artifact from feature engineering
@@ -206,7 +206,7 @@ def train_pipeline(
     # )
 
     # # Step 8.3: Save evaluation report and predictions (optional JSON/CSV export)
-    # logger.info("Pipeline Step 8.3: Saving Evaluation Report and Predictions")
+    # logger.info("Registering Pipeline Step 8.3: Saving Evaluation Report and Predictions")
     # evaluation_report_path, predictions_path = save_evaluation_report_step(
     #     evaluation_results=evaluation_results,
     #     predictions=predictions,
@@ -216,9 +216,7 @@ def train_pipeline(
     # )
 
     logger.info(
-        "Training pipeline completed successfully",
-        best_model=best_model_name,
-        # thresholds_passed=thresholds_passed,
+        "Training pipeline steps registered successfully",
     )
 
 
