@@ -240,6 +240,7 @@ class DataValidation:
         columns_with_missing = {
             col: round(float(pct), 2) for col, pct in missing_pct.items() if pct > 0
         }
+
         threshold_violations = {
             col: pct
             for col, pct in columns_with_missing.items()
@@ -253,6 +254,8 @@ class DataValidation:
             "threshold_violations": threshold_violations,
             "max_allowed_pct": self.config.max_missing_pct,
         }
+
+        self.logger.info("Max missing value percentage allowed", max_allowed=self.config.max_missing_pct)
         if not passed:
             self.logger.warning(
                 "Missing value threshold exceeded", violations=threshold_violations

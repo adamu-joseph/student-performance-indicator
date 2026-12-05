@@ -32,7 +32,7 @@ from steps import (
 from utils.logger import get_logger
 logger = get_logger()
 
-@pipeline(enable_cache=True)
+@pipeline(enable_cache=False)
 def train_pipeline(
     data_ingestion_config_path: Union[str, Path, None] = None,
     data_validation_config: Union[str, Path, None] = None,
