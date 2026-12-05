@@ -10,24 +10,19 @@ from typing import Any, ClassVar
 import pandas as pd
 import yaml
 
-from utils.logger import get_logger
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-
-logger = get_logger()
-
-
 @dataclass(frozen=True)
 class DataIngestionConfig:
     """Configuration required to acquire and version a dataset."""
 
     # Define variables (fields without defaults must come first)
-    source: str
-    input_path: Path
-    dataset_version: str
-    supported_file_types: tuple[str, ...]
-    target_column: str
-    dtype_target: str
+    logger: ClassVar[Any]
+
+    source: str = ""
+    input_path: Path = Path()
+    dataset_version: str = ""
+    supported_file_types: tuple[str, ...] = ()
+    target_column: str = ""
+    dtype_target: str = ""
 
     required: ClassVar[frozenset[str]] = frozenset(
         {
@@ -69,14 +64,14 @@ class DataIngestionConfig:
                 str(ft).lower() for ft in values.get("supported_file_types", [])
             ),
             target_column=str(values["target_column"]),
-            dtype_target=values["type"],
+            dtype_target=values["dtype_target"],
         )
 
-    @staticmethod
-    def _validate_config_path(path: Path) -> None:
+    @classmethod
+    def _validate_config_path(cls, path: Path) -> None:
         """Validate that the configuration path exists."""
         if not path.exists():
-            logger.error("Data ingestion configuration file not found", path=str(path))
+            cls.logger.error("Data ingestion configuration file not found", path=str(path))
             raise FileNotFoundError(
                 f"Data ingestion configuration file not found: {path}"
             )
@@ -86,24 +81,25 @@ class DataIngestionConfig:
         """Validate and return the data source."""
         source = str(values["source"]).lower().strip()
         if source not in cls.accepted_source:
+            cls.logger.error(f"Data ingestion source must be from {cls.accepted_source}")
             raise ValueError(f"Data ingestion source must be from {cls.accepted_source}")
         return source
 
-    @staticmethod
-    def _load_config(path: Path) -> dict[str, Any]:
+    @classmethod
+    def _load_config(cls, path: Path) -> dict[str, Any]:
         """Load the YAML configuration file."""
         try:
             with path.open("r", encoding="utf-8") as config_file:
                 raw_config: dict[str, Any] = yaml.safe_load(config_file) or {}
             return raw_config
         except yaml.YAMLError as error:
-            logger.error(
+            cls.logger.error(
                 "Failed to parse data ingestion YAML configuration", path=str(path)
             )
             raise ValueError(f"Invalid data ingestion file.: {path}") from error
 
-    @staticmethod
-    def _get_required_values(raw_config: dict[str, Any]) -> dict[str, Any]:
+    @classmethod
+    def _get_required_values(cls, raw_config: dict[str, Any]) -> dict[str, Any]:
         """Get the required values from the configuration."""
         try:
             values: Any = raw_config.get("config")
@@ -113,14 +109,14 @@ class DataIngestionConfig:
                 raise ValueError("'config' value must be a dictionary")
             return values
         except KeyError as exc:
-            logger.error("Could not find required keys ['config'] in config file")
+            cls.logger.error("Could not find required keys ['config'] in config file")
             raise KeyError(
                 "Could not find required keys ['config'] in config file"
             ) from exc
 
-    @staticmethod
+    @classmethod
     def _validate_config_values(
-        values: dict[str, Any], required: frozenset[str]
+        cls, values: dict[str, Any], required: frozenset[str]
     ) -> None:
         """Validate configuration values."""
         if not isinstance(values, dict):
@@ -128,7 +124,7 @@ class DataIngestionConfig:
 
         # confirm keys exists and validate type
         if not values:
-            logger.error(
+            cls.logger.error(
                 "Empty values from 'config' key in the data ingestion configuration."
             )
             raise ValueError(
@@ -138,7 +134,7 @@ class DataIngestionConfig:
         # validate data from the config file
         missing = required.difference(values)
         if missing:
-            logger.error(
+            cls.logger.error(
                 "Missing data ingestion configuration values", missing=sorted(missing)
             )
             raise ValueError(
@@ -147,7 +143,7 @@ class DataIngestionConfig:
 
         input_path = str(values["input_path"]).strip()
         if not Path(input_path).exists():
-            logger.error("Dataset input path does not exist", path=input_path)
+            cls.logger.error("Dataset input path does not exist", path=input_path)
             raise ValueError(f"Dataset input path does not exist: {input_path}")
 
         supported_types = tuple(
@@ -157,10 +153,10 @@ class DataIngestionConfig:
             raise ValueError("Supported types should not be empty")
 
         if not values["target_column"]:
-            logger.error("Missing 'target_column' for data ingestion configuration")
+            cls.logger.error("Missing 'target_column' for data ingestion configuration")
             raise ValueError("Missing 'target_column' in data ingestion configuration")
-        if not values["type"]:
-            logger.error("Missing 'dtype_target' for data ingestion configuration")
+        if not values["dtype_target"]:
+            cls.logger.error("Missing 'dtype_target' for data ingestion configuration")
             raise ValueError("Missing 'dtype_target' in data ingestion configuration")
 
 
@@ -174,13 +170,15 @@ def _resolve_path(value: str | Path) -> Path:
 class DataIngestion:
     """Acquire, prepare, and persist versioned student performance data."""
 
-    def __init__(self, config: DataIngestionConfig):
+    def __init__(self, config: DataIngestionConfig, logger: Any):
         """Initialize DataIngestion with the provided configuration.
 
         Args:
             config: A validated DataIngestionConfig instance.
+            logger: configured logger function
         """
         self.config = config
+        self.logger = logger
 
     def acquire_data(self) -> pd.DataFrame:
         """Get the dataset from device path
@@ -198,7 +196,7 @@ class DataIngestion:
 
             # confirm dataset file is a supported file type
             if input_path.suffix.lower() not in self.config.supported_file_types:
-                logger.error(
+                self.logger.error(
                     f"Unsupported input file type: {input_path.suffix.lower()}"
                 )
                 raise ValueError(
@@ -206,7 +204,7 @@ class DataIngestion:
                 )
 
             # Load dataset into pandas dataframe
-            logger.info("Loading dataset from device", input_path=str(input_path))
+            self.logger.info("Loading dataset from device", input_path=str(input_path))
             return pd.read_csv(input_path)
 
     def collect_metadata(self):

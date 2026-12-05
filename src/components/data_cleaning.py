@@ -10,12 +10,6 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from utils.logger import get_logger
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-logger = get_logger()
-
-
 @dataclass(frozen=True)
 class DataCleaningConfig:
     """Configuration for data cleaning strategies and rules."""
@@ -38,17 +32,23 @@ class DataCleaningConfig:
     minimum_rows_retained: int
 
     required: ClassVar[frozenset[str]] = frozenset()
+    logger: ClassVar[Any] = None
 
     @classmethod
-    def from_yaml(cls, config_path: Path | str) -> DataCleaningConfig:
+    def from_yaml(cls, config_path: Path | str, logger) -> DataCleaningConfig:
         """Load and validate data cleaning settings from YAML.
 
         Args:
             config_path: Path to the YAML configuration file.
+            logger: Logger instance to use for logging.
 
         Returns:
             A validated DataCleaningConfig instance.
         """
+        # Initialize class logger if not already done
+        if cls.logger is None:
+            cls.logger = logger
+
         path = Path(config_path)
         cls._validate_path(path)
         raw_config = cls._load_config(path)
@@ -57,7 +57,7 @@ class DataCleaningConfig:
 
         return cls(
             output_dir=str(
-                values["config"].get("output_dir", "artifacts/reports/cleaning")
+                values["config"].get("output_dir")
             ),
             target_col=str(
                 values["config"].get("target_col", "")
@@ -104,26 +104,26 @@ class DataCleaningConfig:
             ),
         )
 
-    @staticmethod
-    def _validate_path(path: Path) -> None:
+    @classmethod
+    def _validate_path(cls, path: Path) -> None:
         """Validate that the configuration file exists."""
         if not path.exists():
-            logger.error("Cleaning config not found", path=str(path))
+            cls.logger.error("Cleaning config not found", path=str(path))
             raise FileNotFoundError(f"Cleaning config not found: {path}")
 
-    @staticmethod
-    def _load_config(path: Path) -> dict[str, Any]:
+    @classmethod
+    def _load_config(cls, path: Path) -> dict[str, Any]:
         """Load the YAML configuration file."""
         try:
             with path.open("r", encoding="utf-8") as config_file:
                 raw_config: dict[str, Any] = yaml.safe_load(config_file) or {}
             return raw_config
         except yaml.YAMLError as error:
-            logger.error("Failed to parse cleaning YAML", path=str(path))
+            cls.logger.error("Failed to parse cleaning YAML", path=str(path))
             raise ValueError(f"Invalid cleaning YAML: {path}") from error
 
-    @staticmethod
-    def _get_required_values(raw_config: dict[str, Any]) -> dict[str, Any]:
+    @classmethod
+    def _get_required_values(cls, raw_config: dict[str, Any]) -> dict[str, Any]:
         """Extract required sections from the configuration."""
         try:
             config = raw_config.get("config", {})
@@ -146,7 +146,7 @@ class DataCleaningConfig:
                 "post_cleaning_validation": post_cleaning_validation,
             }
         except KeyError as exc:
-            logger.error("Could not find required sections in config file")
+            cls.logger.error("Could not find required sections in config file")
             raise KeyError("Could not find required sections in config file") from exc
 
     @staticmethod
@@ -168,13 +168,15 @@ class DataCleaningConfig:
 class DataCleaning:
     """Clean dataset by handling missing values, duplicates, and outliers."""
 
-    def __init__(self, config: DataCleaningConfig) -> None:
+    def __init__(self, config: DataCleaningConfig, logger) -> None:
         """Initialize data cleaning with the provided configuration.
 
         Args:
             config: A validated DataCleaningConfig instance.
+            logger: Logger instance to use for logging.
         """
         self.config = config
+        self.logger = logger
 
     def clean(self, data: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
         """Run all cleaning operations and return cleaned data with report.
@@ -185,7 +187,7 @@ class DataCleaning:
         Returns:
             A tuple of (cleaned DataFrame, cleaning report dict).
         """
-        logger.info("Started data cleaning", original_shape=data.shape)
+        self.logger.info("Started data cleaning", original_shape=data.shape)
 
         # Create a copy to avoid modifying original
         cleaned_data = data.copy()
@@ -215,7 +217,7 @@ class DataCleaning:
             original_shape, cleaned_data.shape, cleaning_stats
         )
 
-        logger.info(
+        self.logger.info(
             "Completed data cleaning",
             original_shape=original_shape,
             cleaned_shape=cleaned_data.shape,
@@ -235,7 +237,7 @@ class DataCleaning:
         Returns:
             Tuple of (DataFrame with imputed values, imputation statistics).
         """
-        logger.info("Handling missing values")
+        self.logger.info("Handling missing values")
         stats: dict[str, dict[str, Any]] = {}
         data_cleaned = data.copy()
 
@@ -243,7 +245,7 @@ class DataCleaning:
         missing_cols = data_cleaned.columns[data_cleaned.isnull().any()].tolist()
 
         if not missing_cols:
-            logger.info("No missing values found")
+            self.logger.info("No missing values found")
             return data_cleaned, stats
 
         for col in missing_cols:
@@ -289,7 +291,7 @@ class DataCleaning:
             elif strategy == "none":
                 pass  # No imputation
             else:
-                logger.warning(f"Unknown strategy '{strategy}' for column '{col}'")
+                self.logger.warning(f"Unknown strategy '{strategy}' for column '{col}'")
 
             stats[col] = {
                 "strategy": strategy,
@@ -297,7 +299,7 @@ class DataCleaning:
                 "imputed": int(missing_count) if strategy != "none" else 0,
             }
 
-        logger.info(f"Handled missing values in {len(stats)} columns")
+        self.logger.info(f"Handled missing values in {len(stats)} columns")
         return data_cleaned, stats
 
     def _remove_duplicates(
@@ -311,11 +313,11 @@ class DataCleaning:
         Returns:
             Tuple of (DataFrame with duplicates removed, duplicate statistics).
         """
-        logger.info("Removing duplicates")
+        self.logger.info("Removing duplicates")
         original_rows = len(data)
 
         if self.config.duplicate_strategy == "none":
-            logger.info("Duplicate removal disabled")
+            self.logger.info("Duplicate removal disabled")
             return data, {"count": 0, "strategy": "none"}
 
         data_cleaned = data.copy()
@@ -333,13 +335,13 @@ class DataCleaning:
         elif self.config.duplicate_strategy == "keep_last":
             data_cleaned = data_cleaned.drop_duplicates(subset=subset_cols, keep="last")
         else:
-            logger.warning(
+            self.logger.warning(
                 f"Unknown duplicate strategy: {self.config.duplicate_strategy}"
             )
             return data, {"count": 0, "strategy": self.config.duplicate_strategy}
 
         duplicates_removed = original_rows - len(data_cleaned)
-        logger.info(f"Removed {duplicates_removed} duplicate rows")
+        self.logger.info(f"Removed {duplicates_removed} duplicate rows")
 
         return data_cleaned, {
             "count": int(duplicates_removed),
@@ -358,10 +360,10 @@ class DataCleaning:
         Returns:
             Tuple of (DataFrame with outliers handled, outlier statistics).
         """
-        logger.info("Handling outliers")
+        self.logger.info("Handling outliers")
 
         if self.config.outlier_method == "none":
-            logger.info("Outlier handling disabled")
+            self.logger.info("Outlier handling disabled")
             return data, {"method": "none", "columns_processed": {}}
 
         data_cleaned = data.copy()
@@ -401,7 +403,7 @@ class DataCleaning:
                     # Remove rows with outliers
                     data_cleaned = data_cleaned[~outliers_mask]
                 else:
-                    logger.warning(
+                    self.logger.warning(
                         f"Unknown outlier method: {self.config.outlier_method}"
                     )
                     continue
@@ -413,7 +415,7 @@ class DataCleaning:
                     "upper_bound": float(upper_bound),
                 }
 
-        logger.info(f"Handled outliers in {len(stats)} columns")
+        self.logger.info(f"Handled outliers in {len(stats)} columns")
         return data_cleaned, {
             "method": self.config.outlier_method,
             "columns_processed": stats,
@@ -428,10 +430,10 @@ class DataCleaning:
         Returns:
             Tuple of (DataFrame with corrected types, correction statistics).
         """
-        logger.info("Correcting data types")
+        self.logger.info("Correcting data types")
 
         if not self.config.type_corrections:
-            logger.info("No type corrections configured")
+            self.logger.info("No type corrections configured")
             return data, {}
 
         data_cleaned = data.copy()
@@ -439,7 +441,7 @@ class DataCleaning:
 
         for col, target_type in self.config.type_corrections.items():
             if col not in data_cleaned.columns:
-                logger.warning(f"Column '{col}' not found for type correction")
+                self.logger.warning(f"Column '{col}' not found for type correction")
                 continue
 
             original_type = str(data_cleaned[col].dtype)
@@ -456,18 +458,18 @@ class DataCleaning:
                 elif target_type == "datetime":
                     data_cleaned[col] = pd.to_datetime(data_cleaned[col])
                 else:
-                    logger.warning(
+                    self.logger.warning(
                         f"Unknown target type '{target_type}' for column '{col}'"
                     )
                     continue
 
                 stats[col] = {"from": original_type, "to": target_type, "success": True}
-                logger.info(
+                self.logger.info(
                     f"Converted column '{col}' from {original_type} to {target_type}"
                 )
 
             except Exception as e:
-                logger.error(
+                self.logger.error(
                     f"Failed to convert column '{col}' to {target_type}: {str(e)}"
                 )
                 stats[col] = {

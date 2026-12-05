@@ -1,10 +1,8 @@
 """ZenML step for model training, evaluation, and best model selection."""
 
-from __future__ import annotations
-
 import json
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Dict, Tuple, Union
 
 import numpy as np
 from zenml import step
@@ -20,7 +18,7 @@ logger = get_logger()
 
 @step
 def model_training_config_step(
-    config_path: str | Path = DEFAULT_CONFIG_PATH,
+    config_path: Union[str, Path] = DEFAULT_CONFIG_PATH,
 ) -> Annotated[ModelTrainingConfig, "training_config"]:
     """Load and validate the model training configuration.
 
@@ -37,7 +35,7 @@ def model_training_config_step(
     logger.info("Loading model training config", config_path=str(config_path))
 
     try:
-        config = ModelTrainingConfig.from_yaml(config_path)
+        config = ModelTrainingConfig.from_yaml(config_path, logger)
         logger.info("Model training configuration loaded successfully")
         return config
 
@@ -59,10 +57,10 @@ def model_training_step(
     y_train: np.ndarray,
     y_test: np.ndarray,
     config: ModelTrainingConfig,
-) -> tuple[
+) -> Tuple[
     Annotated[Any, "best_model"],
     Annotated[str, "best_model_name"],
-    Annotated[dict[str, dict[str, float]], "training_results"],
+    Annotated[Dict[str, Dict[str, float]], "training_results"],
 ]:
     """Train multiple models and select the best performer.
 
@@ -94,7 +92,7 @@ def model_training_step(
 
     try:
         # Initialize model trainer with config
-        trainer = ModelTrainer(config)
+        trainer = ModelTrainer(config, logger)
 
         # Initialize all models
         logger.info("Initializing models")
@@ -156,7 +154,7 @@ def model_training_step(
 
 @step
 def save_training_report_step(
-    training_results: dict[str, dict[str, float]],
+    training_results: Dict[str, Dict[str, float]],
     best_model_name: str,
     output_dir: str | Path = DEFAULT_OUTPUT_DIR,
 ) -> Annotated[Path, "training_report_path"]:

@@ -29,9 +29,13 @@ dependencies = [
     "optuna",
     "python-dotenv",
     "zenml",
+    "zenml[server]",
+    "zenml[local]",
+    "sqlalchemy-utils",
+    "sqlmodel",
+    "passlib",
     "ipykernel",
     "types-requests",
-    "mlflow",
 ]
 
 [project.optional-dependencies]
@@ -89,7 +93,7 @@ testpaths = [
     "tests"
 ]
 addopts = ["-v", "--strict-markers", "--tb=short", "--color=yes", 
-    "--cov=student-performance-indicator", "--cov-report=term-missing", "--cov-fail-under=80"
+    "--cov=student-performance-indicator", "--cov-report=term-missing", "--cov-fail-under=80",
     "--junitxml=artifacts/reports/test-results.xml", "--cov-report=html:artifacts/reports/coverage"]
 
 [tool.coverage.run]

@@ -1,10 +1,10 @@
 """ZenML steps for data validation, schema checks, and quality assurance."""
 
-from __future__ import annotations
+
 
 import json
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Dict, Optional, Tuple, Union, Annotated, Any
 
 import pandas as pd
 from zenml import step
@@ -18,7 +18,7 @@ logger = get_logger()
 
 @step
 def data_validation_config_step(
-    config_path: str | Path,
+    config_path: Union[str, Path],
 ) -> Annotated[DataValidationConfig, "validation_config"]:
     """Load and validate the data validation configuration.
 
@@ -35,7 +35,7 @@ def data_validation_config_step(
     logger.info("Loading data validation config", config_path=str(config_path))
 
     try:
-        config = DataValidationConfig.from_yaml(config_path)
+        config = DataValidationConfig.from_yaml(config_path, logger)
         logger.info("Data validation configuration loaded successfully")
         return config
 
@@ -54,9 +54,9 @@ def data_validation_config_step(
 def data_validation_check_step(
     config: DataValidationConfig,
     data: pd.DataFrame,
-) -> tuple[
+) -> Tuple[
     Annotated[str, "output_dir"],
-    Annotated[dict[str, Any], "validation_report"],
+    Annotated[Dict[str, Any], "validation_report"],
 ]:
     """Run comprehensive data quality checks and return validation report.
 
@@ -88,7 +88,7 @@ def data_validation_check_step(
 
     try:
         # Initialize validator and run checks
-        validator = DataValidation(config)
+        validator = DataValidation(config, logger)
         output_dir, validation_report = validator.validate(data)
 
         # Log validation results
@@ -124,8 +124,8 @@ def data_validation_check_step(
 
 @step
 def save_validation_report_step(
-    validation_report: dict[str, Any],
-    output_dir: str | Path | None = None,
+    validation_report: Dict[str, Any],
+    output_dir: Optional[Union[str, Path]] = None,
 ) -> Annotated[Path, "report_path"]:
     """Save validation report to JSON file for human readability.
 

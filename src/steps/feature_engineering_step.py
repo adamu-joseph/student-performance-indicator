@@ -1,9 +1,7 @@
 """ZenML step for feature engineering, encoding, scaling, and transformation."""
 
-from __future__ import annotations
-
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -20,7 +18,7 @@ logger = get_logger()
 
 @step
 def feature_engineering_config_step(
-    config_path: str | Path = DEFAULT_CONFIG_PATH,
+    config_path: Union[str, Path] = DEFAULT_CONFIG_PATH,
 ) -> Annotated[FeatureEngineeringConfig, "feature_config"]:
     """Load and validate the feature engineering configuration.
 
@@ -37,7 +35,7 @@ def feature_engineering_config_step(
     logger.info("Loading feature engineering config", config_path=str(config_path))
 
     try:
-        config = FeatureEngineeringConfig.from_yaml(config_path)
+        config = FeatureEngineeringConfig.from_yaml(config_path, logger)
         logger.info("Feature engineering configuration loaded successfully")
         return config
 
@@ -56,7 +54,7 @@ def feature_engineering_config_step(
 def feature_engineering_step(
     data: pd.DataFrame,
     config: FeatureEngineeringConfig,
-) -> tuple[
+) -> Tuple[
     Annotated[np.ndarray, "x_train"],
     Annotated[np.ndarray, "x_test"],
     Annotated[np.ndarray, "y_train"],
@@ -89,7 +87,7 @@ def feature_engineering_step(
 
     try:
         # Initialize the feature engineering component with config
-        feature_eng = FeatureEngineering(config)
+        feature_eng = FeatureEngineering(config, logger)
 
         # Split data into train/test
         logger.info("Splitting data into train and test sets")

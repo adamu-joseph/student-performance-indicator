@@ -13,13 +13,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pipeline.train_pipeline import train_pipeline
+from pipeline import train_pipeline 
+# import train_pipeline
 from utils.logger import get_logger
 
 # Initialize logger
 logger = get_logger()
 
-# Define project root and configuration paths
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 # Configuration file paths

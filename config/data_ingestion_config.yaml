@@ -1,8 +1,8 @@
 config:
   source: device # Options: device
-  input_path: artifacts/data/raw/dataset1.csv
+  input_path: ../artifacts/data/raw/dataset1.csv
   dataset_version: 1.0.0
   supported_file_types:
     - .csv
   target_column: Exam_Score
-  type: int
+  dtype_target: int

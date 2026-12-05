@@ -9,12 +9,6 @@ from typing import Any, ClassVar
 import pandas as pd
 import yaml
 
-from utils.logger import get_logger
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-logger = get_logger()
-
-
 @dataclass(frozen=True)
 class DataValidationConfig:
     """Configuration for dataset validation rules and thresholds."""
@@ -29,19 +23,25 @@ class DataValidationConfig:
     numeric_ranges: dict[str, tuple[float, float]]
 
     required: ClassVar[frozenset[str]] = frozenset()
+    logger: ClassVar = None
 
     path_check_count = 0
 
     @classmethod
-    def from_yaml(cls, config_path: Path | str) -> DataValidationConfig:
+    def from_yaml(cls, config_path: Path | str, logger) -> DataValidationConfig:
         """Load and validate data validation settings from YAML.
 
         Args:
             config_path: Path to the YAML configuration file.
+            logger: Logger instance to use for logging.
 
         Returns:
             A validated DataValidationConfig instance.
         """
+        # Initialize class logger if not already done
+        if cls.logger is None:
+            cls.logger = logger
+
         path = Path(config_path)
         cls._validate_path(path)
         raw_config = cls._load_config(path)
@@ -59,27 +59,27 @@ class DataValidationConfig:
             numeric_ranges=cls._parse_numeric_ranges(values["thresholds"]),
         )
 
-    @staticmethod
-    def _validate_path(path: Path) -> None:
+    @classmethod
+    def _validate_path(cls, path: Path) -> None:
         """Validate that the configuration file exists."""
 
         if not path.exists():
-            logger.error("Validation config not found", path=str(path))
+            cls.logger.error("Validation config not found", path=str(path))
             raise FileNotFoundError(f"Validation config not found: {path}")
 
-    @staticmethod
-    def _load_config(path: Path) -> dict[str, Any]:
+    @classmethod
+    def _load_config(cls, path: Path) -> dict[str, Any]:
         """Load the YAML configuration file."""
         try:
             with path.open("r", encoding="utf-8") as config_file:
                 raw_config: dict[str, Any] = yaml.safe_load(config_file) or {}
             return raw_config
         except yaml.YAMLError as error:
-            logger.error("Failed to parse validation YAML", path=str(path))
+            cls.logger.error("Failed to parse validation YAML", path=str(path))
             raise ValueError(f"Invalid validation YAML: {path}") from error
 
-    @staticmethod
-    def _get_required_values(raw_config: dict[str, Any]) -> dict[str, Any]:
+    @classmethod
+    def _get_required_values(cls, raw_config: dict[str, Any]) -> dict[str, Any]:
         """Extract required sections from the configuration."""
         try:
             config = raw_config.get("config", {})
@@ -92,7 +92,7 @@ class DataValidationConfig:
                 "thresholds": thresholds,
             }
         except KeyError as exc:
-            logger.error("Could not find required sections in config file")
+            cls.logger.error("Could not find required sections in config file")
             raise KeyError("Could not find required sections in config file") from exc
 
     @staticmethod
@@ -133,13 +133,15 @@ class DataValidationConfig:
 class DataValidation:
     """Validate dataset schema, missing values, ranges, and data quality."""
 
-    def __init__(self, config: DataValidationConfig) -> None:
+    def __init__(self, config: DataValidationConfig, logger) -> None:
         """Initialize validation with the provided configuration.
 
         Args:
             config: A validated DataValidationConfig instance.
+            logger: Logger instance to use for logging.
         """
         self.config = config
+        self.logger = logger
 
     def validate(self, data: pd.DataFrame) -> tuple[str, dict[str, Any]]:
         """Run all validation checks and return a consolidated report.
@@ -151,7 +153,7 @@ class DataValidation:
             A dictionary containing results for each validation check and
             an overall ``passed`` flag.
         """
-        logger.info("Started data validation")
+        self.logger.info("Started data validation")
 
         report: dict[str, Any] = {
             "row_count": self._validate_row_count(data),
@@ -169,7 +171,7 @@ class DataValidation:
         )
 
         status = "passed" if report["passed"] else "failed"
-        logger.info("Data validation complete", status=status)
+        self.logger.info("Data validation complete", status=status)
 
         return self.config.output_dir, report
 
@@ -184,7 +186,7 @@ class DataValidation:
             "minimum_required": self.config.min_row_count,
         }
         if not passed:
-            logger.warning(
+            self.logger.warning(
                 "Insufficient rows",
                 row_count=count,
                 minimum=self.config.min_row_count,
@@ -217,7 +219,7 @@ class DataValidation:
             "type_issues": type_issues,
         }
         if not passed:
-            logger.warning("Schema validation failed", issues=result)
+            self.logger.warning("Schema validation failed", issues=result)
         return result
 
     def _validate_missing(self, data: pd.DataFrame) -> dict[str, Any]:
@@ -241,7 +243,7 @@ class DataValidation:
             "max_allowed_pct": self.config.max_missing_pct,
         }
         if not passed:
-            logger.warning(
+            self.logger.warning(
                 "Missing value threshold exceeded", violations=threshold_violations
             )
         return result
@@ -264,7 +266,7 @@ class DataValidation:
         passed = len(violations) == 0
         result = {"passed": passed, "violations": violations}
         if not passed:
-            logger.warning("Numeric range violations found", violations=violations)
+            self.logger.warning("Numeric range violations found", violations=violations)
         return result
 
     def _validate_categories(self, data: pd.DataFrame) -> dict[str, Any]:
@@ -285,7 +287,7 @@ class DataValidation:
         passed = len(violations) == 0
         result = {"passed": passed, "violations": violations}
         if not passed:
-            logger.warning("Unexpected categorical values", violations=violations)
+            self.logger.warning("Unexpected categorical values", violations=violations)
         return result
 
     def _validate_target(self, data: pd.DataFrame) -> dict[str, Any]:
@@ -293,7 +295,7 @@ class DataValidation:
 
         target = self.config.target_column
         if target not in data.columns:
-            logger.error("Target column missing from dataset", target=target)
+            self.logger.error("Target column missing from dataset", target=target)
             return {"passed": False, "error": f"Target column '{target}' not found"}
 
         missing_count = int(data[target].isna().sum())
@@ -310,7 +312,7 @@ class DataValidation:
             result["max"] = float(data[target].max())
 
         if not passed:
-            logger.warning("Target validation failed", **result)
+            self.logger.warning("Target validation failed", **result)
         return result
 
 

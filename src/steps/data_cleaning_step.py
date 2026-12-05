@@ -1,10 +1,8 @@
 """ZenML steps for data cleaning operations including missing value handling and outlier treatment."""
 
-from __future__ import annotations
-
 import json
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Dict, Optional, Tuple, Union
 
 import pandas as pd
 from zenml import step
@@ -15,10 +13,9 @@ from utils.logger import get_logger
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 logger = get_logger()
 
-
 @step
 def data_cleaning_config_step(
-    config_path: str | Path | None = None,
+    config_path: Optional[Union[str, Path]] = None
 ) -> Annotated[DataCleaningConfig, "cleaning_config"]:
     """Load and validate the data cleaning configuration.
 
@@ -39,7 +36,7 @@ def data_cleaning_config_step(
     logger.info("Loading data cleaning config", config_path=str(config_path))
 
     try:
-        config = DataCleaningConfig.from_yaml(config_path)
+        config = DataCleaningConfig.from_yaml(config_path, logger)
         logger.info(
             "Data cleaning configuration loaded successfully",
             numeric_strategy=config.numeric_strategy,
@@ -63,9 +60,9 @@ def data_cleaning_config_step(
 def data_cleaning_step(
     config: DataCleaningConfig,
     data: pd.DataFrame,
-) -> tuple[
+) -> Tuple[
     Annotated[pd.DataFrame, "cleaned_data"],
-    Annotated[dict[str, Any], "cleaning_report"],
+    Annotated[Dict[str, Any], "cleaning_report"],
 ]:
     """Run comprehensive data cleaning operations and return cleaned data with report.
 
@@ -98,7 +95,7 @@ def data_cleaning_step(
 
     try:
         # Initialize cleaner and run all operations
-        cleaner = DataCleaning(config)
+        cleaner = DataCleaning(config, logger)
         cleaned_data, cleaning_report = cleaner.clean(data)
 
         # Log cleaning results
@@ -137,8 +134,8 @@ def data_cleaning_step(
 
 @step
 def save_cleaning_report_step(
-    cleaning_report: dict[str, Any],
-    output_dir: str | Path | None = None,
+    cleaning_report: Dict[str, Any],
+    output_dir: Optional[Union[str, Path]] = None,
 ) -> Annotated[Path, "report_path"]:
     """Save cleaning report to JSON file for human readability.
 

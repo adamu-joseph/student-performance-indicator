@@ -12,11 +12,6 @@ import pandas as pd
 import yaml
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
-from utils.logger import get_logger
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "model_evaluation_config.yaml"
-logger = get_logger()
 
 
 @dataclass(frozen=True)
@@ -31,30 +26,35 @@ class ModelEvaluationConfig:
     residual_analysis: dict[str, Any]
 
     required: ClassVar[frozenset[str]] = frozenset({"output_dir", "metrics"})
+    logger: ClassVar = None
 
     @classmethod
     def from_yaml(
-        cls, config_path: Path | str = DEFAULT_CONFIG_PATH
+        cls, config_path: Path | str, logger
     ) -> ModelEvaluationConfig:
         """Load and validate evaluation settings from YAML.
 
         Args:
             config_path: Path to the YAML configuration file.
+            logger: Logger instance to use for logging.
 
         Returns:
             A validated ModelEvaluationConfig instance.
         """
+        # Initialize class logger if not already done
+        if cls.logger is None:
+            cls.logger = logger
 
         path = Path(config_path)
         if not path.exists():
-            logger.error("Evaluation config not found", path=str(path))
+            cls.logger.error("Evaluation config not found", path=str(path))
             raise FileNotFoundError(f"Evaluation config not found: {path}")
 
         try:
             with path.open("r", encoding="utf-8") as config_file:
                 raw = yaml.safe_load(config_file) or {}
         except yaml.YAMLError as error:
-            logger.error("Failed to parse evaluation YAML", path=str(path))
+            cls.logger.error("Failed to parse evaluation YAML", path=str(path))
             raise ValueError(f"Invalid evaluation YAML: {path}") from error
 
         config = raw.get("config", {})
@@ -67,7 +67,7 @@ class ModelEvaluationConfig:
 
         missing = cls.required.difference(config)
         if missing:
-            logger.error("Missing evaluation config keys", missing=sorted(missing))
+            cls.logger.error("Missing evaluation config keys", missing=sorted(missing))
             raise ValueError(f"Missing evaluation config keys: {sorted(missing)}")
 
         return cls(
@@ -82,21 +82,26 @@ class ModelEvaluationConfig:
 
 def _resolve_path(value: str | Path) -> Path:
     """Resolve relative configuration paths from the project root."""
-
-    path = Path(value)
-    return path if path.is_absolute() else PROJECT_ROOT / path
+    from pathlib import Path as P
+    path = P(value)
+    if path.is_absolute():
+        return path
+    # Return path as-is if relative - will be resolved by caller
+    return path
 
 
 class ModelEvaluation:
     """Evaluate model performance with comprehensive metrics and analysis."""
 
-    def __init__(self, config: ModelEvaluationConfig) -> None:
+    def __init__(self, config: ModelEvaluationConfig, logger) -> None:
         """Initialize model evaluation with the provided configuration.
 
         Args:
             config: A validated ModelEvaluationConfig instance.
+            logger: Logger instance to use for logging.
         """
         self.config = config
+        self.logger = logger
 
     def _calculate_single_metric(
         self, metric_name: str, y_true: np.ndarray, y_pred: np.ndarray
@@ -119,7 +124,7 @@ class ModelEvaluation:
             mse = mean_squared_error(y_true, y_pred)
             return float(np.sqrt(mse))
         else:
-            logger.warning("Unknown metric", metric_name=metric_name)
+            self.logger.warning("Unknown metric", metric_name=metric_name)
             return 0.0
 
     def compute_metrics(
@@ -139,7 +144,7 @@ class ModelEvaluation:
         for metric_name in self.config.metrics:
             value = self._calculate_single_metric(metric_name, y_true, y_pred)
             metrics[metric_name] = value
-            logger.info("Metric computed", metric=metric_name, value=value)
+            self.logger.info("Metric computed", metric=metric_name, value=value)
 
         return metrics
 
@@ -176,7 +181,7 @@ class ModelEvaluation:
             (analysis["outlier_count"] / len(residuals)) * 100
         )
 
-        logger.info(
+        self.logger.info(
             "Residual analysis complete",
             mean=analysis["mean"],
             std=analysis["std"],
@@ -204,7 +209,7 @@ class ModelEvaluation:
         for segment_name, (low, high) in segments.items():
             mask = (y_true >= low) & (y_true < high)
             if np.sum(mask) == 0:
-                logger.warning(
+                self.logger.warning(
                     "No samples in segment", segment=segment_name, range=(low, high)
                 )
                 continue
@@ -220,7 +225,7 @@ class ModelEvaluation:
             }
 
             results[segment_name] = segment_metrics
-            logger.info(
+            self.logger.info(
                 "Segment analysis",
                 segment=segment_name,
                 samples=segment_metrics["sample_count"],
@@ -245,7 +250,7 @@ class ModelEvaluation:
             threshold = self.config.thresholds["min_r2_score"]
             actual = metrics.get("r2_score", 0.0)
             checks["r2_score"] = actual >= threshold
-            logger.info(
+            self.logger.info(
                 "R² threshold check",
                 passed=checks["r2_score"],
                 threshold=threshold,
@@ -256,7 +261,7 @@ class ModelEvaluation:
             threshold = self.config.thresholds["max_mae"]
             actual = metrics.get("mean_absolute_error", float("inf"))
             checks["mae"] = actual <= threshold
-            logger.info(
+            self.logger.info(
                 "MAE threshold check",
                 passed=checks["mae"],
                 threshold=threshold,
@@ -267,7 +272,7 @@ class ModelEvaluation:
             threshold = self.config.thresholds["max_rmse"]
             actual = metrics.get("root_mean_squared_error", float("inf"))
             checks["rmse"] = actual <= threshold
-            logger.info(
+            self.logger.info(
                 "RMSE threshold check",
                 passed=checks["rmse"],
                 threshold=threshold,
@@ -314,11 +319,11 @@ class ModelEvaluation:
         Returns:
             Tuple of (evaluation_results_dict, predictions_array).
         """
-        logger.info("Starting model evaluation", model_name=model_name)
+        self.logger.info("Starting model evaluation", model_name=model_name)
 
         # Generate predictions
         y_pred = self._generate_predictions(model, x_test)
-        logger.info("Predictions generated", sample_count=len(y_pred))
+        self.logger.info("Predictions generated", sample_count=len(y_pred))
 
         # Compute metrics
         metrics = self.compute_metrics(y_test, y_pred)
@@ -343,7 +348,7 @@ class ModelEvaluation:
             "all_thresholds_passed": all_passed,
         }
 
-        logger.info(
+        self.logger.info(
             "Model evaluation complete",
             model_name=model_name,
             thresholds_passed=all_passed,
@@ -366,7 +371,7 @@ class ModelEvaluation:
         """
 
         if not self.config.save_predictions:
-            logger.info("Prediction saving disabled")
+            self.logger.info("Prediction saving disabled")
             return Path()
 
         self.config.output_dir.mkdir(parents=True, exist_ok=True)
@@ -384,7 +389,7 @@ class ModelEvaluation:
         )
 
         df.to_csv(predictions_path, index=False)
-        logger.info("Predictions saved", path=str(predictions_path))
+        self.logger.info("Predictions saved", path=str(predictions_path))
         return predictions_path
 
     def save_evaluation_report(self, results: dict[str, Any], model_name: str) -> Path:
@@ -404,7 +409,7 @@ class ModelEvaluation:
         report_path.write_text(
             json.dumps(results, indent=2, default=str), encoding="utf-8"
         )
-        logger.info("Evaluation report saved", path=str(report_path))
+        self.logger.info("Evaluation report saved", path=str(report_path))
         return report_path
 
 

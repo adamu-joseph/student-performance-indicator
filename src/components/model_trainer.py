@@ -13,12 +13,6 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import RandomizedSearchCV, cross_val_score
 from sklearn.neighbors import KNeighborsRegressor
 
-from utils.logger import get_logger
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "model_training_config.yaml"
-
-logger = get_logger()
 
 
 @dataclass(frozen=True)
@@ -41,30 +35,35 @@ class ModelTrainingConfig:
     min_improvement: float
 
     required: ClassVar[frozenset[str]] = frozenset({"experiment_name", "random_state"})
+    logger: ClassVar = None
 
     @classmethod
     def from_yaml(
-        cls, config_path: Path | str = DEFAULT_CONFIG_PATH
+        cls, config_path: Path | str, logger
     ) -> ModelTrainingConfig:
         """Load and validate model training settings from YAML.
 
         Args:
             config_path: Path to the YAML configuration file.
+            logger: Logger instance to use for logging.
 
         Returns:
             A validated ModelTrainingConfig instance.
         """
+        # Initialize class logger if not already done
+        if cls.logger is None:
+            cls.logger = logger
 
         path = Path(config_path)
         if not path.exists():
-            logger.error("Model training config not found", path=str(path))
+            cls.logger.error("Model training config not found", path=str(path))
             raise FileNotFoundError(f"Model training config not found: {path}")
 
         try:
             with path.open("r", encoding="utf-8") as config_file:
                 raw = yaml.safe_load(config_file) or {}
         except yaml.YAMLError as error:
-            logger.error("Failed to parse model training YAML", path=str(path))
+            cls.logger.error("Failed to parse model training YAML", path=str(path))
             raise ValueError(f"Invalid model training YAML: {path}") from error
 
         config = raw.get("config", {})
@@ -84,7 +83,7 @@ class ModelTrainingConfig:
 
         missing = cls.required.difference(config)
         if missing:
-            logger.error("Missing model training config keys", missing=sorted(missing))
+            cls.logger.error("Missing model training config keys", missing=sorted(missing))
             raise ValueError(f"Missing model training config keys: {sorted(missing)}")
 
         return cls(
@@ -108,17 +107,19 @@ class ModelTrainingConfig:
 class ModelTrainer:
     """Train, evaluate, and select the best regression model."""
 
-    def __init__(self, config: ModelTrainingConfig) -> None:
+    def __init__(self, config: ModelTrainingConfig, logger) -> None:
         """Initialize model trainer with the provided configuration.
 
         Args:
             config: A validated ModelTrainingConfig instance.
+            logger: Logger instance to use for logging.
         """
         self.config = config
         self.models: dict[str, Any] = {}
         self.results: dict[str, dict[str, float]] = {}
         self.best_params: dict[str, dict[str, Any]] = {}
         self.default_primary_score = "r2_score"
+        self.logger = logger
 
         # Map display names to model keys
         #schema: {model_name: name_in_config}
@@ -139,15 +140,15 @@ class ModelTrainer:
         if "linear_regression" in self.config.active_models:
             params = self.config.models_settings["linear_regression"]
             models["LinearRegression"] = LinearRegression(**params)
-            logger.info("LinearRegression model initialized", params=params)
+            self.logger.info("LinearRegression model initialized", params=params)
 
         if "knn_regression" in self.config.active_models:
             params = self.config.models_settings["knn_regression"]
             models["KNNRegression"] = KNeighborsRegressor(**params)
-            logger.info("KNNRegression model initialized", params=params)
+            self.logger.info("KNNRegression model initialized", params=params)
 
         self.models = models
-        logger.info("All models initialized", model_count=len(models))
+        self.logger.info("All models initialized", model_count=len(models))
         return models
 
     def _get_param_distribution(self, model_key: str) -> dict[str, list[Any]] | None:
@@ -226,7 +227,7 @@ class ModelTrainer:
         """
         scoring = self.config.metrics.get("primary", "")
         if not scoring:
-            logger.warning("No primary scoring defined, using default", default_primary_scoring='r2_score')
+            self.logger.warning("No primary scoring defined, using default", default_primary_scoring='r2_score')
             scoring = self.default_primary_score
 
         # Map metric name to abbreviation and sklearn scoring string
@@ -238,7 +239,7 @@ class ModelTrainer:
         }
 
         if scoring not in metric_map:
-            logger.error("Unknown primary metric", metric=scoring)
+            self.logger.error("Unknown primary metric", metric=scoring)
             raise ValueError(f"Unknown primary metric: {scoring}")
 
         abr, sklearn_scoring = metric_map[scoring]
@@ -262,7 +263,7 @@ class ModelTrainer:
                 f"cv_{abr}_std": float(cv_scores.std()),
             }
         except Exception as exc:
-            logger.warning("Cross-validation failed", error=str(exc))
+            self.logger.warning("Cross-validation failed", error=str(exc))
             return {f"cv_{abr}_mean": 0.0, f"cv_{abr}_std": 0.0}
 
     def _evaluate_predictions(
@@ -324,7 +325,7 @@ class ModelTrainer:
             param_dist = self._get_param_distribution(model_key)
 
             if param_dist:
-                logger.info(
+                self.logger.info(
                     "Starting RandomizedSearchCV",
                     model_name=model_name,
                     n_iter=self.config.n_iter,
@@ -360,7 +361,7 @@ class ModelTrainer:
                 model = random_search.best_estimator_
                 best_params = random_search.best_params_
 
-                logger.info(
+                self.logger.info(
                     "RandomizedSearchCV completed",
                     model_name=model_name,
                     best_params=best_params,
@@ -370,14 +371,14 @@ class ModelTrainer:
                 # Store best parameters
                 self.best_params[model_name] = best_params
             else:
-                logger.info(
+                self.logger.info(
                     "No search space defined, using default parameters",
                     model_name=model_name,
                 )
                 model = self._fit_model(model, x_train, y_train)
         else:
             # Standard training without hyperparameter search
-            logger.info("Training with default parameters", model_name=model_name)
+            self.logger.info("Training with default parameters", model_name=model_name)
             model = self._fit_model(model, x_train, y_train)
 
         # Generate predictions
@@ -415,17 +416,17 @@ class ModelTrainer:
         Returns:
             Dictionary mapping model names to their evaluation metrics.
         """
-        logger.info("Starting model training", model_count=len(self.models))
+        self.logger.info("Starting model training", model_count=len(self.models))
         results = {}
 
         for model_name, model in self.models.items():
-            logger.info("Training model", model_name=model_name)
+            self.logger.info("Training model", model_name=model_name)
             try:
                 # Get model key for search space lookup
                 model_key = self.model_key_map.get(model_name)
 
                 if not model_key:
-                    logger.error("Could not find model in model key map", model_name=model_name)
+                    self.logger.error("Could not find model in model key map", model_name=model_name)
                     raise KeyError("Could not find model in model key map", model_name=model_name)
 
                 # Train and evaluate with optional hyperparameter tuning
@@ -437,7 +438,7 @@ class ModelTrainer:
                 self.models[model_name] = fitted_model
 
                 results[model_name] = metrics
-                logger.info(
+                self.logger.info(
                     "Model trained successfully",
                     model_name=model_name,
                     test_r2=metrics.get("test_r2", "N/A"),
@@ -446,14 +447,14 @@ class ModelTrainer:
                     best_params=self.best_params.get(model_name, "default"),
                 )
             except Exception as exc:
-                logger.error(
+                self.logger.error(
                     "Model training failed", model_name=model_name, error=str(exc)
                 )
                 # Store error as string in a float dict - type system will allow this
                 results[model_name] = {"error": str(exc)}  # type: ignore[dict-item]
 
         self.results = results
-        logger.info("All models trained", successful_count=len(results))
+        self.logger.info("All models trained", successful_count=len(results))
         # Return results with proper type annotation
         return results  # type: ignore[return-value]
 
@@ -468,7 +469,7 @@ class ModelTrainer:
         """
 
         if not self.results:
-            logger.error("No models to select from")
+            self.logger.error("No models to select from")
             raise ValueError("No models were trained successfully")
 
         # Filter out failed models
@@ -479,7 +480,7 @@ class ModelTrainer:
         }
 
         if not valid_results:
-            logger.error("All models failed training")
+            self.logger.error("All models failed training")
             raise ValueError("All models failed during training")
 
         # Select based on criterion
@@ -500,7 +501,7 @@ class ModelTrainer:
         best_model = self.models[best_model_name]
         best_metrics = valid_results[best_model_name]
 
-        logger.info(
+        self.logger.info(
             "Best model selected",
             model_name=best_model_name,
             criterion=criterion,

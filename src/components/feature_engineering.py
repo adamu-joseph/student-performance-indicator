@@ -20,13 +20,6 @@ from sklearn.preprocessing import (
     RobustScaler,
 )
 
-from utils.logger import get_logger
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "feature_engineering_config.yaml"
-
-logger = get_logger()
-
 @dataclass(frozen=True)
 class FeatureEngineeringConfig:
     """Configuration for feature transformation and storage."""
@@ -42,22 +35,28 @@ class FeatureEngineeringConfig:
     missing_indicator_columns: tuple[str, ...]
 
     required: ClassVar[frozenset[str]] = frozenset(
-        {"target_column", "test_size", 
+        {"target_column", "test_size",
         "random_state",}
         )
+    logger: ClassVar = None
 
     @classmethod
     def from_yaml(
-        cls, config_path: Path | str = DEFAULT_CONFIG_PATH
+        cls, config_path: Path | str, logger
     ) -> FeatureEngineeringConfig:
         """Load and validate feature engineering settings from YAML.
 
         Args:
             config_path: Path to the YAML configuration file.
+            logger: Logger instance to use for logging.
 
         Returns:
             A validated FeatureEngineeringConfig instance.
         """
+        # Initialize class logger if not already done
+        if cls.logger is None:
+            cls.logger = logger
+
         path = Path(config_path)
         cls._validate_config_path(path)
 
@@ -84,8 +83,8 @@ class FeatureEngineeringConfig:
             ),
         )
 
-    @staticmethod
-    def _validate_config_path(path: Path) -> None:
+    @classmethod
+    def _validate_config_path(cls, path: Path) -> None:
         """Validate that the config file exists.
 
         Args:
@@ -95,11 +94,11 @@ class FeatureEngineeringConfig:
             FileNotFoundError: If config file doesn't exist.
         """
         if not path.exists():
-            logger.error("Feature engineering config not found", path=str(path))
+            cls.logger.error("Feature engineering config not found", path=str(path))
             raise FileNotFoundError(f"Feature engineering config not found: {path}")
 
-    @staticmethod
-    def _load_config(path: Path) -> dict[str, Any]:
+    @classmethod
+    def _load_config(cls, path: Path) -> dict[str, Any]:
         """Load YAML configuration from file.
 
         Args:
@@ -116,7 +115,7 @@ class FeatureEngineeringConfig:
                 raw = yaml.safe_load(config_file) or {}
                 return raw
         except yaml.YAMLError as error:
-            logger.error("Failed to parse feature engineering YAML", path=str(path))
+            cls.logger.error("Failed to parse feature engineering YAML", path=str(path))
             raise ValueError(f"Invalid feature engineering YAML: {path}") from error
 
     @staticmethod
@@ -149,12 +148,12 @@ class FeatureEngineeringConfig:
         config = sections["config"]
 
         if not isinstance(config, dict):
-            logger.error("Feature engineering config must be a mapping")
+            cls.logger.error("Feature engineering config must be a mapping")
             raise ValueError("Feature engineering config must be a mapping")
 
         missing = cls.required.difference(config.keys())
         if missing:
-            logger.error(
+            cls.logger.error(
                 "Missing feature engineering config keys", missing=sorted(missing)
             )
             raise ValueError(
@@ -200,13 +199,15 @@ class FeatureEngineeringConfig:
 class FeatureEngineering:
     """Transform raw data into model-ready features with versioned artifacts."""
 
-    def __init__(self, config: FeatureEngineeringConfig) -> None:
+    def __init__(self, config: FeatureEngineeringConfig, logger) -> None:
         """Initialize feature engineering with the provided configuration.
 
         Args:
             config: A validated FeatureEngineeringConfig instance.
+            logger: Logger instance to use for logging.
         """
         self.config = config
+        self.logger = logger
 
 
     def split_data(
@@ -223,7 +224,7 @@ class FeatureEngineering:
 
         target = self.config.target_column
         if target not in data.columns:
-            logger.error("Target column not found in data", target=target)
+            self.logger.error("Target column not found in data", target=target)
             raise ValueError(f"Target column '{target}' not found in data")
 
         features = data.drop(columns=[target])
@@ -236,7 +237,7 @@ class FeatureEngineering:
             random_state=self.config.random_state,
         )
 
-        logger.info(
+        self.logger.info(
             "Data split complete",
             train_size=len(x_train),
             test_size=len(x_test),
@@ -279,7 +280,7 @@ class FeatureEngineering:
         scaler_class = scaler_map.get(self.config.scaling_method.lower())
 
         if scaler_class is None:
-            logger.error("Unknown scaling method", method=self.config.scaling_method)
+            self.logger.error("Unknown scaling method", method=self.config.scaling_method)
             raise ValueError(f"Unknown scaling method: {self.config.scaling_method}")
 
         return scaler_class()
@@ -311,7 +312,7 @@ class FeatureEngineering:
                 ("scaler", scaler),
             ]
         )
-        logger.info(
+        self.logger.info(
             "Numeric features pipeline initialized", numeric_count=len(numeric_cols)
         )
         return ("numeric", numeric_pipeline, numeric_cols)
@@ -329,7 +330,7 @@ class FeatureEngineering:
             Transformer tuple (name, pipeline, columns) or None if column missing.
         """
         if "Tutoring_Sessions" not in x_train.columns:
-            logger.warning("Tutoring_Sessions column missing from training data")
+            self.logger.warning("Tutoring_Sessions column missing from training data")
             return None
 
         tutoring_pipeline = Pipeline(
@@ -344,7 +345,7 @@ class FeatureEngineering:
                 ("scaler", scaler),
             ]
         )
-        logger.info("Tutoring_Sessions pipeline initialized")
+        self.logger.info("Tutoring_Sessions pipeline initialized")
         return ("tutoring", tutoring_pipeline, ["Tutoring_Sessions"])
 
     def _build_ordinal_pipeline(
@@ -383,7 +384,7 @@ class FeatureEngineering:
                 ),
             ]
         )
-        logger.info(
+        self.logger.info(
             "Ordinal features pipeline initialized", ordinal_count=len(ordinal_cols)
         )
         return ("ordinal", ordinal_pipeline, ordinal_cols)
@@ -426,7 +427,7 @@ class FeatureEngineering:
                 ),
             ]
         )
-        logger.info(
+        self.logger.info(
             "Nominal features pipeline initialized", nominal_count=len(nominal_cols)
         )
         return ("nominal", nominal_pipeline, nominal_cols)
@@ -469,7 +470,7 @@ class FeatureEngineering:
                 ),
             ]
         )
-        logger.info(
+        self.logger.info(
             "Binary features pipeline initialized", binary_count=len(binary_cols)
         )
         return ("binary", binary_pipeline, binary_cols)
@@ -511,14 +512,14 @@ class FeatureEngineering:
         ]
         if indicator_cols:
             transformers.append(("indicators", "passthrough", indicator_cols))
-            logger.info(
+            self.logger.info(
                 "Missing indicator features included",
                 indicator_count=len(indicator_cols),
             )
 
         preprocessor = ColumnTransformer(transformers=transformers, remainder="drop")
 
-        logger.info("Preprocessor built", transformer_count=len(transformers))
+        self.logger.info("Preprocessor built", transformer_count=len(transformers))
         return preprocessor
 
     def fit_transform(
@@ -543,7 +544,7 @@ class FeatureEngineering:
         x_train_processed = preprocessor.fit_transform(x_train)
         x_test_processed = preprocessor.transform(x_test)
 
-        logger.info(
+        self.logger.info(
             "Feature transformation complete",
             train_shape=x_train_processed.shape,
             test_shape=x_test_processed.shape,

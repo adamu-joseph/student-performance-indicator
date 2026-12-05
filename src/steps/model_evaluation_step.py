@@ -1,9 +1,7 @@
 """ZenML step for model evaluation, metrics computation, and performance analysis."""
 
-from __future__ import annotations
-
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Dict, Tuple, Union
 
 import numpy as np
 from zenml import step
@@ -18,7 +16,7 @@ logger = get_logger()
 
 @step
 def model_evaluation_config_step(
-    config_path: str | Path = DEFAULT_CONFIG_PATH,
+    config_path: Union[str, Path] = DEFAULT_CONFIG_PATH,
 ) -> Annotated[ModelEvaluationConfig, "evaluation_config"]:
     """Load and validate the model evaluation configuration.
 
@@ -35,7 +33,7 @@ def model_evaluation_config_step(
     logger.info("Loading model evaluation config", config_path=str(config_path))
 
     try:
-        config = ModelEvaluationConfig.from_yaml(config_path)
+        config = ModelEvaluationConfig.from_yaml(config_path, logger)
         logger.info("Model evaluation configuration loaded successfully")
         return config
 
@@ -57,8 +55,8 @@ def model_evaluation_step(
     y_test: np.ndarray,
     model_name: str,
     config: ModelEvaluationConfig,
-) -> tuple[
-    Annotated[dict[str, Any], "evaluation_results"],
+) -> Tuple[
+    Annotated[Dict[str, Any], "evaluation_results"],
     Annotated[np.ndarray, "predictions"],
     Annotated[bool, "thresholds_passed"],
 ]:
@@ -93,7 +91,7 @@ def model_evaluation_step(
 
     try:
         # Initialize evaluator
-        evaluator = ModelEvaluation(config=config)
+        evaluator = ModelEvaluation(config=config, logger=logger)
 
         # Perform complete evaluation
         logger.info("Performing model evaluation")
@@ -162,12 +160,12 @@ def model_evaluation_step(
 
 @step
 def save_evaluation_report_step(
-    evaluation_results: dict[str, Any],
+    evaluation_results: Dict[str, Any],
     predictions: np.ndarray,
     y_test: np.ndarray,
     model_name: str,
     config: ModelEvaluationConfig,
-) -> tuple[
+) -> Tuple[
     Annotated[Path, "evaluation_report_path"],
     Annotated[Path, "predictions_path"],
 ]:
@@ -191,7 +189,7 @@ def save_evaluation_report_step(
 
     try:
         # Initialize evaluator for save methods
-        evaluator = ModelEvaluation(config=config)
+        evaluator = ModelEvaluation(config=config, logger=logger)
 
         # Save evaluation report
         logger.info("Saving evaluation report")
