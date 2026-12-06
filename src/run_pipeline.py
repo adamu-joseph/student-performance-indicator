@@ -14,8 +14,14 @@ from __future__ import annotations
 from pathlib import Path
 
 from pipeline import train_pipeline 
-# import train_pipeline
+
 from utils.logger import get_logger
+
+# Disable click.edit globally
+import click
+def _forbidden_edit(*args, **kwargs):
+    raise RuntimeError("click.edit() is disabled for security reasons")
+click.edit = _forbidden_edit
 
 # Initialize logger
 logger = get_logger()
