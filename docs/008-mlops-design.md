@@ -34,6 +34,14 @@ MLflow will be integrated with ZenML and used for:
 - Model versioning
 - Model registry
 
+The `model_training_step` uses the active stack's MLflow experiment tracker to
+record the training configuration, each trained model's parameters and metrics,
+and the selected model artifact. It registers the selected model under
+`registry_model_name` from `config/model_training_config.yaml`; each successful
+pipeline run creates a new model version. When the active tracker uses its
+local file-store fallback, `run_pipeline.py` enables MLflow's compatibility
+opt-in. A database-backed tracking URI is recommended for production.
+
 All machine learning workflows must be executed through ZenML pipelines.
 
 ## MLops Processes
@@ -299,5 +307,5 @@ Every model version must be traceable to:
 - Learning curve for ZenML and MLflow
 - Longer initial project setup time
 
-**Last Updated:** 13th-11-2026
+**Last Updated:** 7th-12-2026
 **Maintainer:** Joseph Ohigwere Adamu
