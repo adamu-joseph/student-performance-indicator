@@ -33,6 +33,7 @@ class ModelTrainingConfig:
     selection_criterion: str
     higher_is_better: bool
     min_improvement: float
+    registry_model_name: str = "student_performance_prediction"
 
     required: ClassVar[frozenset[str]] = frozenset({"experiment_name", "random_state"})
     logger: ClassVar = None
@@ -105,6 +106,9 @@ class ModelTrainingConfig:
             selection_criterion=str(selection.get("criterion", "r2_score")),
             higher_is_better=bool(selection.get("higher_is_better", True)),
             min_improvement=float(selection.get("min_improvement", 0.01)),
+            registry_model_name=str(
+                config.get("registry_model_name", config["experiment_name"])
+            ),
         )
 
 
