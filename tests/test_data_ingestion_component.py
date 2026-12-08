@@ -38,7 +38,9 @@ class TestDataIngestionConfig:
         incomplete_config = temp_config_dir / "incomplete.yaml"
         incomplete_config.write_text("config:\n  source: device")
 
-        with pytest.raises(ValueError, match="Missing data ingestion configuration values"):
+        with pytest.raises(
+            ValueError, match="Missing data ingestion configuration values"
+        ):
             DataIngestionConfig.from_yaml(incomplete_config, LOGGER)
 
 
