@@ -11,16 +11,20 @@ This script runs the end-to-end ML pipeline including:
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
-
-from pipeline import train_pipeline 
-
-from utils.logger import get_logger
 
 # Disable click.edit globally
 import click
+
+from pipeline import train_pipeline
+from utils.logger import get_logger
+
+
 def _forbidden_edit(*args, **kwargs):
     raise RuntimeError("click.edit() is disabled for security reasons")
+
+
 click.edit = _forbidden_edit
 
 # Initialize logger
@@ -35,6 +39,25 @@ DATA_CLEANING_CONFIG = PROJECT_ROOT / "config" / "data_cleaning_config.yaml"
 FEATURE_ENGINEERING_CONFIG = PROJECT_ROOT / "config" / "feature_engineering_config.yaml"
 MODEL_TRAINING_CONFIG = PROJECT_ROOT / "config" / "model_training_config.yaml"
 MODEL_EVALUATION_CONFIG = PROJECT_ROOT / "config" / "model_evaluation_config.yaml"
+
+
+def _enable_local_mlflow_file_store() -> None:
+    """Opt into MLflow's file-store compatibility mode for local stacks."""
+    from zenml.client import Client
+
+    tracker = Client().active_stack.experiment_tracker
+    if (
+        tracker is not None
+        and tracker.flavor == "mlflow"
+        and tracker.get_tracking_uri().startswith("file:")
+        and "MLFLOW_ALLOW_FILE_STORE" not in os.environ
+    ):
+        os.environ["MLFLOW_ALLOW_FILE_STORE"] = "true"
+        logger.warning(
+            "The active MLflow tracker uses a local file store; enabling MLflow's "
+            "file-store compatibility mode. Use a database-backed tracking URI "
+            "for production."
+        )
 
 
 def main() -> None:
@@ -65,6 +88,8 @@ def main() -> None:
                 )
 
         logger.info("-" * 80)
+
+        _enable_local_mlflow_file_store()
 
         # Execute the training pipeline
         logger.info("Executing training pipeline...")
