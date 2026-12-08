@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar
@@ -12,6 +11,8 @@ import numpy as np
 import pandas as pd
 import yaml
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+
+from utils.logger import ProjectLogger, get_logger
 
 
 @dataclass(frozen=True)
@@ -26,11 +27,11 @@ class ModelEvaluationConfig:
     residual_analysis: dict[str, Any]
 
     required: ClassVar[frozenset[str]] = frozenset({"output_dir", "metrics"})
-    logger: ClassVar[logging.Logger | None] = None
+    logger: ClassVar[ProjectLogger] = get_logger()
 
     @classmethod
     def from_yaml(
-        cls, config_path: Path | str, logger: logging.Logger
+        cls, config_path: Path | str, logger: ProjectLogger | None = None
     ) -> ModelEvaluationConfig:
         """Load and validate evaluation settings from YAML.
 
@@ -41,9 +42,7 @@ class ModelEvaluationConfig:
         Returns:
             A validated ModelEvaluationConfig instance.
         """
-        # Initialize class logger if not already done
-        if cls.logger is None:
-            cls.logger = logger
+        cls.logger = logger or get_logger()
 
         cls.logger.info("Loading model evaluation configuration", path=str(config_path))
 
@@ -98,7 +97,7 @@ def _resolve_path(value: str | Path) -> Path:
 class ModelEvaluation:
     """Evaluate model performance with comprehensive metrics and analysis."""
 
-    def __init__(self, config: ModelEvaluationConfig, logger: logging.Logger) -> None:
+    def __init__(self, config: ModelEvaluationConfig, logger: ProjectLogger) -> None:
         """Initialize model evaluation with the provided configuration.
 
         Args:

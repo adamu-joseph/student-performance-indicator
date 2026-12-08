@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar
@@ -20,6 +19,8 @@ from sklearn.preprocessing import (
     OrdinalEncoder,
     RobustScaler,
 )
+
+from utils.logger import ProjectLogger, get_logger
 
 
 @dataclass(frozen=True)
@@ -43,11 +44,11 @@ class FeatureEngineeringConfig:
             "random_state",
         }
     )
-    logger: ClassVar[logging.Logger | None] = None
+    logger: ClassVar[ProjectLogger] = get_logger()
 
     @classmethod
     def from_yaml(
-        cls, config_path: Path | str, logger: logging.Logger
+        cls, config_path: Path | str, logger: ProjectLogger | None = None
     ) -> FeatureEngineeringConfig:
         """Load and validate feature engineering settings from YAML.
 
@@ -58,9 +59,7 @@ class FeatureEngineeringConfig:
         Returns:
             A validated FeatureEngineeringConfig instance.
         """
-        # Initialize class logger if not already done
-        if cls.logger is None:
-            cls.logger = logger
+        cls.logger = logger or get_logger()
 
         cls.logger.info(
             "Loading feature engineering configuration", path=str(config_path)

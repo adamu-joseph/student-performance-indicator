@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar
@@ -13,6 +12,8 @@ from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import RandomizedSearchCV, cross_val_score
 from sklearn.neighbors import KNeighborsRegressor
+
+from utils.logger import ProjectLogger, get_logger
 
 
 @dataclass(frozen=True)
@@ -36,11 +37,11 @@ class ModelTrainingConfig:
     registry_model_name: str = "student_performance_prediction"
 
     required: ClassVar[frozenset[str]] = frozenset({"experiment_name", "random_state"})
-    logger: ClassVar[logging.Logger | None] = None
+    logger: ClassVar[ProjectLogger] = get_logger()
 
     @classmethod
     def from_yaml(
-        cls, config_path: Path | str, logger: logging.Logger
+        cls, config_path: Path | str, logger: ProjectLogger | None = None
     ) -> ModelTrainingConfig:
         """Load and validate model training settings from YAML.
 
@@ -51,9 +52,7 @@ class ModelTrainingConfig:
         Returns:
             A validated ModelTrainingConfig instance.
         """
-        # Initialize class logger if not already done
-        if cls.logger is None:
-            cls.logger = logger
+        cls.logger = logger or get_logger()
 
         cls.logger.info("Loading model training configuration", path=str(config_path))
 
@@ -116,7 +115,7 @@ class ModelTrainingConfig:
 class ModelTrainer:
     """Train, evaluate, and select the best regression model."""
 
-    def __init__(self, config: ModelTrainingConfig, logger: logging.Logger) -> None:
+    def __init__(self, config: ModelTrainingConfig, logger: ProjectLogger) -> None:
         """Initialize model trainer with the provided configuration.
 
         Args:
@@ -478,9 +477,7 @@ class ModelTrainer:
                     self.logger.error(
                         "Could not find model in model key map", model_name=model_name
                     )
-                    raise KeyError(
-                        "Could not find model in model key map", model_name=model_name
-                    )
+                    raise KeyError("Could not find model in model key map")
 
                 # Train and evaluate with optional hyperparameter tuning
                 fitted_model, metrics = self.evaluate_model(

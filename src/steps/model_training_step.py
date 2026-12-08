@@ -115,11 +115,13 @@ def _track_training_and_register_model(
         input_example=input_example,
         signature=infer_signature(input_example, best_model.predict(input_example)),
     )
-    registry_metadata = ModelRegistryModelMetadata(
-        mlflow_run_id=active_run.info.run_id,
-        training_experiment=config.experiment_name,
-        best_model_name=best_model_name,
-        **{f"metric_{name}": str(value) for name, value in best_metrics.items()},
+    registry_metadata = ModelRegistryModelMetadata.model_validate(
+        {
+            "mlflow_run_id": active_run.info.run_id,
+            "training_experiment": config.experiment_name,
+            "best_model_name": best_model_name,
+            **{f"metric_{name}": str(value) for name, value in best_metrics.items()},
+        }
     )
     metric_key = (
         config.selection_criterion

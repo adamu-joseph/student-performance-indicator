@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-import pickle
 from pathlib import Path
 from typing import Any
+
+import joblib
 
 from utils.logger import get_logger
 
@@ -26,7 +27,7 @@ def save_object(file_path: Path | str, obj: Any) -> None:
 
     try:
         with path.open("wb") as file:
-            pickle.dump(obj, file)
+            joblib.dump(obj, file)
         logger.info("Object saved successfully", path=str(path))
     except Exception as exc:
         logger.error("Failed to save object", path=str(path), error=str(exc))
@@ -54,7 +55,7 @@ def load_object(file_path: Path | str) -> Any:
 
     try:
         with path.open("rb") as file:
-            obj = pickle.load(file)
+            obj = joblib.load(file)
         logger.info("Object loaded successfully", path=str(path))
         return obj
     except Exception as exc:

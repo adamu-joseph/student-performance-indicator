@@ -16,6 +16,7 @@ from pathlib import Path
 
 # Disable click.edit globally
 import click
+import mlflow
 
 from pipeline import train_pipeline
 from utils.logger import get_logger
@@ -49,7 +50,7 @@ def _enable_local_mlflow_file_store() -> None:
     if (
         tracker is not None
         and tracker.flavor == "mlflow"
-        and tracker.get_tracking_uri().startswith("file:")
+        and mlflow.get_tracking_uri().startswith("file:")
         and "MLFLOW_ALLOW_FILE_STORE" not in os.environ
     ):
         os.environ["MLFLOW_ALLOW_FILE_STORE"] = "true"
