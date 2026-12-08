@@ -20,6 +20,7 @@ from sklearn.preprocessing import (
     RobustScaler,
 )
 
+
 @dataclass(frozen=True)
 class FeatureEngineeringConfig:
     """Configuration for feature transformation and storage."""
@@ -35,15 +36,16 @@ class FeatureEngineeringConfig:
     missing_indicator_columns: tuple[str, ...]
 
     required: ClassVar[frozenset[str]] = frozenset(
-        {"target_column", "test_size",
-        "random_state",}
-        )
+        {
+            "target_column",
+            "test_size",
+            "random_state",
+        }
+    )
     logger: ClassVar = None
 
     @classmethod
-    def from_yaml(
-        cls, config_path: Path | str, logger
-    ) -> FeatureEngineeringConfig:
+    def from_yaml(cls, config_path: Path | str, logger) -> FeatureEngineeringConfig:
         """Load and validate feature engineering settings from YAML.
 
         Args:
@@ -57,7 +59,9 @@ class FeatureEngineeringConfig:
         if cls.logger is None:
             cls.logger = logger
 
-        cls.logger.info("Loading feature engineering configuration", path=str(config_path))
+        cls.logger.info(
+            "Loading feature engineering configuration", path=str(config_path)
+        )
 
         path = Path(config_path)
         cls._validate_config_path(path)
@@ -67,8 +71,8 @@ class FeatureEngineeringConfig:
         cls._validate_config_sections(config_sections)
 
         # Extract encoding mappings
-        ordinal_mappings, nominal_mappings, binary_mappings = cls._extract_encoding_mappings(
-            config_sections["encoding"]
+        ordinal_mappings, nominal_mappings, binary_mappings = (
+            cls._extract_encoding_mappings(config_sections["encoding"])
         )
 
         cls.logger.info("Feature engineering configuration loaded successfully")
@@ -81,7 +85,9 @@ class FeatureEngineeringConfig:
             nominal_mappings=nominal_mappings,
             binary_mappings=binary_mappings,
             scaling_columns=tuple(config_sections["scaling"].get("columns", [])),
-            scaling_method=str(config_sections["scaling"].get("method", "RobustScaler")),
+            scaling_method=str(
+                config_sections["scaling"].get("method", "RobustScaler")
+            ),
             missing_indicator_columns=tuple(
                 config_sections["imputation"].get("missing_indicator_columns", [])
             ),
@@ -166,7 +172,7 @@ class FeatureEngineeringConfig:
 
     @staticmethod
     def _extract_encoding_mappings(
-        encoding: dict[str, Any]
+        encoding: dict[str, Any],
     ) -> tuple[dict[str, list[str]], dict[str, list[str]], dict[str, list[str]]]:
         """Extract ordinal, nominal, and binary encoding mappings.
 
@@ -212,7 +218,6 @@ class FeatureEngineering:
         """
         self.config = config
         self.logger = logger
-
 
     def split_data(
         self, data: pd.DataFrame
@@ -269,12 +274,11 @@ class FeatureEngineering:
                 self.logger.debug(
                     "Missing indicator created",
                     column=col,
-                    missing_count=result[col].isna().sum()
+                    missing_count=result[col].isna().sum(),
                 )
 
         self.logger.info(
-            "Missing indicator creation complete",
-            indicators_created=indicators_created
+            "Missing indicator creation complete", indicators_created=indicators_created
         )
         return result
 
@@ -297,7 +301,9 @@ class FeatureEngineering:
         scaler_class = scaler_map.get(self.config.scaling_method.lower())
 
         if scaler_class is None:
-            self.logger.error("Unknown scaling method", method=self.config.scaling_method)
+            self.logger.error(
+                "Unknown scaling method", method=self.config.scaling_method
+            )
             raise ValueError(f"Unknown scaling method: {self.config.scaling_method}")
 
         return scaler_class()
@@ -510,9 +516,9 @@ class FeatureEngineering:
             self._build_tutoring_pipeline,
             self._build_ordinal_pipeline,
             self._build_nominal_pipeline,
-            self._build_binary_pipeline
+            self._build_binary_pipeline,
         )
-        
+
         transformers: list[tuple[str, Any, list[str]]] = []
 
         # Get scaler instance
@@ -559,7 +565,7 @@ class FeatureEngineering:
         self.logger.info(
             "Starting feature transformation",
             train_shape=x_train.shape,
-            test_shape=x_test.shape
+            test_shape=x_test.shape,
         )
 
         try:
@@ -599,7 +605,7 @@ class FeatureEngineering:
         except (AttributeError, NotImplementedError, RuntimeError, ValueError) as exc:
             self.logger.warning(
                 "Could not extract feature names from preprocessor (FunctionTransformer doesn't support this)",
-                error=str(exc)
+                error=str(exc),
             )
             # Return empty list as fallback - feature names are for logging only
             return []

@@ -11,6 +11,7 @@ from utils.logger import get_logger
 
 logger = get_logger()
 
+
 @step
 def data_ingestion_config_step(config_path: Union[str, Path]) -> DataIngestionConfig:
     """Acquire the configuration file, validate and return its values
@@ -34,10 +35,9 @@ def data_ingestion_config_step(config_path: Union[str, Path]) -> DataIngestionCo
 
 @step
 def data_acquisition_step(
-    config: DataIngestionConfig
+    config: DataIngestionConfig,
 ) -> Tuple[
-    Annotated[DataIngestion, "ingestion_object"],
-    Annotated[pd.DataFrame, "raw_data"]
+    Annotated[DataIngestion, "ingestion_object"], Annotated[pd.DataFrame, "raw_data"]
 ]:
     """Acquire and return raw data with ingestion object.
 

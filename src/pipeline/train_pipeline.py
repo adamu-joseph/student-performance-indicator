@@ -30,7 +30,9 @@ from steps import (
 )
 
 from utils.logger import get_logger
+
 logger = get_logger()
+
 
 @pipeline(enable_cache=False)
 def train_pipeline(
@@ -40,8 +42,6 @@ def train_pipeline(
     feature_engineering_config: Union[str, Path, None] = None,
     model_training_config: Union[str, Path, None] = None,
     model_evaluation_config: Union[str, Path, None] = None,
-
-
 ) -> None:
     """Complete end-to-end training pipeline for student performance prediction.
 
@@ -114,9 +114,9 @@ def train_pipeline(
     # Step 4.3: Save Cleaning Report (optional JSON export)
     logger.info("Registering Pipeline Step 4.3: Saving Cleaning Report to JSON")
     _ = save_cleaning_report_step(cleaning_report=cleaning_report)
-    
+
     # ============= Data Cleaning Step ============
-    
+
     logger.info("Registering Pipeline Step 5: Data Validation")
 
     # Step 5.1: Data Validation Configuration
@@ -140,7 +140,9 @@ def train_pipeline(
     logger.info("Registering Pipeline Step 6: Feature Engineering")
 
     # Step 6.1: Feature Engineering Configuration
-    logger.info("Registering Pipeline Step 6.1: Loading Feature Engineering Configuration")
+    logger.info(
+        "Registering Pipeline Step 6.1: Loading Feature Engineering Configuration"
+    )
     if feature_engineering_config:
         fe_config = feature_engineering_config_step(
             config_path=feature_engineering_config

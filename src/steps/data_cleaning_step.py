@@ -13,9 +13,10 @@ from utils.logger import get_logger
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 logger = get_logger()
 
+
 @step
 def data_cleaning_config_step(
-    config_path: Optional[Union[str, Path]] = None
+    config_path: Optional[Union[str, Path]] = None,
 ) -> Annotated[DataCleaningConfig, "cleaning_config"]:
     """Load and validate the data cleaning configuration.
 

@@ -13,7 +13,6 @@ import yaml
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 
-
 @dataclass(frozen=True)
 class ModelEvaluationConfig:
     """Configuration for model evaluation and analysis."""
@@ -29,9 +28,7 @@ class ModelEvaluationConfig:
     logger: ClassVar = None
 
     @classmethod
-    def from_yaml(
-        cls, config_path: Path | str, logger
-    ) -> ModelEvaluationConfig:
+    def from_yaml(cls, config_path: Path | str, logger) -> ModelEvaluationConfig:
         """Load and validate evaluation settings from YAML.
 
         Args:
@@ -87,6 +84,7 @@ class ModelEvaluationConfig:
 def _resolve_path(value: str | Path) -> Path:
     """Resolve relative configuration paths from the project root."""
     from pathlib import Path as P
+
     path = P(value)
     if path.is_absolute():
         return path
@@ -143,7 +141,9 @@ class ModelEvaluation:
         Returns:
             Dictionary mapping metric names to computed values.
         """
-        self.logger.info("Computing evaluation metrics", metric_count=len(self.config.metrics))
+        self.logger.info(
+            "Computing evaluation metrics", metric_count=len(self.config.metrics)
+        )
         metrics = {}
 
         try:
@@ -305,7 +305,7 @@ class ModelEvaluation:
         self.logger.info(
             "Generating predictions for evaluation",
             model_type=type(model).__name__,
-            sample_count=len(x_test)
+            sample_count=len(x_test),
         )
 
         try:
@@ -414,7 +414,9 @@ class ModelEvaluation:
             )
 
             df.to_csv(predictions_path, index=False)
-            self.logger.info("Predictions saved successfully", path=str(predictions_path))
+            self.logger.info(
+                "Predictions saved successfully", path=str(predictions_path)
+            )
             return predictions_path
 
         except Exception as exc:
@@ -435,12 +437,16 @@ class ModelEvaluation:
 
         try:
             self.config.output_dir.mkdir(parents=True, exist_ok=True)
-            report_path = self.config.output_dir / f"{model_name.lower()}_evaluation.json"
+            report_path = (
+                self.config.output_dir / f"{model_name.lower()}_evaluation.json"
+            )
 
             report_path.write_text(
                 json.dumps(results, indent=2, default=str), encoding="utf-8"
             )
-            self.logger.info("Evaluation report saved successfully", path=str(report_path))
+            self.logger.info(
+                "Evaluation report saved successfully", path=str(report_path)
+            )
             return report_path
 
         except Exception as exc:

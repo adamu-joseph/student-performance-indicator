@@ -12,6 +12,7 @@ import yaml
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
+
 @dataclass(frozen=True)
 class DataIngestionConfig:
     """Configuration required to acquire and version a dataset."""
@@ -80,7 +81,9 @@ class DataIngestionConfig:
     def _validate_config_path(cls, path: Path) -> None:
         """Validate that the configuration path exists."""
         if not path.exists():
-            cls.logger.error("Data ingestion configuration file not found", path=str(path))
+            cls.logger.error(
+                "Data ingestion configuration file not found", path=str(path)
+            )
             raise FileNotFoundError(
                 f"Data ingestion configuration file not found: {path}"
             )
@@ -90,8 +93,12 @@ class DataIngestionConfig:
         """Validate and return the data source."""
         source = str(values["source"]).lower().strip()
         if source not in cls.accepted_source:
-            cls.logger.error(f"Data ingestion source must be from {cls.accepted_source}")
-            raise ValueError(f"Data ingestion source must be from {cls.accepted_source}")
+            cls.logger.error(
+                f"Data ingestion source must be from {cls.accepted_source}"
+            )
+            raise ValueError(
+                f"Data ingestion source must be from {cls.accepted_source}"
+            )
         return source
 
     @classmethod
@@ -209,7 +216,7 @@ class DataIngestion:
                 self.logger.error(
                     "Unsupported input file type",
                     file_type=input_path.suffix.lower(),
-                    supported_types=self.config.supported_file_types
+                    supported_types=self.config.supported_file_types,
                 )
                 raise ValueError(
                     f"Unsupported input file type: {input_path.suffix.lower()}"
@@ -219,10 +226,16 @@ class DataIngestion:
             self.logger.info("Loading dataset from device", input_path=str(input_path))
             try:
                 data = pd.read_csv(input_path)
-                self.logger.info("Dataset loaded successfully", rows=len(data), columns=len(data.columns))
+                self.logger.info(
+                    "Dataset loaded successfully",
+                    rows=len(data),
+                    columns=len(data.columns),
+                )
                 return data
             except Exception as exc:
-                self.logger.error("Failed to load dataset", input_path=str(input_path), error=str(exc))
+                self.logger.error(
+                    "Failed to load dataset", input_path=str(input_path), error=str(exc)
+                )
                 raise
 
     def collect_metadata(self):

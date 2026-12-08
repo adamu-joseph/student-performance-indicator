@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
+
 @dataclass(frozen=True)
 class DataCleaningConfig:
     """Configuration for data cleaning strategies and rules."""
@@ -60,12 +61,8 @@ class DataCleaningConfig:
         cls.logger.info("Data cleaning configuration loaded successfully")
 
         return cls(
-            output_dir=str(
-                values["config"].get("output_dir")
-            ),
-            target_col=str(
-                values["config"].get("target_col", "")
-            ),
+            output_dir=str(values["config"].get("output_dir")),
+            target_col=str(values["config"].get("target_col", "")),
             numeric_strategy=str(
                 values["missing_value_strategies"].get("numeric_strategy", "median")
             ),
@@ -258,7 +255,10 @@ class DataCleaning:
             # Determine strategy for this column
             if col in self.config.column_specific_strategies:
                 strategy = self.config.column_specific_strategies[col]
-            elif col == self.config.target_col and self.config.check_no_missing_in_target == True:
+            elif (
+                col == self.config.target_col
+                and self.config.check_no_missing_in_target == True
+            ):
                 strategy = self.config.target_strategy
             elif pd.api.types.is_numeric_dtype(data_cleaned[col]):
                 strategy = self.config.numeric_strategy
@@ -307,13 +307,13 @@ class DataCleaning:
                 "Column missing values handled",
                 column=col,
                 strategy=strategy,
-                missing_count=missing_count
+                missing_count=missing_count,
             )
 
         self.logger.info(
             "Missing value handling complete",
             columns_processed=len(stats),
-            total_imputed=sum(s["imputed"] for s in stats.values())
+            total_imputed=sum(s["imputed"] for s in stats.values()),
         )
         return data_cleaned, stats
 

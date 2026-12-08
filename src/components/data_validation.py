@@ -9,6 +9,7 @@ from typing import Any, ClassVar
 import pandas as pd
 import yaml
 
+
 @dataclass(frozen=True)
 class DataValidationConfig:
     """Configuration for dataset validation rules and thresholds."""
@@ -113,7 +114,7 @@ class DataValidationConfig:
 
     @staticmethod
     def _parse_expected_categories(
-        schema: dict[str, Any]
+        schema: dict[str, Any],
     ) -> dict[str, tuple[str, ...]]:
         """Parse expected categories from schema section."""
         expected_cats = {
@@ -124,7 +125,7 @@ class DataValidationConfig:
 
     @staticmethod
     def _parse_numeric_ranges(
-        thresholds: dict[str, Any]
+        thresholds: dict[str, Any],
     ) -> dict[str, tuple[float, float]]:
         """Parse numeric ranges from thresholds section."""
         ranges = {
@@ -255,7 +256,10 @@ class DataValidation:
             "max_allowed_pct": self.config.max_missing_pct,
         }
 
-        self.logger.info("Max missing value percentage allowed", max_allowed=self.config.max_missing_pct)
+        self.logger.info(
+            "Max missing value percentage allowed",
+            max_allowed=self.config.max_missing_pct,
+        )
         if not passed:
             self.logger.warning(
                 "Missing value threshold exceeded", violations=threshold_violations
@@ -263,7 +267,7 @@ class DataValidation:
         else:
             self.logger.debug(
                 "Missing value validation passed",
-                columns_with_missing_count=len(columns_with_missing)
+                columns_with_missing_count=len(columns_with_missing),
             )
         return result
 
@@ -274,7 +278,9 @@ class DataValidation:
         violations = {}
         for col, (low, high) in self.config.numeric_ranges.items():
             if col not in data.columns:
-                self.logger.warning("Range validation skipped for missing column", column=col)
+                self.logger.warning(
+                    "Range validation skipped for missing column", column=col
+                )
                 continue
             col_min = float(data[col].min())
             col_max = float(data[col].max())
@@ -299,7 +305,9 @@ class DataValidation:
         violations = {}
         for col, expected_values in self.config.expected_categories.items():
             if col not in data.columns:
-                self.logger.warning("Category validation skipped for missing column", column=col)
+                self.logger.warning(
+                    "Category validation skipped for missing column", column=col
+                )
                 continue
             actual = set(data[col].dropna().unique())
             unexpected = sorted(actual - set(expected_values))

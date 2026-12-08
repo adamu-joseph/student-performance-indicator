@@ -14,7 +14,6 @@ from sklearn.model_selection import RandomizedSearchCV, cross_val_score
 from sklearn.neighbors import KNeighborsRegressor
 
 
-
 @dataclass(frozen=True)
 class ModelTrainingConfig:
     """Configuration for model training, evaluation, and selection."""
@@ -39,9 +38,7 @@ class ModelTrainingConfig:
     logger: ClassVar = None
 
     @classmethod
-    def from_yaml(
-        cls, config_path: Path | str, logger
-    ) -> ModelTrainingConfig:
+    def from_yaml(cls, config_path: Path | str, logger) -> ModelTrainingConfig:
         """Load and validate model training settings from YAML.
 
         Args:
@@ -82,11 +79,12 @@ class ModelTrainingConfig:
             raise ValueError("Model training config must be a mapping")
         if not isinstance(selection, dict):
             raise ValueError("Model training config must be a mapping")
-        
 
         missing = cls.required.difference(config)
         if missing:
-            cls.logger.error("Missing model training config keys", missing=sorted(missing))
+            cls.logger.error(
+                "Missing model training config keys", missing=sorted(missing)
+            )
             raise ValueError(f"Missing model training config keys: {sorted(missing)}")
 
         cls.logger.info("Model training configuration loaded successfully")
@@ -130,7 +128,7 @@ class ModelTrainer:
         self.logger = logger
 
         # Map display names to model keys
-        #schema: {model_name: name_in_config}
+        # schema: {model_name: name_in_config}
         self.model_key_map = {
             "LinearRegression": "linear_regression",
             "KNNRegression": "knn_regression",
@@ -185,7 +183,7 @@ class ModelTrainer:
             "Fitting model",
             model_type=type(model).__name__,
             train_samples=len(x_train),
-            features=x_train.shape[1]
+            features=x_train.shape[1],
         )
 
         try:
@@ -209,7 +207,7 @@ class ModelTrainer:
         self.logger.debug(
             "Generating predictions",
             model_type=type(model).__name__,
-            sample_count=len(x)
+            sample_count=len(x),
         )
 
         try:
@@ -259,12 +257,15 @@ class ModelTrainer:
         self.logger.info(
             "Starting cross-validation",
             cv_folds=self.config.cv_folds,
-            train_samples=len(x_train)
+            train_samples=len(x_train),
         )
 
         scoring = self.config.metrics.get("primary", "")
         if not scoring:
-            self.logger.warning("No primary scoring defined, using default", default_primary_scoring='r2_score')
+            self.logger.warning(
+                "No primary scoring defined, using default",
+                default_primary_scoring="r2_score",
+            )
             scoring = self.default_primary_score
 
         # Map metric name to abbreviation and sklearn scoring string
@@ -303,7 +304,7 @@ class ModelTrainer:
             self.logger.info(
                 "Cross-validation complete",
                 mean=result[f"cv_{abr}_mean"],
-                std=result[f"cv_{abr}_std"]
+                std=result[f"cv_{abr}_std"],
             )
 
             return result
@@ -471,8 +472,12 @@ class ModelTrainer:
                 model_key = self.model_key_map.get(model_name)
 
                 if not model_key:
-                    self.logger.error("Could not find model in model key map", model_name=model_name)
-                    raise KeyError("Could not find model in model key map", model_name=model_name)
+                    self.logger.error(
+                        "Could not find model in model key map", model_name=model_name
+                    )
+                    raise KeyError(
+                        "Could not find model in model key map", model_name=model_name
+                    )
 
                 # Train and evaluate with optional hyperparameter tuning
                 fitted_model, metrics = self.evaluate_model(
