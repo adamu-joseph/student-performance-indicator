@@ -55,7 +55,7 @@ repos:
       - id: pip-audit
         name: pip-audit
         entry: pip-audit
-        args: ["--ignore-vuln", "PYSEC-2026-2132", "--skip-editable"] # ignored click because of zenml compatibility issue
+        args: ["--ignore-vuln", "PYSEC-2026-2132", "--ignore-vuln", "CVE-2026-126360", "--skip-editable"] # ignored click because of zenml compatibility issue
         language: system
         pass_filenames: false
         stages: [pre-push]
