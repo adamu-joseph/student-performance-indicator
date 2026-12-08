@@ -5,7 +5,7 @@ repos:
       - id: black
         name: black
         language: system
-        language_version: python3.13
+        # language_version: python3.13
         stages: [pre-push]
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
@@ -14,7 +14,7 @@ repos:
       - id: ruff
         name: ruff
         language: system
-        language_version: python3.13
+        # language_version: python3.13
         stages: [pre-push]
 
   - repo: https://github.com/pre-commit/mirrors-mypy
@@ -23,7 +23,7 @@ repos:
       - id: mypy
         name: mypy
         language: system
-        language_version: python3.13
+        # language_version: python3.13
         stages: [pre-push]
 
   - repo: https://github.com/PyCQA/bandit
@@ -34,7 +34,7 @@ repos:
         args: [-c, pyproject.toml]
         files: ^src/
         language: system
-        language_version: python3.13
+        # language_version: python3.13
         stages: [pre-push]
 
   - repo: local
