@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar
+import logging
 
 import pandas as pd
 import yaml
@@ -29,7 +30,9 @@ class DataValidationConfig:
     path_check_count = 0
 
     @classmethod
-    def from_yaml(cls, config_path: Path | str, logger: logging.Logger) -> DataValidationConfig:
+    def from_yaml(
+        cls, config_path: Path | str, logger: logging.Logger
+    ) -> DataValidationConfig:
         """Load and validate data validation settings from YAML.
 
         Args:
