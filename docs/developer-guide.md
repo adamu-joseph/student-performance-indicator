@@ -37,7 +37,6 @@ Quick technical setup guide for the **Student Performance Indicator** project.
    zenml login http://localhost:8080
 
    zenml stack describe
-   zenml orchestrator register docker_orchestrator --flavor=local_docker
    
    # Integrate mlflow
    zenml integration export-requirements mlflow --output-file mlflow_reqs.txt
@@ -55,23 +54,17 @@ Quick technical setup guide for the **Student Performance Indicator** project.
    zenml experiment-tracker register mlflow_tracker --flavor=mlflow
    zenml model-registry register mlflow_registry --flavor=mlflow
 
-# 1. Tell ZenML to store its config and local_stores directly inside your project folder
-$env:ZENML_CONFIG_PATH = "C:\Users\user\Desktop\codes\student-performance-indicator\.zenml_config"
+   # Set stack
+   zenml stack register spi-stack `
+      -o default `
+      -a default `
+      -e mlflow_tracker `
+      -r mlflow_registry `
+      --set `
 
-# 2. Re-initialize ZenML in this clean, non-sandboxed directory
-zenml init
+   # Open ui for mlflow
+   mlflow ui --backend-store-uri <path_to_mlflow_db> # You can get the path from zenml dashboard.
 
-# 3. Re-register your MLflow components and stack in the new config directory
-zenml experiment-tracker register mlflow_tracker --flavor=mlflow
-zenml model-registry register mlflow_registry --flavor=mlflow
-
-zenml stack register spi-stack `
-    -o default `
-    -a default `
-    -e mlflow_tracker `
-    -r mlflow_registry `
-    --set
-    
    ```
 
 ### Orchestration and design
