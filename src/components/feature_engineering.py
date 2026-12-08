@@ -46,7 +46,9 @@ class FeatureEngineeringConfig:
     logger: ClassVar[logging.Logger | None] = None
 
     @classmethod
-    def from_yaml(cls, config_path: Path | str, logger: logging.Logger) -> FeatureEngineeringConfig:
+    def from_yaml(
+        cls, config_path: Path | str, logger: logging.Logger
+    ) -> FeatureEngineeringConfig:
         """Load and validate feature engineering settings from YAML.
 
         Args:

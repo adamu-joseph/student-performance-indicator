@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import logging
 import json
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar
@@ -29,7 +29,9 @@ class ModelEvaluationConfig:
     logger: ClassVar[logging.Logger | None] = None
 
     @classmethod
-    def from_yaml(cls, config_path: Path | str, logger: logging.Logger) -> ModelEvaluationConfig:
+    def from_yaml(
+        cls, config_path: Path | str, logger: logging.Logger
+    ) -> ModelEvaluationConfig:
         """Load and validate evaluation settings from YAML.
 
         Args:

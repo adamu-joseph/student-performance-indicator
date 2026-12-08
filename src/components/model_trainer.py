@@ -39,7 +39,9 @@ class ModelTrainingConfig:
     logger: ClassVar[logging.Logger | None] = None
 
     @classmethod
-    def from_yaml(cls, config_path: Path | str, logger: logging.Logger) -> ModelTrainingConfig:
+    def from_yaml(
+        cls, config_path: Path | str, logger: logging.Logger
+    ) -> ModelTrainingConfig:
         """Load and validate model training settings from YAML.
 
         Args:
