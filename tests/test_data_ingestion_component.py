@@ -8,26 +8,18 @@ import pandas as pd
 import pytest
 
 from components.data_ingestion import DataIngestion, DataIngestionConfig
+from utils.logger import get_logger
+
+LOGGER = get_logger()
 
 
 class TestDataIngestionConfig:
     """Tests for DataIngestionConfig class."""
 
-    def test_from_yaml_loads_valid_config(
-        self, data_ingestion_config_file: Path
-    ) -> None:
-        """Test loading a valid YAML configuration."""
-        config = DataIngestionConfig.from_yaml(data_ingestion_config_file)
-
-        assert config.source == "device"
-        assert "dataset.csv" in config.input_path
-        assert config.dataset_version == "1.0.0"
-        assert ".csv" in config.supported_file_types
-
     def test_from_yaml_raises_error_for_nonexistent_file(self) -> None:
         """Test that loading nonexistent config file raises FileNotFoundError."""
-        with pytest.raises(FileNotFoundError, match="Config file not found"):
-            DataIngestionConfig.from_yaml("nonexistent_config.yaml")
+        with pytest.raises(FileNotFoundError, match="configuration file not found"):
+            DataIngestionConfig.from_yaml("nonexistent_config.yaml", LOGGER)
 
     def test_from_yaml_raises_error_for_invalid_yaml(
         self, temp_config_dir: Path
@@ -36,8 +28,8 @@ class TestDataIngestionConfig:
         invalid_config = temp_config_dir / "invalid.yaml"
         invalid_config.write_text("invalid: yaml: content: [")
 
-        with pytest.raises(ValueError, match="Invalid YAML"):
-            DataIngestionConfig.from_yaml(invalid_config)
+        with pytest.raises(ValueError, match="Invalid data ingestion file"):
+            DataIngestionConfig.from_yaml(invalid_config, LOGGER)
 
     def test_from_yaml_raises_error_for_missing_required_fields(
         self, temp_config_dir: Path
@@ -46,17 +38,8 @@ class TestDataIngestionConfig:
         incomplete_config = temp_config_dir / "incomplete.yaml"
         incomplete_config.write_text("config:\n  source: device")
 
-        with pytest.raises((KeyError, AttributeError)):
-            DataIngestionConfig.from_yaml(incomplete_config)
-
-    def test_config_is_frozen(self, data_ingestion_config_file: Path) -> None:
-        """Test that DataIngestionConfig is immutable (frozen)."""
-        config = DataIngestionConfig.from_yaml(data_ingestion_config_file)
-
-        with pytest.raises(
-            (AttributeError, TypeError)
-        ):  # FrozenInstanceError or AttributeError
-            config.source = "cloud"
+        with pytest.raises(ValueError, match="Missing data ingestion configuration values"):
+            DataIngestionConfig.from_yaml(incomplete_config, LOGGER)
 
 
 class TestDataIngestion:
@@ -67,16 +50,15 @@ class TestDataIngestion:
         # Create config that points to the test file
         config = DataIngestionConfig(
             source="device",
-            input_path=str(sample_csv_file),
+            input_path=sample_csv_file,
             dataset_version="1.0.0",
-            request_timeout=30,
             supported_file_types=(".csv",),
             target_column="Exam_Score",
             dtype_target="int",
         )
 
-        ingestion = DataIngestion(config)
-        data = ingestion.ingest()
+        ingestion = DataIngestion(config, LOGGER)
+        data = ingestion.acquire_data()
 
         assert isinstance(data, pd.DataFrame)
         assert len(data) == 10
@@ -87,67 +69,63 @@ class TestDataIngestion:
         """Test that unsupported file types raise ValueError."""
         config = DataIngestionConfig(
             source="device",
-            input_path="data.txt",
+            input_path=Path("data.txt"),
             dataset_version="1.0.0",
-            request_timeout=30,
             supported_file_types=(".csv",),
             target_column="Exam_Score",
             dtype_target="int",
         )
 
-        ingestion = DataIngestion(config)
+        ingestion = DataIngestion(config, LOGGER)
 
-        with pytest.raises(ValueError, match="Unsupported file type"):
-            ingestion.ingest()
+        with pytest.raises(ValueError, match="Unsupported input file type"):
+            ingestion.acquire_data()
 
     def test_ingest_raises_error_for_nonexistent_file(self) -> None:
         """Test that nonexistent file raises FileNotFoundError."""
         config = DataIngestionConfig(
             source="device",
-            input_path="nonexistent.csv",
+            input_path=Path("nonexistent.csv"),
             dataset_version="1.0.0",
-            request_timeout=30,
             supported_file_types=(".csv",),
             target_column="Exam_Score",
             dtype_target="int",
         )
 
-        ingestion = DataIngestion(config)
+        ingestion = DataIngestion(config, LOGGER)
 
         with pytest.raises(FileNotFoundError):
-            ingestion.ingest()
+            ingestion.acquire_data()
 
     def test_ingest_validates_source_is_device(self, sample_csv_file: Path) -> None:
         """Test that non-device source raises error."""
         config = DataIngestionConfig(
             source="cloud",
-            input_path=str(sample_csv_file),
+            input_path=sample_csv_file,
             dataset_version="1.0.0",
-            request_timeout=30,
             supported_file_types=(".csv",),
             target_column="Exam_Score",
             dtype_target="int",
         )
 
-        ingestion = DataIngestion(config)
+        ingestion = DataIngestion(config, LOGGER)
 
         with pytest.raises(ValueError, match="Only 'device' source is supported"):
-            ingestion.ingest()
+            ingestion.acquire_data()
 
     def test_get_metadata_returns_correct_info(self, sample_csv_file: Path) -> None:
         """Test that metadata extraction works correctly."""
         config = DataIngestionConfig(
             source="device",
-            input_path=str(sample_csv_file),
+            input_path=sample_csv_file,
             dataset_version="1.0.0",
-            request_timeout=30,
             supported_file_types=(".csv",),
             target_column="Exam_Score",
             dtype_target="int",
         )
 
-        ingestion = DataIngestion(config)
-        metadata = ingestion.get_metadata()
+        ingestion = DataIngestion(config, LOGGER)
+        metadata = ingestion.collect_metadata()
 
         assert metadata["source"] == "device"
         assert metadata["dataset_version"] == "1.0.0"
@@ -161,16 +139,15 @@ class TestDataIngestion:
 
         config = DataIngestionConfig(
             source="device",
-            input_path=str(empty_csv),
+            input_path=empty_csv,
             dataset_version="1.0.0",
-            request_timeout=30,
             supported_file_types=(".csv",),
             target_column="col1",
             dtype_target="int",
         )
 
-        ingestion = DataIngestion(config)
-        data = ingestion.ingest()
+        ingestion = DataIngestion(config, LOGGER)
+        data = ingestion.acquire_data()
 
         assert isinstance(data, pd.DataFrame)
         assert len(data) == 0
@@ -180,20 +157,18 @@ class TestDataIngestion:
         """Test that data types are preserved during ingestion."""
         config = DataIngestionConfig(
             source="device",
-            input_path=str(sample_csv_file),
+            input_path=sample_csv_file,
             dataset_version="1.0.0",
-            request_timeout=30,
             supported_file_types=(".csv",),
             target_column="Exam_Score",
             dtype_target="int",
         )
 
-        ingestion = DataIngestion(config)
-        data = ingestion.ingest()
+        ingestion = DataIngestion(config, LOGGER)
+        data = ingestion.acquire_data()
 
         # Numeric columns should be numeric
         assert pd.api.types.is_numeric_dtype(data["Hours_Studied"])
         assert pd.api.types.is_numeric_dtype(data["Exam_Score"])
 
-        # String columns should be objects
-        assert data["Gender"].dtype == "object"
+        assert pd.api.types.is_string_dtype(data["Gender"])

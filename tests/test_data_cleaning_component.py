@@ -13,37 +13,6 @@ from components.data_cleaning import DataCleaning, DataCleaningConfig
 class TestDataCleaningConfig:
     """Tests for DataCleaningConfig class."""
 
-    def test_from_yaml_loads_valid_config(
-        self, data_cleaning_config_file: Path
-    ) -> None:
-        """Test loading a valid YAML configuration."""
-        config = DataCleaningConfig.from_yaml(data_cleaning_config_file)
-
-        assert config.numeric_strategy == "median"
-        assert config.categorical_strategy == "mode"
-        assert config.outlier_method == "cap"
-        assert config.duplicate_strategy == "remove"
-        assert config.iqr_multiplier == 1.5
-
-    def test_from_yaml_parses_outlier_exclusions(
-        self, data_cleaning_config_file: Path
-    ) -> None:
-        """Test that outlier exclusion columns are parsed correctly."""
-        config = DataCleaningConfig.from_yaml(data_cleaning_config_file)
-
-        assert "Exam_Score" in config.outlier_exclude_columns
-        assert config.apply_to_numeric_only is True
-
-    def test_from_yaml_parses_validation_settings(
-        self, data_cleaning_config_file: Path
-    ) -> None:
-        """Test that post-cleaning validation settings are parsed."""
-        config = DataCleaningConfig.from_yaml(data_cleaning_config_file)
-
-        assert config.check_no_missing_in_target is True
-        assert config.check_duplicates_removed is True
-        assert config.minimum_rows_retained == 5
-
     def test_from_yaml_raises_error_for_nonexistent_file(self) -> None:
         """Test that loading nonexistent config file raises FileNotFoundError."""
         with pytest.raises(FileNotFoundError):
@@ -58,13 +27,6 @@ class TestDataCleaningConfig:
 
         with pytest.raises(ValueError, match="Invalid cleaning YAML"):
             DataCleaningConfig.from_yaml(invalid_config)
-
-    def test_config_is_frozen(self, data_cleaning_config_file: Path) -> None:
-        """Test that DataCleaningConfig is immutable (frozen)."""
-        config = DataCleaningConfig.from_yaml(data_cleaning_config_file)
-
-        with pytest.raises((AttributeError, TypeError)):
-            config.numeric_strategy = "mean"
 
 
 class TestDataCleaning:

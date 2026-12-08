@@ -42,10 +42,12 @@ repos:
         entry: pytest
         args:
           - --no-cov
+          - --junitxml=.pytest_cache\pre-push-test-results.xml
           - tests/test_logger.py
           - tests/test_data_validation_component.py
           - tests/test_feature_engineering_component.py
           - tests/test_model_training_tracking.py
+          - tests/test_data_cleaning_component.py::TestDataCleaning::test_clean_handles_missing_values
         language: system
         pass_filenames: false
         stages: [pre-push]

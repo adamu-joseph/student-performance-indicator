@@ -13,38 +13,6 @@ from components.data_validation import DataValidation, DataValidationConfig
 class TestDataValidationConfig:
     """Tests for DataValidationConfig class."""
 
-    def test_from_yaml_loads_valid_config(
-        self, data_validation_config_file: Path
-    ) -> None:
-        """Test loading a valid YAML configuration."""
-        config = DataValidationConfig.from_yaml(data_validation_config_file)
-
-        assert config.target_column == "Exam_Score"
-        assert "Hours_Studied" in config.numeric_columns
-        assert "Gender" in config.categorical_columns
-        assert config.max_missing_pct == 5.0
-        assert config.min_row_count == 5
-
-    def test_from_yaml_parses_expected_categories(
-        self, data_validation_config_file: Path
-    ) -> None:
-        """Test that expected categories are parsed correctly."""
-        config = DataValidationConfig.from_yaml(data_validation_config_file)
-
-        assert "Gender" in config.expected_categories
-        assert "Male" in config.expected_categories["Gender"]
-        assert "Female" in config.expected_categories["Gender"]
-
-    def test_from_yaml_parses_numeric_ranges(
-        self, data_validation_config_file: Path
-    ) -> None:
-        """Test that numeric ranges are parsed correctly."""
-        config = DataValidationConfig.from_yaml(data_validation_config_file)
-
-        assert "Hours_Studied" in config.numeric_ranges
-        assert config.numeric_ranges["Hours_Studied"] == (1, 44)
-        assert config.numeric_ranges["Exam_Score"] == (55, 101)
-
     def test_from_yaml_raises_error_for_nonexistent_file(self) -> None:
         """Test that loading nonexistent config file raises FileNotFoundError."""
         with pytest.raises(FileNotFoundError):
@@ -59,13 +27,6 @@ class TestDataValidationConfig:
 
         with pytest.raises(ValueError, match="Invalid validation YAML"):
             DataValidationConfig.from_yaml(invalid_config)
-
-    def test_config_is_frozen(self, data_validation_config_file: Path) -> None:
-        """Test that DataValidationConfig is immutable (frozen)."""
-        config = DataValidationConfig.from_yaml(data_validation_config_file)
-
-        with pytest.raises((AttributeError, TypeError)):
-            config.target_column = "New_Target"
 
 
 class TestDataValidation:

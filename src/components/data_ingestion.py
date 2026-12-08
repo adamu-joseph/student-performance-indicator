@@ -238,6 +238,9 @@ class DataIngestion:
                 )
                 raise
 
+        self.logger.error("Unsupported data source", source=self.config.source)
+        raise ValueError("Only 'device' source is supported")
+
     def collect_metadata(self):
         """Collect metadata about the ingested dataset.
 

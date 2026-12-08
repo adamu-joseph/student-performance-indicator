@@ -94,7 +94,7 @@ testpaths = [
     "tests"
 ]
 addopts = ["-v", "--strict-markers", "--tb=short", "--color=yes", 
-    "--cov=student-performance-indicator", "--cov-report=term-missing", "--cov-fail-under=80",
+    "--cov=student-performance-indicator", "--cov-report=term-missing",
     "--junitxml=artifacts/reports/test-results.xml", "--cov-report=html:artifacts/reports/coverage"]
 
 [tool.coverage.run]

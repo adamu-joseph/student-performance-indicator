@@ -10,6 +10,8 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from utils.logger import ProjectLogger, get_logger
+
 
 @dataclass(frozen=True)
 class DataCleaningConfig:
@@ -33,10 +35,12 @@ class DataCleaningConfig:
     minimum_rows_retained: int
 
     required: ClassVar[frozenset[str]] = frozenset()
-    logger: ClassVar[Any] = None
+    logger: ClassVar[ProjectLogger] = get_logger()
 
     @classmethod
-    def from_yaml(cls, config_path: Path | str, logger) -> DataCleaningConfig:
+    def from_yaml(
+        cls, config_path: Path | str, logger: ProjectLogger | None = None
+    ) -> DataCleaningConfig:
         """Load and validate data cleaning settings from YAML.
 
         Args:
@@ -46,8 +50,7 @@ class DataCleaningConfig:
         Returns:
             A validated DataCleaningConfig instance.
         """
-        # Initialize class logger if not already done
-        if cls.logger is None:
+        if logger is not None:
             cls.logger = logger
 
         cls.logger.info("Loading data cleaning configuration", path=str(config_path))
@@ -169,7 +172,9 @@ class DataCleaningConfig:
 class DataCleaning:
     """Clean dataset by handling missing values, duplicates, and outliers."""
 
-    def __init__(self, config: DataCleaningConfig, logger) -> None:
+    def __init__(
+        self, config: DataCleaningConfig, logger: ProjectLogger | None = None
+    ) -> None:
         """Initialize data cleaning with the provided configuration.
 
         Args:
@@ -177,7 +182,7 @@ class DataCleaning:
             logger: Logger instance to use for logging.
         """
         self.config = config
-        self.logger = logger
+        self.logger = logger or get_logger()
 
     def clean(self, data: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
         """Run all cleaning operations and return cleaned data with report.
@@ -272,14 +277,14 @@ class DataCleaning:
                 if col == self.config.target_col:
                     continue
                 fill_value = data_cleaned[col].median()
-                data_cleaned[col].fillna(fill_value, inplace=True)
+                data_cleaned[col] = data_cleaned[col].fillna(fill_value)
             elif strategy == "mean" and pd.api.types.is_numeric_dtype(
                 data_cleaned[col]
             ):
                 if col == self.config.target_col:
                     continue
                 fill_value = data_cleaned[col].mean()
-                data_cleaned[col].fillna(fill_value, inplace=True)
+                data_cleaned[col] = data_cleaned[col].fillna(fill_value)
             elif strategy == "mode":
                 if col == self.config.target_col:
                     continue
@@ -289,7 +294,7 @@ class DataCleaning:
                     else None
                 )
                 if fill_value is not None:
-                    data_cleaned[col].fillna(fill_value, inplace=True)
+                    data_cleaned[col] = data_cleaned[col].fillna(fill_value)
             elif strategy == "drop":
                 data_cleaned.dropna(subset=[col], inplace=True)
             elif strategy == "none":
