@@ -24,12 +24,12 @@ class DataValidationConfig:
     numeric_ranges: dict[str, tuple[float, float]]
 
     required: ClassVar[frozenset[str]] = frozenset()
-    logger: ClassVar = None
+    logger: ClassVar[logging.Logger | None] = None
 
     path_check_count = 0
 
     @classmethod
-    def from_yaml(cls, config_path: Path | str, logger) -> DataValidationConfig:
+    def from_yaml(cls, config_path: Path | str, logger: logging.Logger) -> DataValidationConfig:
         """Load and validate data validation settings from YAML.
 
         Args:
