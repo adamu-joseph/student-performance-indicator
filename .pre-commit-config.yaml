@@ -38,8 +38,14 @@ repos:
   - repo: local
     hooks:
       - id: pytest
-        name: pytest
+        name: pytest (fast subset)
         entry: pytest
+        args:
+          - --no-cov
+          - tests/test_logger.py
+          - tests/test_data_validation_component.py
+          - tests/test_feature_engineering_component.py
+          - tests/test_model_training_tracking.py
         language: system
         pass_filenames: false
         stages: [pre-push]
