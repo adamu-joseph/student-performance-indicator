@@ -7,10 +7,6 @@ to model evaluation, producing a trained model ready for deployment.
 from pathlib import Path
 from typing import Any, Union
 
-from dotenv import load_dotenv
-
-load_dotenv()  # Automatically sets ZENML_CONFIG_PATH from .env
-
 from zenml import pipeline
 
 from steps import (

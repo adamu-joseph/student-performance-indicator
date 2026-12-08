@@ -11,7 +11,7 @@ This script runs the end-to-end ML pipeline including:
 
 from __future__ import annotations
 
-import os
+import os, sys
 from pathlib import Path
 
 # Disable click.edit globally
