@@ -33,8 +33,6 @@ repos:
         name: bandit
         args: [-c, pyproject.toml]
         files: ^src/
-        language: system
-        # language_version: python3.13
         stages: [pre-push]
 
   - repo: local

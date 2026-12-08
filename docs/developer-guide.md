@@ -28,6 +28,14 @@ Quick technical setup guide for the **Student Performance Indicator** project.
    pre-commit install --hook-type pre-push
    ```
 
+   Run the pre-push checks without pushing:
+
+   ```bash
+   pre-commit run --hook-stage pre-push --all-files
+   ```
+
+   Keep remote hooks' manifest-defined languages so pre-commit can provision their environments.
+
 2. **Set up zenml and mlflow**
 
    ```bash
