@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar
@@ -35,10 +36,10 @@ class ModelTrainingConfig:
     registry_model_name: str = "student_performance_prediction"
 
     required: ClassVar[frozenset[str]] = frozenset({"experiment_name", "random_state"})
-    logger: ClassVar = None
+    logger: ClassVar[logging.Logger | None] = None
 
     @classmethod
-    def from_yaml(cls, config_path: Path | str, logger) -> ModelTrainingConfig:
+    def from_yaml(cls, config_path: Path | str, logger: logging.Logger) -> ModelTrainingConfig:
         """Load and validate model training settings from YAML.
 
         Args:
@@ -113,7 +114,7 @@ class ModelTrainingConfig:
 class ModelTrainer:
     """Train, evaluate, and select the best regression model."""
 
-    def __init__(self, config: ModelTrainingConfig, logger) -> None:
+    def __init__(self, config: ModelTrainingConfig, logger: logging.Logger) -> None:
         """Initialize model trainer with the provided configuration.
 
         Args:

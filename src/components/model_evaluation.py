@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,10 +26,10 @@ class ModelEvaluationConfig:
     residual_analysis: dict[str, Any]
 
     required: ClassVar[frozenset[str]] = frozenset({"output_dir", "metrics"})
-    logger: ClassVar = None
+    logger: ClassVar[logging.Logger | None] = None
 
     @classmethod
-    def from_yaml(cls, config_path: Path | str, logger) -> ModelEvaluationConfig:
+    def from_yaml(cls, config_path: Path | str, logger: logging.Logger) -> ModelEvaluationConfig:
         """Load and validate evaluation settings from YAML.
 
         Args:
@@ -95,7 +96,7 @@ def _resolve_path(value: str | Path) -> Path:
 class ModelEvaluation:
     """Evaluate model performance with comprehensive metrics and analysis."""
 
-    def __init__(self, config: ModelEvaluationConfig, logger) -> None:
+    def __init__(self, config: ModelEvaluationConfig, logger: logging.Logger) -> None:
         """Initialize model evaluation with the provided configuration.
 
         Args:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar
@@ -42,10 +43,10 @@ class FeatureEngineeringConfig:
             "random_state",
         }
     )
-    logger: ClassVar = None
+    logger: ClassVar[logging.Logger | None] = None
 
     @classmethod
-    def from_yaml(cls, config_path: Path | str, logger) -> FeatureEngineeringConfig:
+    def from_yaml(cls, config_path: Path | str, logger: logging.Logger) -> FeatureEngineeringConfig:
         """Load and validate feature engineering settings from YAML.
 
         Args:
