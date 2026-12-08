@@ -5,7 +5,6 @@ to model evaluation, producing a trained model ready for deployment.
 """
 
 from pathlib import Path
-from typing import Any, Union
 
 from zenml import pipeline
 
@@ -19,16 +18,12 @@ from steps import (
     data_validation_config_step,
     feature_engineering_config_step,
     feature_engineering_step,
-    model_evaluation_config_step,
-    model_evaluation_step,
     model_training_config_step,
     model_training_step,
     save_cleaning_report_step,
-    save_evaluation_report_step,
     save_training_report_step,
     save_validation_report_step,
 )
-
 from utils.logger import get_logger
 
 logger = get_logger()
@@ -36,12 +31,12 @@ logger = get_logger()
 
 @pipeline(enable_cache=False)
 def train_pipeline(
-    data_ingestion_config_path: Union[str, Path, None] = None,
-    data_validation_config: Union[str, Path, None] = None,
-    data_cleaning_config: Union[str, Path, None] = None,
-    feature_engineering_config: Union[str, Path, None] = None,
-    model_training_config: Union[str, Path, None] = None,
-    model_evaluation_config: Union[str, Path, None] = None,
+    data_ingestion_config_path: str | Path | None = None,
+    data_validation_config: str | Path | None = None,
+    data_cleaning_config: str | Path | None = None,
+    feature_engineering_config: str | Path | None = None,
+    model_training_config: str | Path | None = None,
+    model_evaluation_config: str | Path | None = None,
 ) -> None:
     """Complete end-to-end training pipeline for student performance prediction.
 

@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from typing import Annotated, Any, Dict, Optional, Tuple, Union
+from typing import Annotated, Any
 
 import pandas as pd
 from zenml import step
@@ -16,7 +16,7 @@ logger = get_logger()
 
 @step
 def data_cleaning_config_step(
-    config_path: Optional[Union[str, Path]] = None,
+    config_path: str | Path | None = None,
 ) -> Annotated[DataCleaningConfig, "cleaning_config"]:
     """Load and validate the data cleaning configuration.
 
@@ -61,9 +61,9 @@ def data_cleaning_config_step(
 def data_cleaning_step(
     config: DataCleaningConfig,
     data: pd.DataFrame,
-) -> Tuple[
+) -> tuple[
     Annotated[pd.DataFrame, "cleaned_data"],
-    Annotated[Dict[str, Any], "cleaning_report"],
+    Annotated[dict[str, Any], "cleaning_report"],
 ]:
     """Run comprehensive data cleaning operations and return cleaned data with report.
 
@@ -135,8 +135,8 @@ def data_cleaning_step(
 
 @step
 def save_cleaning_report_step(
-    cleaning_report: Dict[str, Any],
-    output_dir: Optional[Union[str, Path]] = None,
+    cleaning_report: dict[str, Any],
+    output_dir: str | Path | None = None,
 ) -> Annotated[Path, "report_path"]:
     """Save cleaning report to JSON file for human readability.
 

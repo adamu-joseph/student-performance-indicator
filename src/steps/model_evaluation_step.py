@@ -1,7 +1,7 @@
 """ZenML step for model evaluation, metrics computation, and performance analysis."""
 
 from pathlib import Path
-from typing import Annotated, Any, Dict, Tuple, Union
+from typing import Annotated, Any
 
 import numpy as np
 from zenml import step
@@ -16,7 +16,7 @@ logger = get_logger()
 
 @step
 def model_evaluation_config_step(
-    config_path: Union[str, Path] = DEFAULT_CONFIG_PATH,
+    config_path: str | Path = DEFAULT_CONFIG_PATH,
 ) -> Annotated[ModelEvaluationConfig, "evaluation_config"]:
     """Load and validate the model evaluation configuration.
 
@@ -55,8 +55,8 @@ def model_evaluation_step(
     y_test: np.ndarray,
     model_name: str,
     config: ModelEvaluationConfig,
-) -> Tuple[
-    Annotated[Dict[str, Any], "evaluation_results"],
+) -> tuple[
+    Annotated[dict[str, Any], "evaluation_results"],
     Annotated[np.ndarray, "predictions"],
     Annotated[bool, "thresholds_passed"],
 ]:
@@ -160,12 +160,12 @@ def model_evaluation_step(
 
 @step
 def save_evaluation_report_step(
-    evaluation_results: Dict[str, Any],
+    evaluation_results: dict[str, Any],
     predictions: np.ndarray,
     y_test: np.ndarray,
     model_name: str,
     config: ModelEvaluationConfig,
-) -> Tuple[
+) -> tuple[
     Annotated[Path, "evaluation_report_path"],
     Annotated[Path, "predictions_path"],
 ]:

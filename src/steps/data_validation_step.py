@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from typing import Dict, Optional, Tuple, Union, Annotated, Any
+from typing import Annotated, Any
 
 import pandas as pd
 from zenml import step
@@ -16,7 +16,7 @@ logger = get_logger()
 
 @step
 def data_validation_config_step(
-    config_path: Union[str, Path],
+    config_path: str | Path,
 ) -> Annotated[DataValidationConfig, "validation_config"]:
     """Load and validate the data validation configuration.
 
@@ -52,9 +52,9 @@ def data_validation_config_step(
 def data_validation_check_step(
     config: DataValidationConfig,
     data: pd.DataFrame,
-) -> Tuple[
+) -> tuple[
     Annotated[str, "output_dir"],
-    Annotated[Dict[str, Any], "validation_report"],
+    Annotated[dict[str, Any], "validation_report"],
 ]:
     """Run comprehensive data quality checks and return validation report.
 
@@ -122,8 +122,8 @@ def data_validation_check_step(
 
 @step
 def save_validation_report_step(
-    validation_report: Dict[str, Any],
-    output_dir: Optional[Union[str, Path]] = None,
+    validation_report: dict[str, Any],
+    output_dir: str | Path | None = None,
 ) -> Annotated[Path, "report_path"]:
     """Save validation report to JSON file for human readability.
 

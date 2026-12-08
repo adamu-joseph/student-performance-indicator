@@ -1,7 +1,7 @@
 """ZenML step for data ingestion, cleaning, and versioned dataset creation."""
 
 from pathlib import Path
-from typing import Annotated, Any, Dict, Tuple, Union
+from typing import Annotated, Any
 
 import pandas as pd
 from zenml import step
@@ -13,7 +13,7 @@ logger = get_logger()
 
 
 @step
-def data_ingestion_config_step(config_path: Union[str, Path]) -> DataIngestionConfig:
+def data_ingestion_config_step(config_path: str | Path) -> DataIngestionConfig:
     """Acquire the configuration file, validate and return its values
 
     This step orchestrates the whole process of acquiring the configuration from file:
@@ -36,7 +36,7 @@ def data_ingestion_config_step(config_path: Union[str, Path]) -> DataIngestionCo
 @step
 def data_acquisition_step(
     config: DataIngestionConfig,
-) -> Tuple[
+) -> tuple[
     Annotated[DataIngestion, "ingestion_object"], Annotated[pd.DataFrame, "raw_data"]
 ]:
     """Acquire and return raw data with ingestion object.
@@ -79,11 +79,11 @@ def data_acquisition_step(
 @step
 def collect_metadata_step(
     ingestion_object: DataIngestion,
-) -> Annotated[Dict[str, Any], "metadata"]:
+) -> Annotated[dict[str, Any], "metadata"]:
 
     try:
         # Collect dataset metadata
-        metadata: Dict[str, Any] = ingestion_object.collect_metadata()
+        metadata: dict[str, Any] = ingestion_object.collect_metadata()
 
     except Exception as exc:
         logger.error("Metadata collection failed: unexpected error", error=str(exc))
