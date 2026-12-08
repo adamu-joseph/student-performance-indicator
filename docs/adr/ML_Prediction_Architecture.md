@@ -4,7 +4,7 @@ Status: Accepted
 
 ## Context
 
-The Student Performance Indicator requires a reliable prediction pipeline to process new student data and generate end-of-semester grade predictions using a trained machine learning model. The prediction service will be delivered through a FastAPI REST API.
+The Student Performance Indicator requires a reliable prediction pipeline to process new student data and generate end-of-semester grade predictions using a trained machine learning model. The prediction service will be exposed as a RESTful API using FastAPI.
 
 The architecture must use modular functions and pipeline orchestration, reuse the project's existing model artifacts and centralized logger, and avoid unnecessary abstractions or configuration layers.
 

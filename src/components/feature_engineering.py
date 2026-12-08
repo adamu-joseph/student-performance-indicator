@@ -505,13 +505,13 @@ class FeatureEngineering:
             A configured but unfitted ColumnTransformer.
         """
 
-        pipeline_build_functions = frozenset({
+        pipeline_build_functions = (
             self._build_numeric_pipeline,
             self._build_tutoring_pipeline,
             self._build_ordinal_pipeline,
             self._build_nominal_pipeline,
             self._build_binary_pipeline
-        })
+        )
         
         transformers: list[tuple[str, Any, list[str]]] = []
 
@@ -596,7 +596,7 @@ class FeatureEngineering:
         """
         try:
             return list(preprocessor.get_feature_names_out())
-        except (AttributeError, NotImplementedError) as exc:
+        except (AttributeError, NotImplementedError, RuntimeError, ValueError) as exc:
             self.logger.warning(
                 "Could not extract feature names from preprocessor (FunctionTransformer doesn't support this)",
                 error=str(exc)
