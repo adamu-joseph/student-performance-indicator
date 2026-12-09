@@ -1,4 +1,16 @@
-# Testing Implementation
+# Test Implementation
+
+Status: Accepted
+
+## Table of Contents
+
+1. [Overview](#overview)
+2. [Pytest](#pytest---testing-framework)
+3. [Pytest Coverage](#pytest-cov---code-coverage-analysis)
+4. [Integration/Workflow](#integration--workflow)
+5. [Best practices](#best-practices)
+6. [Test Checklist](#test-checklist)
+7. [Resources](#resources)
 
 This document outlines the testing practices and tools for the **Student Performance Indicator** project. We use industry-standard testing frameworks to ensure code quality, reliability, and regression prevention.
 
@@ -8,13 +20,12 @@ Our testing pipeline consists of complementary tools:
 
 1. **pytest** - Testing Framework & Test Runner
 2. **pytest-cov** - Code Coverage Analysis
-3. **pip-audit** - Dependency Vulnerability Testing (Security)
 
 Each tool serves a specific purpose in maintaining application reliability and security.
 
 ---
 
-## 1. pytest - Testing Framework
+## pytest - Testing Framework
 
 ### What it does
 
@@ -75,12 +86,6 @@ def test_load_data_returns_dataframe():
     df = load_data("artifacts/raw.csv")
     assert isinstance(df, pd.DataFrame)
     assert len(df) > 0
-
-def test_load_data_correct_columns():
-    """Test that loaded data has expected columns."""
-    df = load_data("artifacts/raw.csv")
-    expected_cols = ["student_id", "math_score", "reading_score"]
-    assert all(col in df.columns for col in expected_cols)
 ```
 
 #### Using Fixtures
@@ -197,7 +202,7 @@ markers = [
 
 ---
 
-## 2. pytest-cov - Code Coverage Analysis
+## pytest-cov - Code Coverage Analysis
 
 ### What it does
 
@@ -263,62 +268,17 @@ After running `pytest --cov=src --cov-report=html`, open `htmlcov/index.html` to
 
 ---
 
-## 3. pip-audit - Dependency Testing (Security)
-
-pip-audit is documented in [security-implementation.md](security-implementation.md). It's integrated into the testing pipeline to ensure dependencies don't have known vulnerabilities.
-
----
-
 ## Integration & Workflow
 
 ### Pre-commit Configuration
 
 Tests are configured in `.pre-commit-config.yaml`:
 
-```yaml
-- repo: local
-  hooks:
-    - id: pytest
-      name: pytest
-      entry: pytest
-      language: system
-      pass_filenames: false
-      stages: [pre-push]  # Runs on git push only
-
-    - id: pip-audit
-      name: pip-audit
-      entry: pip-audit
-      args: ["--skip-editable"]
-      language: system
-      pass_filenames: false
-      stages: [pre-push]  # Runs on git push only
-```
-
 **Note:** Tests run on `pre-push` (before pushing to remote), not on every commit. This allows developers to commit work-in-progress without test failures.
 
 ### CI/CD Integration
 
 Add testing to your CI/CD pipeline:
-
-```bash
-#!/bin/bash
-# test-suite.sh
-
-echo "Running comprehensive test suite..."
-
-# Unit and integration tests
-echo "🧪 Running pytest..."
-pytest tests/ -v --cov=src --cov-report=html --cov-fail-under=75
-if [ $? -ne 0 ]; then
-  echo "❌ Tests failed"
-  exit 1
-fi
-
-# Generate coverage badge
-coverage-badge -o coverage.svg
-
-echo "✓ All tests passed"
-```
 
 ### Development Workflow
 
@@ -452,27 +412,6 @@ def test_model_training_with_large_dataset():
 4. **Avoid testing third-party code** - you don't need to test pandas
 5. **Use coverage reports to identify gaps** - review uncovered lines
 
-Example:
-```python
-# ✓ GOOD - Testing logic and edge cases
-def test_data_validation_with_empty_dataframe():
-    """Test validation with empty input."""
-    result = validate_data(pd.DataFrame())
-    assert result is False
-
-def test_data_validation_with_missing_columns():
-    """Test validation with missing required columns."""
-    df = pd.DataFrame({"col1": [1, 2, 3]})
-    with pytest.raises(ValueError):
-        validate_data(df)
-
-# ❌ BAD - Testing trivial code
-def test_get_name():
-    """Don't test simple getters."""
-    obj = MyClass(name="test")
-    assert obj.get_name() == "test"
-```
-
 ### Debugging Tests
 
 ```bash
@@ -520,17 +459,5 @@ Before committing code:
 
 ---
 
-## Installation
-
-```bash
-# Install testing tools
-pip install pytest pytest-cov
-
-# Or from requirements
-pip install -r requirements.txt
-```
-
----
-
-**Last Updated:** 2026-09-01  
-**Maintainer:** Development Team
+**Last Updated:** 13th-11-2026
+**Maintainer:** Joseph Ohigwere Adamu

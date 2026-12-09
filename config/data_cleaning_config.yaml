@@ -1,0 +1,40 @@
+config:
+  output_dir: artifacts/reports/cleaning
+  target_col: Exam_Score
+
+# Missing value imputation strategies
+missing_value_strategies:
+  # Strategy: 'median', 'mean', 'mode', 'drop', or 'none'
+  numeric_strategy: median  # Use median for robustness to outliers
+  categorical_strategy: mode  # Use most frequent value
+  target_strategy: drop  # Target should have no missing values
+
+# Columns to apply specific strategies (override defaults)
+column_specific_strategies: {}
+
+# Duplicate removal configuration
+duplicate_handling:
+  strategy: keep_first  # Options: 'remove', 'keep_first', 'keep_last', 'none'
+  subset: null  # Columns to consider for duplicates (null = all columns)
+
+# Outlier handling configuration
+outlier_handling:
+  method: cap  # Options: 'cap', 'remove', 'none'
+  # IQR multiplier for outlier detection (standard is 1.5)
+  iqr_multiplier: 1.5
+  # Columns to exclude from outlier handling
+  exclude_columns:
+    - Exam_Score  # Preserve target column values
+  # Apply only to numeric columns
+  apply_to_numeric_only: true
+
+# Data type corrections (if needed after cleaning)
+type_corrections: {}
+  # Example:
+  # column_name: target_type
+
+# Validation of cleaning results
+post_cleaning_validation:
+  check_no_missing_in_target: true # Set if to retain missing values in the target
+  check_duplicates_removed: true
+  minimum_rows_retained: 4500  # At least 90% of validated minimum (5000)

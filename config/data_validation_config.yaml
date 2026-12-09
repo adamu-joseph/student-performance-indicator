@@ -27,21 +27,21 @@ schema:
   expected_categories:
     Parental_Involvement: [Low, Medium, High]
     Access_to_Resources: [Low, Medium, High]
-    Extracurricular_Activities: [No, Yes]
+    Extracurricular_Activities: ["No", "Yes"]
     Motivation_Level: [Low, Medium, High]
-    Internet_Access: [No, Yes]
+    Internet_Access: ["No", "Yes"]
     Family_Income: [Low, Medium, High]
     Teacher_Quality: [Low, Medium, High]
     School_Type: [Private, Public]
     Peer_Influence: [Negative, Neutral, Positive]
-    Learning_Disabilities: [No, Yes]
+    Learning_Disabilities: ["No", "Yes"]
     Parental_Education_Level: [High School, College, Postgraduate]
     Distance_from_Home: [Far, Moderate, Near]
     Gender: [Female, Male]
 
 thresholds:
-  max_missing_pct: 5.0
-  min_row_count: 100
+  max_missing_pct: 2.0
+  min_row_count: 5000
   # Ranges derived from EDA: 6,607 rows observed
   numeric_ranges:
     Hours_Studied: [1, 44]

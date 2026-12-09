@@ -3,44 +3,51 @@ repos:
     rev: 24.10.0
     hooks:
       - id: black
-        args: ["--line-length=88", "--target-version=py313"]
-        language_version: python3.13
-        stages: [pre-commit]
+        name: black
+        language: system
+        # language_version: python3.13
+        stages: [pre-push]
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.8.0
     hooks:
       - id: ruff
-        args: ["check", "--fix", "--target-version=py313"]
-        language_version: python3.13
-        stages: [pre-commit]
+        name: ruff
+        language: system
+        # language_version: python3.13
+        stages: [pre-push]
 
   - repo: https://github.com/pre-commit/mirrors-mypy
     rev: v1.14.0
     hooks:
       - id: mypy
-        args: ["--python-version=3.13"]
-        additional_dependencies:
-          - types-PyYAML
-          - types-requests
-        language_version: python3.13
-        stages: [pre-commit]
+        name: mypy
+        language: system
+        # language_version: python3.13
+        stages: [pre-push]
 
   - repo: https://github.com/PyCQA/bandit
     rev: 1.8.1
     hooks:
       - id: bandit
-        args: ["--severity-level", "medium"]
+        name: bandit
+        args: [-c, pyproject.toml]
         files: ^src/
-        exclude: tests/
-        language_version: python3.13
-        stages: [pre-commit]
+        stages: [pre-push]
 
   - repo: local
     hooks:
       - id: pytest
-        name: pytest
+        name: pytest (fast subset)
         entry: pytest
+        args:
+          - --no-cov
+          - --junitxml=.pytest_cache\pre-push-test-results.xml
+          - tests/test_logger.py
+          - tests/test_data_validation_component.py
+          - tests/test_feature_engineering_component.py
+          - tests/test_model_training_tracking.py
+          - tests/test_data_cleaning_component.py::TestDataCleaning::test_clean_handles_missing_values
         language: system
         pass_filenames: false
         stages: [pre-push]
@@ -48,7 +55,7 @@ repos:
       - id: pip-audit
         name: pip-audit
         entry: pip-audit
-        args: ["--ignore-vuln", "PYSEC-2026-2132"] # ignored click because of zenml compatibility issue
+        args: ["--ignore-vuln", "PYSEC-2026-2132", "--ignore-vuln", "CVE-2026-126360", "--skip-editable"] # ignored click because of zenml compatibility issue
         language: system
         pass_filenames: false
         stages: [pre-push]

@@ -1,5 +1,18 @@
 # Code Quality Implementation
 
+Status: Accepted
+
+## Table of Contents
+
+1. [Overview](#overview)
+2. [Black](#black---code-formatter)
+3. [Ruff](#ruff---fast-error-catcher-and-debugger)
+4. [Mypy](#mypy---static-type-checker)
+5. [Integration/Workflow](#integration--workflow)
+6. [Development workflow](#development-workflow)
+7. [Best Practices](#best-practices)
+8. [Resources](#resources)
+
 This document outlines the code quality tools and practices for the **Student Performance Indicator** project. We use industry-standard tools to ensure code consistency, correctness, and maintainability.
 
 ## Overview
@@ -7,18 +20,18 @@ This document outlines the code quality tools and practices for the **Student Pe
 Our code quality pipeline consists of three complementary tools:
 
 1. **Black** - Code Formatter
-2. **Ruff** - Fast Python Linter
+2. **Ruff** - Fast error catcher and debugger
 3. **MyPy** - Static Type Checker
 
 Each tool serves a specific purpose in maintaining high code standards.
 
 ---
 
-## 1. Black - Code Formatter
+## Black - Code Formatter
 
 ### What it does
 
-Black is an opinionated code formatter that automatically formats Python code to ensure consistent style across the entire codebase.
+Black is a code formatter that automatically formats Python code to ensure consistent style across the entire codebase.
 
 **Key Features:**
 
@@ -49,7 +62,7 @@ black --check src/
 
 ---
 
-## 2. Ruff - Fast Python Linter
+## Ruff - Fast error catcher and debugger
 
 ### What it does
 
@@ -93,7 +106,7 @@ ruff check --show-source src/
 
 ---
 
-## 3. MyPy - Static Type Checker
+## MyPy - Static Type Checker
 
 ### What it does
 
@@ -130,16 +143,6 @@ mypy --strict src/
 mypy --show-error-codes src/
 ```
 
-### Type Hints Example
-
-```python
-def load_data(file_path: str, sep: str = ",") -> pd.DataFrame:
-    """Load data from CSV file."""
-    return pd.read_csv(file_path, sep=sep)
-```
-
----
-
 ## Integration & Workflow
 
 ### Configuration Files
@@ -154,28 +157,6 @@ select = ["F", "B", "UP", "I"]  # Bug detection only
 ignore = ["E", "W"]                # Formatting handled by Black
 ```
 
-#### `pyproject.toml` - Black & MyPy Configuration
-
-```toml
-[tool.black]
-line-length = 88
-
-[tool.mypy]
-python_version = "3.13"
-strict = false
-```
-
-### Pre-commit Hooks (Optional)
-
-Set up Git hooks to run these tools automatically before commits:
-
-```bash
-pip install pre-commit
-pre-commit install
-```
-
-Add `.pre-commit-config.yaml`
-
 **Order matters:** Black runs first to format code, then Ruff checks for bugs.
 
 ### CI/CD Integration
@@ -186,11 +167,6 @@ Add to your CI/CD pipeline:
 black --check src/
 ruff check src/       # Bug detection only
 mypy src/
-
-# Fix issues automatically
-black src/            # Handles all formatting
-ruff check --fix src/ # Fixes bugs and imports only
-mypy src/             # Type checking (read-only)
 ```
 
 **Order matters:** Always run Black first, then Ruff, then MyPy.
@@ -221,14 +197,6 @@ alias lint="black src/ && ruff check --fix src/ && mypy src/"
 ```
 
 **Remember:** Black handles ALL formatting, Ruff handles bugs only.
-
-### Installation
-
-```bash
-pip install black ruff mypy
-```
-
----
 
 ## Best Practices
 
@@ -287,5 +255,5 @@ x = func()  # type: ignore[return-value]
 
 ---
 
-**Last Updated:** 2026-09-01  
-**Maintainer:** Adamu Joseph Ohigwere
+**Last Updated:** 12th-11-2026
+**Maintainer:** Joseph Ohigwere Adamu

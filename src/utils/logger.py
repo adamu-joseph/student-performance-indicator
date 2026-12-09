@@ -64,18 +64,35 @@ class JsonFormatter(logging.Formatter):
         }
 
         if record.exc_info:
-            # payload["exception"] = self.formatException(record.exc_info)
             exc_type, exc_value, exc_tb = record.exc_info
 
-            tb = traceback.extract_tb(exc_tb)
-            last_frame = tb[-1] if tb else None
+            # Extract all frames from the traceback
+            tb_frames = traceback.extract_tb(exc_tb)
+
+            # Find the FIRST frame from user code (top-down search)
+            user_frame = None
+            for frame in tb_frames:
+                # Look for frames from the user's project directory
+                # Skip site-packages, standard library, and built-in modules
+                if (
+                    "site-packages" not in frame.filename
+                    and "\\Lib\\" not in frame.filename  # Windows stdlib
+                    and "/lib/" not in frame.filename  # Unix stdlib
+                    and "<" not in frame.filename  # Skip <string>, <stdin>, etc.
+                    and "logging" not in frame.filename
+                ):
+                    user_frame = frame
+                    break
+
+            # Fallback to the last frame if no user frame found
+            relevant_frame = user_frame or (tb_frames[-1] if tb_frames else None)
 
             payload["exception"] = {
                 "type": exc_type.__name__ if exc_type else None,
                 "message": str(exc_value) if exc_value else None,
-                "file": last_frame.filename if last_frame else None,
-                "line_no": last_frame.lineno if last_frame else None,
-                "function": last_frame.name if last_frame else None,
+                "file": relevant_frame.filename if relevant_frame else None,
+                "line_no": relevant_frame.lineno if relevant_frame else None,
+                "function": relevant_frame.name if relevant_frame else None,
             }
 
         if record.stack_info:

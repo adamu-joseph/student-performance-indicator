@@ -1,0 +1,53 @@
+{
+  "output_dir": "artifacts/reports/cleaning",
+  "original_shape": [
+    6607,
+    20
+  ],
+  "cleaned_shape": [
+    6607,
+    20
+  ],
+  "rows_removed": 0,
+  "missing_values_handled": {
+    "Teacher_Quality": {
+      "strategy": "mode",
+      "missing_count": 78,
+      "imputed": 78
+    },
+    "Parental_Education_Level": {
+      "strategy": "mode",
+      "missing_count": 90,
+      "imputed": 90
+    },
+    "Distance_from_Home": {
+      "strategy": "mode",
+      "missing_count": 67,
+      "imputed": 67
+    }
+  },
+  "duplicates_removed": 0,
+  "outliers_handled": {
+    "method": "cap",
+    "columns_processed": {
+      "Hours_Studied": {
+        "method": "cap",
+        "count": 43,
+        "lower_bound": 4.0,
+        "upper_bound": 36.0
+      },
+      "Tutoring_Sessions": {
+        "method": "cap",
+        "count": 430,
+        "lower_bound": -0.5,
+        "upper_bound": 3.5
+      }
+    }
+  },
+  "types_corrected": {},
+  "cleaning_summary": "235 missing values imputed; 473 outliers handled",
+  "post_validation": {
+    "rows_retained": 6607,
+    "meets_minimum_threshold": true
+  }
+}

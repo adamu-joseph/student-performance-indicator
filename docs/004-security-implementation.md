@@ -1,5 +1,17 @@
 # Security Implementation
 
+Status: Accepted
+
+## Table of Contents
+
+1. [Overview](#overview)
+2. [Bandit](#1-bandit---code-security-scanner)
+3. [Pip-audit](#2-pip-audit---dependency-vulnerability-scanner)
+4. [Integration/Workflow](#integration--workflow)
+5. [Best practices](#best-practices)
+6. [Security Checklist](#security-checklist)
+7. [Resources](#resources)
+
 This document outlines the security tools and practices for the **Student Performance Indicator** project. We use industry-standard security scanners to identify and prevent vulnerabilities before they reach production.
 
 ## Overview
@@ -147,46 +159,14 @@ Vulnerability: CVE-2020-36242
 
 ### Pre-commit Configuration
 
-Both security tools are integrated into `.pre-commit-config.yaml`:
-
-```yaml
-- repo: https://github.com/PyCQA/bandit
-  rev: 1.7.10
-  hooks:
-    - id: bandit
-      # Runs automatically on every commit
-
-- repo: local
-  hooks:
-    - id: pip-audit
-      name: pip-audit
-      entry: pip-audit
-      args: ["--skip-editable"]
-      language: system
-      pass_filenames: false
-      stages: [pre-push]  # Runs on git push only
-```
-
-**Note:** pip-audit runs on pre-push (before pushing to remote), while Bandit runs on every commit.
+Both security tools are integrated into the [pre-commit config](../.pre-commit-config.yaml)
 
 ### Development Workflow
 
 #### For Individual Developers
 
-1. **Before committing:**
-   ```bash
-
-   # Pre-commit hooks run automatically
-   # Bandit scans for code vulnerabilities
-   git add .
-   git commit -m "feature: add data processing"  # Bandit runs here
-   ```
-
-2. **Before pushing:**
-   ```bash
-   # pip-audit runs automatically on pre-push
-   git push origin feature-branch  # pip-audit runs here
-   ```
+1. **Before pushing:**
+  pre-commit hook is set to run on pre-push
 
 3. **Manual checks:**
    ```bash
@@ -296,7 +276,8 @@ except Exception:
 
 #### Configuration File
 
-Create `.bandit` to skip certain checks:
+Create `.bandit` or write bandit config in pyproject to skip certain checks:
+for `.bandit`:
 ```json
 {
   "exclude_dirs": ["tests", "docs"],
@@ -304,6 +285,8 @@ Create `.bandit` to skip certain checks:
   "skips": []
 }
 ```
+
+Note: This project uses pyproject to configure linting and security tools except `pip-audit`  
 
 ### Handling pip-audit Issues
 
@@ -356,17 +339,5 @@ Before deploying to production:
 
 ---
 
-## Installation
-
-```bash
-# Install security tools
-pip install bandit pip-audit
-
-# Or from requirements
-pip install -r requirements.txt
-```
-
----
-
-**Last Updated:** 2026-09-01  
-**Maintainer:** Adamu Joseph Ohigwere
+**Last Updated:** 12th-11-2026 
+**Maintainer:** Joseph Ohigwere Adamu

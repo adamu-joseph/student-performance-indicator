@@ -1,5 +1,9 @@
 # Ignored security findings: Click
 
+Status: Accepted
+
+## Context
+
 This project currently pins `click==8.2.1` in [requirements.txt](../requirements.txt), but `pip-audit` still reports a Click advisory as ignored.
 
 ## Why the report is being ignored
@@ -33,3 +37,6 @@ The repository should revisit this finding when ZenML publishes a compatible Cli
 - `click==8.2.1` is explicitly pinned in [requirements.txt](../requirements.txt)
 - `zenml==0.96.3` is also present in [requirements.txt](../requirements.txt)
 - the current project position is to treat this as an upstream dependency constraint until the toolchain is updated
+
+**Last updated**: 21st November, 2026
+**Maintainer**: Joseph Ohigwere Adamu

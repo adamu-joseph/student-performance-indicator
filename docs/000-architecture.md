@@ -1,17 +1,18 @@
 # Architecture & Project Structure
 
+Status: Accepted
+
 ## Table of Contents
 
 1. [Project Overview](#project-overview)
 2. [Project Structure](#project-structure)
-3. [Key Components](#key-components)
-4. [Workflow & Pipeline](#workflow--pipeline)
+3. [Workflow & Pipeline](#workflow--pipeline)
 
 ---
 
 ## Project Overview
 
-The **Student Performance Indicator** is a machine learning project designed to predict and analyze student performance. It uses a complete ML pipeline that includes data ingestion, transformation, model training, and prediction capabilities.
+The **Student Performance Indicator** is a machine learning project designed to predict and analyze student performance. It uses a complete ML pipeline that includes data ingestion, cleaning, validation, transformation, model training, evaluation and prediction capabilities.
 
 > Find the problem statement at [problem statement](./001-problem-definition.md)
 
@@ -20,7 +21,6 @@ The **Student Performance Indicator** is a machine learning project designed to 
 - End-to-end ML pipeline implementation
 - Exploratory Data Analysis (EDA) via Jupyter notebooks
 - Multiple data transformation strategies
-- CatBoost model training and evaluation
 - Prediction pipeline for inference
 - Modular, extensible architecture
 
@@ -54,5 +54,5 @@ Main pipeline uses the CRISP-DM framework for implementaion
 
 ---
 
-**Last Updated:** 2026-09-01  
-**Maintainer:** Adamu Joseph Ohigwere
+**Last Updated:** 10th-11-2026  
+**Maintainer:** Joseph Ohigwere Adamu

@@ -1,6 +1,6 @@
 # MLOps Design
 
-Status: Not Accepted
+Status: Accepted
 
 ## Table of Contents
 
@@ -34,6 +34,14 @@ MLflow will be integrated with ZenML and used for:
 - Model versioning
 - Model registry
 
+The `model_training_step` uses the active stack's MLflow experiment tracker to
+record the training configuration, each trained model's parameters and metrics,
+and the selected model artifact. It registers the selected model under
+`registry_model_name` from `config/model_training_config.yaml`; each successful
+pipeline run creates a new model version. When the active tracker uses its
+local file-store fallback, `run_pipeline.py` enables MLflow's compatibility
+opt-in. A database-backed tracking URI is recommended for production.
+
 All machine learning workflows must be executed through ZenML pipelines.
 
 ## MLops Processes
@@ -52,7 +60,7 @@ All machine learning workflows must be executed through ZenML pipelines.
 
 #### 1. Data Ingestion, Labeling and Validation
 
-- Collect raw data from device, or KAGGLE if kaggle selected download using the url provided.  
+- Collect raw data from device. 
 - Clean, annotate, and version datasets.
 - **Output:** versioned datasets ready for feature engineering.
 
@@ -121,14 +129,14 @@ Each stage of the workflow will be implemented as an independent and reusable Ze
 
 ZenML is the backbone of the project.
 
-It should manage
+It should manage:
 
-pipeline execution
-step orchestration
-artifact tracking
-lineage
-caching
-reproducibility
+- pipeline execution
+- step orchestration
+- artifact tracking
+- lineage
+- caching
+- reproducibility
 
 Every operation should be a ZenML Step.
 
@@ -299,5 +307,5 @@ Every model version must be traceable to:
 - Learning curve for ZenML and MLflow
 - Longer initial project setup time
 
-**Last Updated:** 2026-09
-**Maintainer:** Adamu Joseph Ohigwere
+**Last Updated:** 7th-12-2026
+**Maintainer:** Joseph Ohigwere Adamu

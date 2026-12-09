@@ -20,29 +20,36 @@ requires-python = ">=3.13,<3.14"
 dependencies = [
     "numpy",
     "pandas",
+    "mlflow",
     "matplotlib",
     "seaborn",
     "scikit-learn",
-    "xgboost",
-    "catboost",
     "setuptools",
     "wheel",
     "openpyxl",
     "optuna",
-    "dill",
     "python-dotenv",
+    "zenml",
+    "zenml[server]",
+    "zenml[local]",
+    "sqlalchemy-utils",
+    "sqlmodel",
+    "passlib",
+    "ipykernel",
+    "types-requests",
+]
+
+[project.optional-dependencies]
+dev = [
     "black",
     "ruff",
     "mypy",
     "pre-commit",
     "types-PyYAML",
     "pytest",
+    "pytest-cov",
     "bandit",
     "pip-audit",
-    "zenml",
-    "ipykernel",
-    "types-requests",
-    "mlflow"
 ]
 
 [tool.black]
@@ -86,11 +93,18 @@ severity_level = "medium"
 testpaths = [
     "tests"
 ]
+addopts = ["-v", "--strict-markers", "--tb=short", "--color=yes", 
+    "--cov=student-performance-indicator", "--cov-report=term-missing",
+    "--junitxml=artifacts/reports/test-results.xml", "--cov-report=html:artifacts/reports/coverage"]
 
-[tool.pip-audit]
-# pip-audit configuration for dependency vulnerability scanning
-# Add CVE IDs to ignore if necessary
-skip-editable = true  # Skip checking editable installations
-skip-wheels = false  # Check wheel distributions
-skip-dirs = ["tests", "docs", "code-images"]  # Directories to skip
-desc = true  # Show detailed vulnerability descriptions
+[tool.coverage.run]
+branch = true
+source = ["student-performance-indicator"]
+
+[tool.coverage.report]
+show_missing = true
+skip-covered = true
+
+pythonpath = [
+    "src"
+]

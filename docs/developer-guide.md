@@ -1,5 +1,7 @@
 # Developer Guide
 
+Status: Accepted
+
 Quick technical setup guide for the **Student Performance Indicator** project.
 
 ## Table of Contents
@@ -18,6 +20,67 @@ Quick technical setup guide for the **Student Performance Indicator** project.
 
 ## Development Setup
 
+### Developer installation
+
+1. **Install pre commit hooks**
+
+   ```bash
+   pre-commit install --hook-type pre-push
+   ```
+
+   Run the pre-push checks without pushing:
+
+   ```bash
+   pre-commit run --hook-stage pre-push --all-files
+   ```
+
+   Keep remote hooks' manifest-defined languages so pre-commit can provision their environments.
+
+2. **Set up zenml and mlflow**
+
+   ```bash
+   zenml init
+   zenml --version
+   docker run -it -d -p 8080:8080 --name zenml-server zenmldocker/zenml-server:[version]
+   zenml login http://localhost:8080
+
+   zenml stack describe
+   
+   # Integrate mlflow
+   zenml integration export-requirements mlflow --output-file mlflow_reqs.txt
+
+   # 2. Install them directly using pip
+   pip install -r mlflow_reqs.txt
+
+   # 3. Clean up the temporary requirements file
+   Remove-Item mlflow_reqs.txt
+
+   # Confirm mlflow has a checkmark
+   zenml integration list
+
+   # Register the experiment tracker, and model registry
+   zenml experiment-tracker register mlflow_tracker --flavor=mlflow
+   zenml model-registry register mlflow_registry --flavor=mlflow
+
+   # Set stack
+   zenml stack register spi-stack `
+      -o default `
+      -a default `
+      -e mlflow_tracker `
+      -r mlflow_registry `
+      --set `
+
+   # Open ui for mlflow
+   mlflow ui --backend-store-uri <path_to_mlflow_db> # You can get the path from zenml dashboard.
+
+   ```
+
+### Orchestration and design
+
+- Use zenml automatic artifact management with steps returned values
+
+> Get the [Mlops architecture](./007-mlops-architecture.md)
+
 ### Code Quality
 
 - Follow PEP 8 style guidelines
@@ -26,8 +89,9 @@ Quick technical setup guide for the **Student Performance Indicator** project.
 - Keep functions and classes focused and modular
 - Use object-oriented programming as the programming paradigm to keep code clean and modular
 - Use configuration-driven architecture to ensure reusability
+- Write understandable logging at each stage to capture the process and ensure bug fix is less stressful
 
-> Get the tools documentation at [code quality implementation](./003-code-quality-implementation.md)
+> Get the linting tools documentation at [code quality implementation](./003-code-quality-implementation.md)
 
 ### Coding Patterns
 
@@ -49,16 +113,22 @@ These patterns are established across the codebase — follow them when writing 
 - Use pip-audit to detect vulnerable dependency versions before release
 - Fix security issues promptly and review findings before merging
 
-> Get the tools documentation at [security implementation](./004-security-implementation.md)
+> Get the security tools documentation at [security implementation](./004-security-implementation.md)
+
+**Note:** Find ignored security vulns at [Ignored security vulns](./010-ignored-security-vulns.md)
 
 ### Testing
 
 - Use pytest for unit and integration testing across the project
 - Write clear tests for data processing, model logic, and regression prevention
 
-> Get the tools documentation at [testing implementation](./005-testing-implementation.md)
+> Get the testing tools documentation at [test implementation](./005-testing-implementation.md)
+
+### Logging implementation
+
+> Get the logging implementation doc at [Logging Implementation](./009-logging-implementation.md)
 
 ---
 
-**Last Updated:** 2026-09
-**Maintainer:** Adamu Joseph Ohigwere
+**Last Updated:** 13th-11-2026
+**Maintainer:** Joseph Ohigwere Adamu

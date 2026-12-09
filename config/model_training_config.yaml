@@ -1,0 +1,57 @@
+config:
+  experiment_name: student_performance_prediction
+  registry_model_name: student_performance_prediction
+  random_state: 42
+  cv_folds: 5
+  n_jobs: -1  # Use all CPU cores
+  use_random_search: true  # Enable RandomizedSearchCV for hyperparameter tuning
+  n_iter: 20  # Number of parameter settings sampled in RandomizedSearchCV
+  verbose: 1  # Verbosity level for RandomizedSearchCV
+
+# Models to train and their hyperparameters
+models:
+  active_models:
+    - linear_regression
+
+  settings:
+    linear_regression:
+      fit_intercept: true  # Whether to calculate the intercept for the model
+      copy_X: true  # If True, X will be copied; else, it may be overwritten
+      n_jobs: -1  # Number of jobs to use for computation (-1 = all processors)
+      positive: false  # When True, forces coefficients to be positive
+
+    knn_regression:
+      n_neighbors: 5
+      weights: uniform  # 'uniform' or 'distance'
+      algorithm: auto  # 'auto', 'ball_tree', 'kd_tree', 'brute'
+      leaf_size: 30
+      p: 2  # 2 for euclidean distance
+      n_jobs: -1
+
+  # Hyperparameter search spaces for RandomizedSearchCV
+  search_spaces:
+    linear_regression:
+      fit_intercept: [true, false]
+      positive: [true, false]
+
+    knn_regression:
+      n_neighbors: [3, 5, 7, 9, 11, 15, 20]
+      weights: [uniform, distance]
+      algorithm: [auto, ball_tree, kd_tree, brute]
+      leaf_size: [10, 20, 30, 40, 50]
+      p: [1, 2]  # 1 for manhattan, 2 for euclidean
+
+# Evaluation metrics
+metrics:
+  primary: r2_score  # Primary metric for model selection
+  track:
+    - r2_score
+    - mean_absolute_error
+    - mean_squared_error
+    - root_mean_squared_error
+
+# Model selection
+selection:
+  criterion: r2_score  # Select best model based on this metric
+  higher_is_better: true
+  min_improvement: 0.01  # Minimum improvement to consider a model better

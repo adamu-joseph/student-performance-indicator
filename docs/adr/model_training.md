@@ -1,0 +1,356 @@
+# Model Training Architecture
+
+Status: Implemented
+
+## Context
+The student performance prediction system requires a robust model training pipeline to train multiple regression models, evaluate their performance, and select the best performer based on configured criteria. The training process must handle model initialization, fitting, prediction, metric calculation, cross-validation, and model selection while maintaining reproducibility and traceability.
+
+The model training pipeline must integrate seamlessly with ZenML's artifact management system, following the project's established architecture: **configuration → component → step → pipeline**.
+
+## Decision
+Implement a modular, focused model training process using ZenML pipeline orchestration. Each layer has a single, well-defined responsibility, and artifacts (arrays, models, metrics) flow automatically through ZenML's artifact store without manual file I/O.
+
+## Architecture
+
+### Layer 1: Configuration (`config/model_training_config.yaml`)
+
+**Purpose**: Define model hyperparameters, evaluation metrics, and selection criteria
+
+**Responsibilities**:
+- Define experiment settings (name, random seed, CV folds, parallelism)
+- Specify default model hyperparameters for each algorithm
+- **Define hyperparameter search spaces for RandomizedSearchCV**
+- Configure RandomizedSearchCV settings (n_iter, verbose, use_random_search)
+- Configure evaluation metrics to track
+- Set model selection criterion and direction (higher/lower is better)
+- Define minimum improvement threshold for model comparison
+
+### Layer 2: Component (`components/model_trainer.py`)
+
+**Purpose**: Encapsulate model training, evaluation, and selection logic in reusable, testable classes
+
+**Classes**:
+
+#### `ModelTrainingConfig` (Frozen Dataclass)
+- Immutable configuration loaded from YAML
+- Validates config file structure on load
+- Provides type-safe access to training parameters
+- **Fields**:
+  - `experiment_name`, `random_state`, `cv_folds`, `n_jobs`
+  - `use_random_search`, `n_iter`, `verbose` (RandomizedSearchCV settings)
+  - `active_models` (tuple of model keys to train)
+  - `models_settings` (dict of model name → default hyperparameters)
+  - `search_spaces` (dict of model name → hyperparameter distributions)
+  - `metrics` (dict with primary metric and tracked metrics)
+  - `selection_criterion`, `higher_is_better`, `min_improvement`
+
+#### `ModelTrainer` (Trainer Class)
+- **`__init__(config: ModelTrainingConfig)`**: Initialize with validated config, stores `best_params` dict
+- **Public methods** (orchestration):
+  - **`initialize_models() -> dict[str, Any]`**: Initialize all configured models
+  - **`evaluate_model(model_name, model, model_key, x_train, y_train, x_test, y_test) -> tuple[model, dict]`**: Orchestrate evaluation with optional hyperparameter tuning
+  - **`train_all_models(x_train, y_train, x_test, y_test) -> dict[str, dict[str, float]]`**: Train all models with tuning, collect metrics
+  - **`select_best_model() -> tuple[str, Any, dict[str, float]]`**: Select best based on criterion
+
+- **6 Private methods** (single-responsibility):
+  - **`_get_param_distribution(model_key) -> dict | None`**: Get hyperparameter search space for model
+  - **`_fit_model(model, x_train, y_train) -> model`**: Fit model on training data
+  - **`_predict(model, x) -> np.ndarray`**: Generate predictions
+  - **`_calculate_metrics(y_true, y_pred, prefix) -> dict`**: Calculate regression metrics
+  - **`_cross_validate(model, x_train, y_train) -> dict`**: Perform k-fold cross-validation with proper metric mapping
+  - **`_evaluate_predictions(y_train, y_train_pred, y_test, y_test_pred) -> dict`**: Orchestrate metric calculation
+
+**Design Principles**:
+- Each method has single, clear responsibility
+- Methods are focused
+- No side effects (no file I/O, models returned, not saved)
+- Returns metrics and models - caller decides action
+- Private methods build results, public methods orchestrate
+
+**Training Results Structure**:
+```python
+{
+    "LinearRegression": {
+        "train_r2": 0.85,
+        "train_mae": 5.2,
+        "train_mse": 45.3,
+        "train_rmse": 6.7,
+        "test_r2": 0.82,
+        "test_mae": 5.8,
+        "test_mse": 52.1,
+        "test_rmse": 7.2,
+        "cv_r2_mean": 0.81,
+        "cv_r2_std": 0.03,
+    },
+    "KNNRegression": {...},
+}
+```
+
+### Layer 3: Steps (`steps/model_training_step.py`)
+
+**Purpose**: Wrap component logic in ZenML steps for pipeline orchestration
+
+**Steps**:
+
+#### `model_training_config_step(config_path?) -> ModelTrainingConfig`
+- Loads model training configuration from YAML
+- Returns validated config as ZenML artifact
+- Handles file not found and parsing errors
+- Uses default config path if not provided
+
+#### `model_training_step(x_train, x_test, y_train, y_test, config) -> tuple[3 artifacts]`
+- Takes array artifacts directly from feature engineering step
+- Initializes `ModelTrainer(config)` component
+- Orchestrates full training pipeline:
+  1. Initialize all configured models (LinearRegression, KNNRegression)
+  2. Train each model with k-fold cross-validation
+  3. Evaluate models using MAE, MSE, RMSE, and R² metrics
+  4. Select the best model based on configured criterion
+  5. Log summary of all models with metrics
+- Returns 3 artifacts:
+  - `best_model` (fitted sklearn model instance)
+  - `best_model_name` (str)
+  - `training_results` (dict[str, dict[str, float]])
+- **No file loading** - receives arrays as artifacts
+- **No file saving** - returns model and metrics, ZenML handles storage
+
+#### `save_training_report_step(training_results, best_model_name, output_dir?) -> Path`
+- **Optional step** for human readability
+- Saves training results as formatted JSON
+- Includes best model name and all model metrics
+- Returns path to JSON file
+- The results dict is already stored by ZenML as artifact
+- This provides a convenient JSON export for inspection
+- Default output: `artifacts/reports/training/training_report.json`
+
+**Key Design Decisions**:
+- Steps receive and return **actual artifacts** (arrays, models, dicts), not paths
+- ZenML automatically serializes and stores all artifacts
+- Fitted models are ready for immediate use in evaluation/deployment
+- Steps focus on orchestration, not I/O
+
+### Layer 4: Pipeline (`pipeline/train_pipeline.py`)
+
+**Purpose**: Orchestrate model training steps in the training pipeline
+
+## Training Process
+
+### 1. Model Initialization
+- **Supported Models**: LinearRegression, KNNRegression
+- **Initialization**: Models instantiated with hyperparameters from config
+- **Storage**: Models stored in `self.models` dictionary
+- **Logging**: Each model initialization logged with parameters
+
+### 2. Model Training
+- **Method**: `train_all_models(x_train, y_train, x_test, y_test)`
+- **Process**:
+  1. Iterate through all initialized models
+  2. Call `evaluate_model()` for each
+  3. Collect metrics in results dictionary
+  4. Handle training failures gracefully (store error in results)
+  5. Log each model's performance
+- **Output**: Dictionary mapping model names to metrics
+
+### 3. Model Evaluation (per model)
+- **Method**: `evaluate_model(model_name, model, model_key, x_train, y_train, x_test, y_test)`
+- **Pipeline**:
+  1. **Hyperparameter Tuning** (if enabled):
+     - Check if `use_random_search=True` in config
+     - Get hyperparameter search space for model
+     - Run RandomizedSearchCV with configured n_iter and cv_folds
+     - Use best estimator from search
+     - Store best parameters in `self.best_params`
+  2. **Fit**: Train model on training data (or use best model from search)
+  3. **Predict Train**: Generate predictions on training set
+  4. **Predict Test**: Generate predictions on test set
+  5. **Calculate Train Metrics**: R², MAE, MSE, RMSE
+  6. **Calculate Test Metrics**: R², MAE, MSE, RMSE
+  7. **Cross-Validate**: 5-fold CV on final model
+  8. **Combine**: Merge train, test, and CV metrics
+  9. **Return**: Tuple of (fitted_model, metrics_dict)
+
+### 4. Metrics Calculation
+- **R² Score**: Coefficient of determination (goodness of fit)
+- **MAE**: Mean Absolute Error (average absolute difference)
+- **MSE**: Mean Squared Error (average squared difference)
+- **RMSE**: Root Mean Squared Error (square root of MSE)
+- **CV R² Mean**: Average R² across CV folds
+- **CV R² Std**: Standard deviation of R² across CV folds
+
+### 5. Hyperparameter Tuning with RandomizedSearchCV
+- **Enabled**: Controlled by `use_random_search` flag in config (default: true)
+- **Method**: RandomizedSearchCV for efficient hyperparameter search
+- **Iterations**: Configurable via `n_iter` (default: 20 random combinations)
+- **Search Spaces**: Defined per model in `config.models.search_spaces`
+- **Scoring**: Uses primary metric from config (r2_score, mae, mse, rmse)
+- **Cross-Validation**: Uses configured `cv_folds` during search
+- **Parallelism**: Uses all CPU cores (`n_jobs=-1`)
+- **Reproducibility**: Fixed `random_state` ensures deterministic search
+- **Output**: Best estimator and best parameters stored
+- **Logging**: Logs best parameters and best score for each model
+- **Fallback**: If no search space defined, uses default parameters
+
+**Search Process**:
+1. Sample `n_iter` random combinations from search space
+2. For each combination:
+   - Train model with those hyperparameters
+   - Evaluate with k-fold cross-validation
+   - Record mean CV score
+3. Select combination with best CV score
+4. Refit model on full training set with best hyperparameters
+5. Return best estimator for final evaluation
+
+### 6. Cross-Validation
+- **Folds**: 5-fold cross-validation (configurable)
+- **Scoring**: Configurable primary metric (r2, mae, mse, rmse)
+- **Metric Mapping**: Automatically maps to sklearn scoring strings (e.g., "neg_mean_absolute_error")
+- **Parallelism**: Uses all CPU cores (`n_jobs=-1`)
+- **Error Handling**: Returns zero mean/std on failure
+- **Purpose**: Assess model stability and generalization
+- **Applied Twice**: During RandomizedSearchCV and on final model
+
+### 7. Model Selection
+- **Method**: `select_best_model()`
+- **Criterion**: Configurable (default: `test_r2_score`)
+- **Direction**: Configurable (higher_is_better: true/false)
+- **Filter**: Excludes models with "error" in results
+- **Selection**: Argmax/argmin based on criterion and direction
+- **Output**: Tuple of (best_model_name, best_model_instance, best_metrics)
+- **Error Handling**: Raises ValueError if no valid models
+- **Note**: Best model instance includes tuned hyperparameters from RandomizedSearchCV
+
+### 8. Report Generation
+- **Format**: JSON
+- **Location**: `artifacts/reports/training/training_report.json`
+- **Contents**:
+  ```json
+  {
+    "best_model": "LinearRegression",
+    "models": {
+      "LinearRegression": {
+        "train_r2": 0.85,
+        "test_r2": 0.82,
+        "cv_r2_mean": 0.81,
+        ...
+      },
+      "KNNRegression": {...}
+    }
+  }
+  ```
+
+## Error Handling
+
+**Configuration Errors**:
+- FileNotFoundError: Config file not found
+- ValueError: Invalid YAML syntax or missing required fields
+- ValueError: Unknown model type in config
+
+**Training Errors**:
+- Exception: Individual model training failure (caught, logged, stored in results)
+- ValueError: No models successfully trained (raised by `select_best_model()`)
+- ValueError: All models failed training (raised by `select_best_model()`)
+
+**Exception Flow**:
+```
+Component → Returns metrics dict or stores {"error": str(exc)} per model
+     ↓
+Step → Logs model failures as warnings, propagates ValueError for critical errors
+     ↓
+Pipeline → Catches exceptions, logs error, halts execution
+```
+
+**Graceful Degradation**:
+- Individual model failures don't halt training pipeline
+- Other models continue training
+- Selection step validates at least one model succeeded
+- Cross-validation failures return zero mean/std (model still usable)
+
+## Consequences
+
+### Positive
+- **Modular**: Each evaluation sub-task has dedicated method (11-47 lines)
+- **Artifact-native**: Full integration with ZenML's artifact management
+- **No manual I/O**: ZenML handles all serialization and storage
+- **Type-safe**: Frozen dataclasses provide compile-time guarantees
+- **Focused components**: Single-responsibility methods
+- **Traceable**: All artifacts versioned and tracked by ZenML
+- **Reproducible**: Fixed random seed ensures deterministic results
+- **Extensible**: Easy to add new models to config
+- **Resilient**: Individual model failures don't halt pipeline
+- **Cross-validated**: CV provides stability assessment
+- **Configurable**: All parameters externalized to YAML
+- **Human-readable**: Optional JSON report for external inspection
+
+### Negative
+- **Limited model library**: Only LinearRegression and KNNRegression (hardcoded)
+- **RandomizedSearchCV compute cost**: Hyperparameter tuning adds training time (n_iter × cv_folds × model fits)
+- **No early stopping**: Training continues even if models converge
+- **Memory constraints**: Loads entire dataset into memory (no streaming)
+- **No feature importance**: Trained models don't log feature importance
+- **Fixed CV strategy**: Only k-fold CV supported (no stratified, time-based, etc.)
+- **Single metric selection**: Only one criterion for model selection
+
+## Assumptions
+
+1. **Array artifact flow**: Feature engineering step returns `np.ndarray` artifacts, not paths
+2. **Model serialization**: ZenML can serialize sklearn model objects (LinearRegression, KNNRegressor)
+3. **Fitted model persistence**: Fitted models in `self.models` remain fitted after `train_all_models()` completes
+4. **Selection criterion validity**: Configured criterion (`r2_score`) exists in computed metrics
+5. **Random state reproducibility**: Fixed `random_state=42` ensures deterministic splits and CV folds
+6. **Cross-validation scoring**: Uses R² score for CV (configured as `scoring="r2"`)
+7. **Model instance reuse**: Best model instance returned is the same instance in `self.models`
+8. **No data leakage**: CV performed only on training data, not test data
+9. **Numeric target**: All metrics assume continuous numeric target (regression)
+10. **Test set independence**: Test set not used for model selection (only test metrics reported)
+11. **Pipeline execution order**: Training occurs after feature engineering completes
+12. **Artifact availability**: Next step (model evaluation) can access returned artifacts
+
+## Future Enhancements
+
+1. Add support for more models (Random Forest, Gradient Boosting, XGBoost, LightGBM)
+2. ~~Implement hyperparameter tuning with GridSearchCV or RandomizedSearchCV~~ ✅ **IMPLEMENTED**
+3. Add GridSearchCV as alternative to RandomizedSearchCV for exhaustive search
+4. Add MLflow Model Registry integration for model versioning and deployment
+4. Generate training report with visualizations (bar charts, scatter plots)
+5. Extract and log feature importance for interpretable models
+6. Add support for model ensembling (stacking, voting, blending)
+7. Implement custom scoring metrics (MAE, MAPE, R² adjusted)
+8. Add support for multi-objective optimization (Pareto front)
+9. Implement stratified CV for imbalanced datasets
+10. Add model calibration and confidence intervals
+11. Support incremental/online learning for large datasets
+12. Add learning curve visualization for training diagnostics
+13. Implement automated feature selection during training
+14. Add support for neural network models (scikit-learn MLPRegressor)
+15. Generate model cards with metadata and performance summary
+
+## Design Patterns Used
+
+1. **Frozen Dataclass**: Immutable configuration with `@dataclass(frozen=True)`
+2. **Factory Classmethod**: `from_yaml()` for config instantiation
+3. **Template Method**: `evaluate_model()` orchestrates sub-methods
+4. **Strategy Pattern**: Configurable model selection criterion
+5. **Chain of Responsibility**: Private methods build results sequentially
+6. **Facade Pattern**: `ModelTrainer` simplifies complex training workflow
+7. **Iterator Pattern**: `train_all_models()` iterates through model dictionary
+
+## Related Documents
+- `config/model_training_config.yaml` - Training configuration
+- `src/components/model_trainer.py` - Model training component implementation
+- `src/steps/model_training_step.py` - ZenML step definitions
+- `src/pipeline/train_pipeline.py` - Pipeline orchestration
+- `docs/adr/feature_engineering.md` - Upstream feature engineering architecture
+- `docs/adr/data_validation.md` - Upstream data validation architecture
+- `docs/adr/data_ingestion.md` - Data ingestion architecture
+- `docs/developer-guide.md` - Coding patterns and conventions
+- `docs/008-mlops-design.md` - MLOps architecture and ZenML integration
+
+## References
+- **sklearn Documentation**: Model APIs, metrics, cross-validation
+- **ZenML Documentation**: Step patterns, artifact management, model serialization
+- **MLflow Documentation**: Experiment tracking, model registry (future integration)
+
+---
+
+**Last Updated:** 24th November, 2026  
+**Maintainer:** Joseph Ohigwere Adamu

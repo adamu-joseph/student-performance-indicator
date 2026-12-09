@@ -1,5 +1,4 @@
 config:
-  input_dir: artifacts/data/processed
   output_dir: artifacts/data/features
   target_column: Exam_Score
   test_size: 0.2
@@ -23,10 +22,10 @@ encoding:
     Distance_from_Home: [Far, Moderate, Near]
 
   binary:
-    Extracurricular_Activities: [No, Yes]
-    Internet_Access: [No, Yes]
+    Extracurricular_Activities: ["No", "Yes"]
+    Internet_Access: ["No", "Yes"]
     School_Type: [Public, Private]
-    Learning_Disabilities: [No, Yes]
+    Learning_Disabilities: ["No", "Yes"]
     Gender: [Female, Male]
 
 # EDA found NaN groups in these columns score at or below the lowest named
@@ -38,7 +37,7 @@ imputation:
     - Distance_from_Home
 
 scaling:
-  method: RobustScaler
+  method: RobustScaler # Scaling method for numeric columns
   columns:
     - Hours_Studied
     - Attendance
