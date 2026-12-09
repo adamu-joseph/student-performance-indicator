@@ -25,9 +25,10 @@ from steps import (
     save_validation_report_step,
 )
 from utils.logger import get_logger
-
+from utils.utils import save_object
 logger = get_logger()
 
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 @pipeline(enable_cache=False)
 def train_pipeline(
@@ -151,6 +152,8 @@ def train_pipeline(
         data=cleaned_data, config=fe_config
     )
 
+    logger.info("Saving fitted preprocessor to artifacts directory")
+    save_object(file_path=PROJECT_ROOT / "artifacts" / "models" / "preprocessor.pkl", obj=preprocessor)
     # ============= Model Training Step ============
 
     logger.info("Registering Pipeline Step 7: Model Training")
@@ -171,6 +174,8 @@ def train_pipeline(
         y_test=y_test,
         config=training_config,
     )
+
+    save_object(file_path=PROJECT_ROOT / "artifacts" / "models" / f"model.pkl", obj=best_model)
 
     # Step 7.3: Save training report (optional JSON export)
     logger.info("Registering Pipeline Step 7.3: Saving Training Report to JSON")
