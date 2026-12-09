@@ -26,6 +26,7 @@ from steps.model_evaluation_step import (
     model_evaluation_step,
     save_evaluation_report_step,
 )
+from steps.model_persistence_step import save_model_artifacts_step
 from steps.model_training_step import (
     model_training_config_step,
     model_training_step,
@@ -47,6 +48,7 @@ __all__ = [
     "model_training_config_step",
     "model_training_step",
     "save_training_report_step",
+    "save_model_artifacts_step",
     "model_evaluation_config_step",
     "model_evaluation_step",
     "save_evaluation_report_step",
