@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar
+import time
 
 import numpy as np
 import yaml
@@ -403,7 +404,12 @@ class ModelTrainer:
                     return_train_score=True,
                 )
 
+                start_time = time.time()
+
                 random_search.fit(x_train, y_train)
+
+                end_time = time.time()
+                time_elapsed = end_time - start_time
 
                 # Use best estimator
                 model = random_search.best_estimator_
@@ -414,6 +420,7 @@ class ModelTrainer:
                     model_name=model_name,
                     best_params=best_params,
                     best_score=random_search.best_score_,
+                    time_elapsed=time_elapsed
                 )
 
                 # Store best parameters
@@ -423,11 +430,22 @@ class ModelTrainer:
                     "No search space defined, using default parameters",
                     model_name=model_name,
                 )
+                start_time = time.time()
+
                 model = self._fit_model(model, x_train, y_train)
+
+                end_time = time.time()
+                time_elapsed = end_time - start_time
         else:
             # Standard training without hyperparameter search
             self.logger.info("Training with default parameters", model_name=model_name)
+
+            start_time = time.time()
+
             model = self._fit_model(model, x_train, y_train)
+
+            end_time = time.time()
+            time_elapsed = end_time - start_time
 
         # Generate predictions
         y_train_pred = self._predict(model, x_train)
@@ -442,7 +460,7 @@ class ModelTrainer:
         cv_metrics = self._cross_validate(model, x_train, y_train)
 
         # Combine all metrics
-        metrics = {**prediction_metrics, **cv_metrics}
+        metrics = {"time_elapsed": time_elapsed, **prediction_metrics, **cv_metrics}
 
         return model, metrics
 
