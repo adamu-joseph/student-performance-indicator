@@ -122,8 +122,9 @@ Load the existing model artifacts once when the application starts. Validate inc
 - Log validation failures and prediction errors
 - Log prediction execution duration
 - Include request and prediction identifiers where available
-- Avoid logging sensitive student information unnecessarily
-- Use appropriate HTTP status codes:
+- Avoid logging sensitive student information
+- Use appropriate HTTP status codes.
+  Examples
   - `422`: Invalid request or validation failure
   - `503`: Prediction service or required model artifacts unavailable
   - `500`: Unexpected internal processing failure
@@ -144,13 +145,13 @@ Single-Student Request → Pydantic Validation → Prepare Input Data
                                                        ↓
                                             Pipeline-Level Validation
                                                        ↓
-                                              Preprocessor Transform
+                                            Preprocessor Transform data
                                                        ↓
-                                                Trained Model
+                                              Trained Model predicts
                                                        ↓
                                              Validate Prediction
                                                        ↓
-                                            Build API Response
+                                             Build API Response
                                                        ↓
                                   Prediction + Status + Prediction ID
                                            + Model Metadata
@@ -161,20 +162,17 @@ Single-Student Request → Pydantic Validation → Prepare Input Data
 ### Current Limitations
 
 1. **Prediction mode**: Supports single-student prediction only; batch prediction is outside the initial scope
-2. **Programming style**: Uses modular functions and pipeline orchestration; no object-oriented prediction workflow
-3. **Configuration**: YAML configuration is not used
-4. **Artifact loading**: Model and preprocessor are loaded once at application startup
-5. **Artifact compatibility**: The model must be used with its corresponding preprocessor
-6. **Preprocessing**: Prediction data must only be transformed; preprocessing must not be fitted again during inference
-7. **Recommendations**: Improvement recommendations are not included in the prediction response
-8. **Monitoring**: The monitoring scope has not yet been decided
-9. **API contract**: Exact endpoint path and complete request schema remain to be specified
+2. **Artifact loading**: Model and preprocessor are loaded once at application startup
+3. **Artifact compatibility**: The model must be used with its corresponding preprocessor
+4. **Preprocessing**: Prediction data must only be transformed; preprocessing must not be fitted again during inference
+5. **Recommendations**: Improvement recommendations are not included in the prediction response
+6. **Monitoring**: The monitoring scope has not yet been decided
+7. **API contract**: Exact endpoint path and complete request schema remain to be specified
 
 ## Consequences
 
 ### Positive
 
-- **Modularity**: Independent functions provide clear separation of responsibilities
 - **Consistency**: Reusing the fitted preprocessor preserves training-time transformations
 - **Efficiency**: Loading artifacts once at startup avoids repeated model-loading overhead
 - **Traceability**: Prediction IDs and model metadata make predictions identifiable
@@ -189,25 +187,13 @@ Single-Student Request → Pydantic Validation → Prepare Input Data
 - **Artifact update process**: A newly approved model may require application restart or a separately designed model-refresh mechanism
 - **Operational decisions outstanding**: Monitoring, deployment, security, and detailed testing requirements still need to be defined
 
-## Future Considerations
-
-1. Define the complete Pydantic request and response schemas, including field constraints
-2. Define the API endpoint path and API versioning strategy
-3. Decide on operational monitoring and ML monitoring, including data drift and model performance tracking
-4. Define unit, integration, API contract, and end-to-end testing requirements
-5. Define deployment, security, authentication, and rate-limiting requirements
-6. Define health and readiness endpoints, including behavior when model artifacts are unavailable
-7. Define how newly approved model versions are deployed and loaded by the running service
-8. Consider batch prediction as a future capability if required
-9. Consider a separate recommendation mechanism if improvement recommendations are to be returned to users
-
 ## Related Documents
 
 - `src/steps/` - Prediction pipeline step implementations
 - `src/pipeline/` - Prediction pipeline orchestration
-- `src/` - Existing model and preprocessing artifact retrieval components
-- `src/` - Existing centralized logging implementation
+- `artifacts/models` - Existing model and preprocessing artifact retrieval components
+- `src/utils/` - Existing centralized logging implementation
 - FastAPI application module - API routes, request schemas, startup lifecycle, and exception handling
 
-**Last Updated:** 25th-11-2026  
+**Last Updated:** 11th-12-2026  
 **Maintainer:** Joseph Ohigwere Adamu
