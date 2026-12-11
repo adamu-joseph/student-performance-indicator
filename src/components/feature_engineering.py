@@ -84,7 +84,9 @@ class FeatureEngineeringConfig:
             test_size=float(config_sections["config"]["test_size"]),
             random_state=int(config_sections["config"]["random_state"]),
             target_column=str(config_sections["config"].get("target_column", "")),
-            use_tutoring_pipeline=config_sections["config"].get("use_tutoring_pipeline"),
+            use_tutoring_pipeline=config_sections["config"].get(
+                "use_tutoring_pipeline"
+            ),
             ordinal_mappings=ordinal_mappings,
             nominal_mappings=nominal_mappings,
             binary_mappings=binary_mappings,
@@ -325,7 +327,10 @@ class FeatureEngineering:
             Transformer tuple (name, pipeline, columns) or None if no columns.
         """
 
-        if isinstance(self.config.use_tutoring_pipeline, bool) and self.config.use_tutoring_pipeline:
+        if (
+            isinstance(self.config.use_tutoring_pipeline, bool)
+            and self.config.use_tutoring_pipeline
+        ):
             numeric_cols = [
                 col
                 for col in self.config.scaling_columns
@@ -333,9 +338,7 @@ class FeatureEngineering:
             ]
         else:
             numeric_cols = [
-                col
-                for col in self.config.scaling_columns
-                if col in x_train.columns
+                col for col in self.config.scaling_columns if col in x_train.columns
             ]
 
         if not numeric_cols:
@@ -366,7 +369,7 @@ class FeatureEngineering:
         """
         if not self.config.use_tutoring_pipeline:
             return
-        
+
         if "Tutoring_Sessions" not in x_train.columns:
             self.logger.warning("Tutoring_Sessions column missing from training data")
             return None

@@ -420,7 +420,7 @@ class ModelTrainer:
                     model_name=model_name,
                     best_params=best_params,
                     best_score=random_search.best_score_,
-                    time_elapsed=time_elapsed
+                    time_elapsed=time_elapsed,
                 )
 
                 # Store best parameters

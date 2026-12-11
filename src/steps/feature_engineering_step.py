@@ -145,8 +145,7 @@ def feature_engineering_step(
             x_test_processed,
             y_train_array,
             y_test_array,
-            preprocessor
-            
+            preprocessor,
         )
 
     except ValueError as exc:
