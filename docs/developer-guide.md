@@ -42,7 +42,6 @@ Quick technical setup guide for the **Student Performance Indicator** project.
    zenml init
    zenml --version
    docker run -it -d -p 8080:8080 --name zenml-server zenmldocker/zenml-server:[version]
-   zenml login http://localhost:8080
 
    zenml stack describe
    
@@ -70,8 +69,15 @@ Quick technical setup guide for the **Student Performance Indicator** project.
       -r mlflow_registry `
       --set `
 
+   ```
+3. **Login to Dashboard**
+
+   ```
+   # Login to zenml dashboard
+      zenml login http://localhost:8080
+
    # Open ui for mlflow
-   mlflow ui --backend-store-uri <path_to_mlflow_db> # You can get the path from zenml dashboard.
+      mlflow ui --backend-store-uri <path_to_mlflow_db> # You can get the path from zenml dashboard.
 
    ```
 
