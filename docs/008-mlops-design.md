@@ -185,8 +185,7 @@ Information captured includes:
 
 - Experiment name
 - Run ID
-- Start time
-- End time
+- Elapsed Time
 - Run status
 - Training configuration
 - Source code version
@@ -221,7 +220,7 @@ Only validated models may be promoted to Production.
 
 #### Container Registry
 
-Docker Hub will be used to store Docker Images ensuring that pipelines run remotely and can run anyway.
+Docker Hub will be used to store Docker Images ensuring that pipelines run remotely and can run anywhere.
 This ensures pipeline execution is reproducible.
 
 #### Infrastructure

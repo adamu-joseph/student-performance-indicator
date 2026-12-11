@@ -1,8 +1,8 @@
 config:
-  output_dir: artifacts/data/features
   target_column: Exam_Score
   test_size: 0.2
   random_state: 42
+  use_tutoring_pipeline: false
 
 # Encoding mappings derived from EDA cardinality analysis.
 # Ordinal columns have a natural Low→Medium→High progression;

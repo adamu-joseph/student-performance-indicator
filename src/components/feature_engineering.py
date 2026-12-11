@@ -30,6 +30,7 @@ class FeatureEngineeringConfig:
     test_size: float
     random_state: int
     target_column: str
+    use_tutoring_pipeline: bool
     ordinal_mappings: dict[str, list[str]]
     nominal_mappings: dict[str, list[str]]
     binary_mappings: dict[str, list[str]]
@@ -83,6 +84,7 @@ class FeatureEngineeringConfig:
             test_size=float(config_sections["config"]["test_size"]),
             random_state=int(config_sections["config"]["random_state"]),
             target_column=str(config_sections["config"].get("target_column", "")),
+            use_tutoring_pipeline=config_sections["config"].get("use_tutoring_pipeline"),
             ordinal_mappings=ordinal_mappings,
             nominal_mappings=nominal_mappings,
             binary_mappings=binary_mappings,
@@ -322,11 +324,19 @@ class FeatureEngineering:
         Returns:
             Transformer tuple (name, pipeline, columns) or None if no columns.
         """
-        numeric_cols = [
-            col
-            for col in self.config.scaling_columns
-            if col in x_train.columns and col != "Tutoring_Sessions"
-        ]
+
+        if isinstance(self.config.use_tutoring_pipeline, bool) and self.config.use_tutoring_pipeline:
+            numeric_cols = [
+                col
+                for col in self.config.scaling_columns
+                if col in x_train.columns and col != "Tutoring_Sessions"
+            ]
+        else:
+            numeric_cols = [
+                col
+                for col in self.config.scaling_columns
+                if col in x_train.columns
+            ]
 
         if not numeric_cols:
             return None
@@ -354,6 +364,9 @@ class FeatureEngineering:
         Returns:
             Transformer tuple (name, pipeline, columns) or None if column missing.
         """
+        if not self.config.use_tutoring_pipeline:
+            return
+        
         if "Tutoring_Sessions" not in x_train.columns:
             self.logger.warning("Tutoring_Sessions column missing from training data")
             return None

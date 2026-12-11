@@ -55,6 +55,7 @@ def feature_engineering_step(
     data: pd.DataFrame,
     config: FeatureEngineeringConfig,
 ) -> tuple[
+    Annotated[list[str], "feature_names"],
     Annotated[np.ndarray, "x_train"],
     Annotated[np.ndarray, "x_test"],
     Annotated[np.ndarray, "y_train"],
@@ -68,7 +69,7 @@ def feature_engineering_step(
     2. Creates missing value indicators for columns where missingness is informative
     3. Builds preprocessing pipeline (imputation, encoding, scaling)
     4. Fits preprocessor on training data and transforms both sets
-    5. Returns processed arrays and fitted preprocessor as ZenML artifacts
+    5. Returns feature names, processed arrays, and fitted preprocessor as ZenML artifacts
 
     ZenML automatically serializes and stores all returned artifacts.
 
@@ -77,7 +78,8 @@ def feature_engineering_step(
         config: A validated FeatureEngineeringConfig instance.
 
     Returns:
-        Tuple of (X_train, X_test, y_train, y_test, preprocessor) as ZenML artifacts.
+        Tuple of (feature_names, X_train, X_test, y_train, y_test, preprocessor)
+        as ZenML artifacts.
     """
     logger.info(
         "Starting feature engineering",
@@ -118,7 +120,7 @@ def feature_engineering_step(
                 first_five=feature_names[:5],
             )
         else:
-            logger.info(
+            logger.warning(
                 "Feature name extraction skipped (preprocessor contains FunctionTransformer)"
             )
 
@@ -138,11 +140,13 @@ def feature_engineering_step(
 
         # ZenML automatically handles artifact storage
         return (
+            feature_names,
             x_train_processed,
             x_test_processed,
             y_train_array,
             y_test_array,
-            preprocessor,
+            preprocessor
+            
         )
 
     except ValueError as exc:

@@ -6,25 +6,23 @@ Status: Accepted
 
 The Student Performance Prediction requires a reliable prediction pipeline to process new student data and generate end-of-semester grade predictions using a trained machine learning model. The prediction service will be exposed as a RESTful API using FastAPI.
 
-The architecture must use modular functions and pipeline orchestration, reuse the project's existing model artifacts and centralized logger, and avoid unnecessary abstractions or configuration layers.
+The architecture must use object oriented programming, configuration and event driven architecture, reuse the project's existing model artifacts and centralized logger.
 
 ## Decision
 
-Implement a single-record prediction workflow using modular functions coordinated by a prediction pipeline and exposed through a FastAPI REST API.
+Implement a single-record prediction workflow using OOP coordinated by a event driven architecture and exposed through a FastAPI REST API.
 
-Load the approved trained model and its corresponding preprocessor once when the application starts. Validate incoming data at both the API and pipeline levels, apply the fitted preprocessing transformations, generate a prediction, and return a structured response.
-
-Do not use object-oriented programming for the prediction workflow or YAML configuration.
+Load the existing model artifacts once when the application starts. Validate incoming data, apply the fitted preprocessor, generate a prediction, and return a structured response.
 
 ## Architecture
 
-### 1. Model and Preprocessor Initialization (`application_startup`)
+### 1. Model and Preprocessor Initialization at application_startup (`initialize_artifacts`)
 
 **Purpose**: Load and prepare the model artifacts before the API accepts prediction requests
 
 **Responsibilities**:
 
-- Retrieve the approved trained model from the MLflow Model Registry
+- Retrieve the approved trained model from artifacts folder.
 - Retrieve the preprocessor associated with the selected model
 - Ensure the model and preprocessor are compatible and version-linked
 - Load both artifacts once during FastAPI application startup
@@ -56,10 +54,7 @@ Do not use object-oriented programming for the prediction workflow or YAML confi
 **Responsibilities**:
 
 - Convert request data into the expected tabular structure
-- Validate required feature names and columns
-- Check feature data types and expected structure
 - Check for missing or invalid values
-- Enforce feature consistency with the data used during model training
 - Ensure feature ordering is correct where required
 - Raise descriptive errors when input does not meet ML pipeline requirements
 
@@ -115,24 +110,7 @@ Do not use object-oriented programming for the prediction workflow or YAML confi
 **Input**: Predicted grade, prediction ID, model metadata  
 **Output**: Structured prediction response
 
-### 7. Prediction Pipeline (`prediction_pipeline`)
-
-**Purpose**: Coordinate the modular prediction functions in the correct order
-
-**Responsibilities**:
-
-- Receive validated single-student input from the API layer
-- Execute pipeline-level input validation
-- Execute preprocessing
-- Generate the prediction
-- Validate and format the prediction output
-- Construct the structured response
-- Propagate failures to the API layer for appropriate error handling
-
-**Input**: Validated single-student request data  
-**Output**: Structured prediction result
-
-### 8. Error Handling and Logging
+### 7. Error Handling and Logging
 
 **Purpose**: Handle prediction failures consistently and record relevant events using the existing centralized logger
 

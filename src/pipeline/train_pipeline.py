@@ -148,7 +148,7 @@ def train_pipeline(
 
     # Step 6.2: Feature Transformation
     logger.info("Registering Pipeline Step 6.2: Transforming Features")
-    x_train, x_test, y_train, y_test, preprocessor = feature_engineering_step(
+    feature_names, x_train, x_test, y_train, y_test, preprocessor = feature_engineering_step(
         data=cleaned_data, config=fe_config
     )
 
@@ -174,7 +174,14 @@ def train_pipeline(
     )
 
     logger.info("Registering Pipeline Step 7.3: Saving Model Artifacts")
-    _ = save_model_artifacts_step(model=best_model, preprocessor=preprocessor)
+    _ = save_model_artifacts_step(
+        feature_names=feature_names,
+        x_train=x_train,
+        x_test=x_test,
+        y_train=y_train,
+        y_test=y_test,
+        model=best_model, 
+        preprocessor=preprocessor)
 
     # Step 7.4: Save training report (optional JSON export)
     logger.info("Registering Pipeline Step 7.4: Saving Training Report to JSON")
