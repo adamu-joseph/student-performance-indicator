@@ -85,7 +85,7 @@ class FeatureEngineeringConfig:
             random_state=int(config_sections["config"]["random_state"]),
             target_column=str(config_sections["config"].get("target_column", "")),
             use_tutoring_pipeline=config_sections["config"].get(
-                "use_tutoring_pipeline"
+                "use_tutoring_pipeline", False
             ),
             ordinal_mappings=ordinal_mappings,
             nominal_mappings=nominal_mappings,
@@ -166,6 +166,14 @@ class FeatureEngineeringConfig:
         if not isinstance(config, dict):
             cls.logger.error("Feature engineering config must be a mapping")
             raise ValueError("Feature engineering config must be a mapping")
+
+        use_tutoring_pipeline = config.get("use_tutoring_pipeline", False)
+        if not isinstance(use_tutoring_pipeline, bool):
+            cls.logger.error(
+                "use_tutoring_pipeline must be a boolean",
+                value=use_tutoring_pipeline,
+            )
+            raise ValueError("use_tutoring_pipeline must be a boolean")
 
         missing = cls.required.difference(config.keys())
         if missing:
@@ -368,7 +376,7 @@ class FeatureEngineering:
             Transformer tuple (name, pipeline, columns) or None if column missing.
         """
         if not self.config.use_tutoring_pipeline:
-            return
+            return None
 
         if "Tutoring_Sessions" not in x_train.columns:
             self.logger.warning("Tutoring_Sessions column missing from training data")

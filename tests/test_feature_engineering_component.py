@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pandas as pd
+import pytest
 
 from components.feature_engineering import (
     FeatureEngineering,
@@ -21,6 +22,36 @@ def test_yaml_binary_categories_remain_strings() -> None:
     assert config.binary_mappings["Extracurricular_Activities"] == ["No", "Yes"]
     assert config.binary_mappings["Internet_Access"] == ["No", "Yes"]
     assert config.binary_mappings["Learning_Disabilities"] == ["No", "Yes"]
+
+
+def test_tutoring_pipeline_defaults_to_disabled(tmp_path: Path) -> None:
+    config_path = tmp_path / "feature_engineering_config.yaml"
+    config_path.write_text(
+        "config:\n"
+        "  target_column: Exam_Score\n"
+        "  test_size: 0.2\n"
+        "  random_state: 42\n",
+        encoding="utf-8",
+    )
+
+    config = FeatureEngineeringConfig.from_yaml(config_path, Mock())
+
+    assert config.use_tutoring_pipeline is False
+
+
+def test_tutoring_pipeline_config_rejects_non_boolean_value(tmp_path: Path) -> None:
+    config_path = tmp_path / "feature_engineering_config.yaml"
+    config_path.write_text(
+        "config:\n"
+        "  target_column: Exam_Score\n"
+        "  test_size: 0.2\n"
+        "  random_state: 42\n"
+        "  use_tutoring_pipeline: 'false'\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="use_tutoring_pipeline must be a boolean"):
+        FeatureEngineeringConfig.from_yaml(config_path, Mock())
 
 
 def test_tutoring_pipeline_exposes_feature_names_out() -> None:
