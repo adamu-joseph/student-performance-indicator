@@ -8,9 +8,8 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 import pandas as pd
-import yaml
 
-from utils.utils import PROJECT_ROOT
+from utils.utils import ConfigUtils, PROJECT_ROOT
 
 @dataclass(frozen=True)
 class DataIngestionConfig:
@@ -56,8 +55,18 @@ class DataIngestionConfig:
         cls.logger.info("Loading data ingestion configuration", path=str(config_path))
 
         path = Path(config_path)
-        cls._validate_config_path(path)
-        raw_config = cls._load_config(path)
+        ConfigUtils.validate_config_path(
+            path,
+            cls.logger,
+            log_message="Data ingestion configuration file not found",
+            error_message="Data ingestion configuration file not found",
+        )
+        raw_config = ConfigUtils.load_yaml(
+            path,
+            cls.logger,
+            log_message="Failed to parse data ingestion YAML configuration",
+            error_message="Invalid data ingestion file.",
+        )
         values = cls._get_required_values(raw_config)
         cls._validate_config_values(values, cls.required)
 
@@ -77,17 +86,6 @@ class DataIngestionConfig:
         )
 
     @classmethod
-    def _validate_config_path(cls, path: Path) -> None:
-        """Validate that the configuration path exists."""
-        if not path.exists():
-            cls.logger.error(
-                "Data ingestion configuration file not found", path=str(path)
-            )
-            raise FileNotFoundError(
-                f"Data ingestion configuration file not found: {path}"
-            )
-
-    @classmethod
     def _validate_source(cls, values: dict[str, Any]) -> str:
         """Validate and return the data source."""
         source = str(values["source"]).lower().strip()
@@ -99,19 +97,6 @@ class DataIngestionConfig:
                 f"Data ingestion source must be from {cls.accepted_source}"
             )
         return source
-
-    @classmethod
-    def _load_config(cls, path: Path) -> dict[str, Any]:
-        """Load the YAML configuration file."""
-        try:
-            with path.open("r", encoding="utf-8") as config_file:
-                raw_config: dict[str, Any] = yaml.safe_load(config_file) or {}
-            return raw_config
-        except yaml.YAMLError as error:
-            cls.logger.error(
-                "Failed to parse data ingestion YAML configuration", path=str(path)
-            )
-            raise ValueError(f"Invalid data ingestion file.: {path}") from error
 
     @classmethod
     def _get_required_values(cls, raw_config: dict[str, Any]) -> dict[str, Any]:

@@ -9,10 +9,10 @@ from typing import Any, ClassVar
 
 import numpy as np
 import pandas as pd
-import yaml
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 from utils.logger import ProjectLogger, get_logger
+from utils.utils import ConfigUtils
 
 
 @dataclass(frozen=True)
@@ -47,16 +47,18 @@ class ModelEvaluationConfig:
         cls.logger.info("Loading model evaluation configuration", path=str(config_path))
 
         path = Path(config_path)
-        if not path.exists():
-            cls.logger.error("Evaluation config not found", path=str(path))
-            raise FileNotFoundError(f"Evaluation config not found: {path}")
-
-        try:
-            with path.open("r", encoding="utf-8") as config_file:
-                raw = yaml.safe_load(config_file) or {}
-        except yaml.YAMLError as error:
-            cls.logger.error("Failed to parse evaluation YAML", path=str(path))
-            raise ValueError(f"Invalid evaluation YAML: {path}") from error
+        ConfigUtils.validate_config_path(
+            path,
+            cls.logger,
+            log_message="Evaluation config not found",
+            error_message="Evaluation config not found",
+        )
+        raw = ConfigUtils.load_yaml(
+            path,
+            cls.logger,
+            log_message="Failed to parse evaluation YAML",
+            error_message="Invalid evaluation YAML",
+        )
 
         config = raw.get("config", {})
         metrics = raw.get("metrics", [])

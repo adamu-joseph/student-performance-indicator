@@ -8,13 +8,13 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 import numpy as np
-import yaml
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import RandomizedSearchCV, cross_val_score
 from sklearn.neighbors import KNeighborsRegressor
 
 from utils.logger import ProjectLogger, get_logger
+from utils.utils import ConfigUtils
 
 
 @dataclass(frozen=True)
@@ -58,16 +58,18 @@ class ModelTrainingConfig:
         cls.logger.info("Loading model training configuration", path=str(config_path))
 
         path = Path(config_path)
-        if not path.exists():
-            cls.logger.error("Model training config not found", path=str(path))
-            raise FileNotFoundError(f"Model training config not found: {path}")
-
-        try:
-            with path.open("r", encoding="utf-8") as config_file:
-                raw = yaml.safe_load(config_file) or {}
-        except yaml.YAMLError as error:
-            cls.logger.error("Failed to parse model training YAML", path=str(path))
-            raise ValueError(f"Invalid model training YAML: {path}") from error
+        ConfigUtils.validate_config_path(
+            path,
+            cls.logger,
+            log_message="Model training config not found",
+            error_message="Model training config not found",
+        )
+        raw = ConfigUtils.load_yaml(
+            path,
+            cls.logger,
+            log_message="Failed to parse model training YAML",
+            error_message="Invalid model training YAML",
+        )
 
         config = raw.get("config", {})
         models = raw.get("models", {})

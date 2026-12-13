@@ -8,7 +8,6 @@ from typing import Any, ClassVar
 
 import numpy as np
 import pandas as pd
-import yaml
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.model_selection import train_test_split
@@ -21,6 +20,7 @@ from sklearn.preprocessing import (
 )
 
 from utils.logger import ProjectLogger, get_logger
+from utils.utils import ConfigUtils
 
 
 @dataclass(frozen=True)
@@ -67,9 +67,19 @@ class FeatureEngineeringConfig:
         )
 
         path = Path(config_path)
-        cls._validate_config_path(path)
+        ConfigUtils.validate_config_path(
+            path,
+            cls.logger,
+            log_message="Feature engineering config not found",
+            error_message="Feature engineering config not found",
+        )
 
-        raw = cls._load_config(path)
+        raw = ConfigUtils.load_yaml(
+            path,
+            cls.logger,
+            log_message="Failed to parse feature engineering YAML",
+            error_message="Invalid feature engineering YAML",
+        )
         config_sections = cls._extract_config_sections(raw)
         cls._validate_config_sections(config_sections)
 
@@ -98,41 +108,6 @@ class FeatureEngineeringConfig:
                 config_sections["imputation"].get("missing_indicator_columns", [])
             ),
         )
-
-    @classmethod
-    def _validate_config_path(cls, path: Path) -> None:
-        """Validate that the config file exists.
-
-        Args:
-            path: Path to the configuration file.
-
-        Raises:
-            FileNotFoundError: If config file doesn't exist.
-        """
-        if not path.exists():
-            cls.logger.error("Feature engineering config not found", path=str(path))
-            raise FileNotFoundError(f"Feature engineering config not found: {path}")
-
-    @classmethod
-    def _load_config(cls, path: Path) -> dict[str, Any]:
-        """Load YAML configuration from file.
-
-        Args:
-            path: Path to the YAML configuration file.
-
-        Returns:
-            Dictionary containing the parsed YAML content.
-
-        Raises:
-            ValueError: If YAML parsing fails.
-        """
-        try:
-            with path.open("r", encoding="utf-8") as config_file:
-                raw = yaml.safe_load(config_file) or {}
-                return raw
-        except yaml.YAMLError as error:
-            cls.logger.error("Failed to parse feature engineering YAML", path=str(path))
-            raise ValueError(f"Invalid feature engineering YAML: {path}") from error
 
     @staticmethod
     def _extract_config_sections(raw: dict[str, Any]) -> dict[str, dict[str, Any]]:

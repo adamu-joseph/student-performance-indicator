@@ -8,9 +8,9 @@ from typing import Any, ClassVar
 
 import numpy as np
 import pandas as pd
-import yaml
 
 from utils.logger import ProjectLogger, get_logger
+from utils.utils import ConfigUtils
 
 
 @dataclass(frozen=True)
@@ -56,8 +56,18 @@ class DataCleaningConfig:
         cls.logger.info("Loading data cleaning configuration", path=str(config_path))
 
         path = Path(config_path)
-        cls._validate_path(path)
-        raw_config = cls._load_config(path)
+        ConfigUtils.validate_config_path(
+            path,
+            cls.logger,
+            log_message="Cleaning config not found",
+            error_message="Cleaning config not found",
+        )
+        raw_config = ConfigUtils.load_yaml(
+            path,
+            cls.logger,
+            log_message="Failed to parse cleaning YAML",
+            error_message="Invalid cleaning YAML",
+        )
         values = cls._get_required_values(raw_config)
         cls._validate_config_values(values)
 
@@ -107,24 +117,6 @@ class DataCleaningConfig:
                 values["post_cleaning_validation"].get("minimum_rows_retained", 4500)
             ),
         )
-
-    @classmethod
-    def _validate_path(cls, path: Path) -> None:
-        """Validate that the configuration file exists."""
-        if not path.exists():
-            cls.logger.error("Cleaning config not found", path=str(path))
-            raise FileNotFoundError(f"Cleaning config not found: {path}")
-
-    @classmethod
-    def _load_config(cls, path: Path) -> dict[str, Any]:
-        """Load the YAML configuration file."""
-        try:
-            with path.open("r", encoding="utf-8") as config_file:
-                raw_config: dict[str, Any] = yaml.safe_load(config_file) or {}
-            return raw_config
-        except yaml.YAMLError as error:
-            cls.logger.error("Failed to parse cleaning YAML", path=str(path))
-            raise ValueError(f"Invalid cleaning YAML: {path}") from error
 
     @classmethod
     def _get_required_values(cls, raw_config: dict[str, Any]) -> dict[str, Any]:

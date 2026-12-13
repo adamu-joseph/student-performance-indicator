@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 import pandas as pd
-import yaml
 
 from utils.logger import ProjectLogger, get_logger
+from utils.utils import ConfigUtils
 
 
 @dataclass(frozen=True)
@@ -48,8 +48,18 @@ class DataValidationConfig:
         cls.logger.info("Loading data validation configuration", path=str(config_path))
 
         path = Path(config_path)
-        cls._validate_path(path)
-        raw_config = cls._load_config(path)
+        ConfigUtils.validate_config_path(
+            path,
+            cls.logger,
+            log_message="Validation config not found",
+            error_message="Validation config not found",
+        )
+        raw_config = ConfigUtils.load_yaml(
+            path,
+            cls.logger,
+            log_message="Failed to parse validation YAML",
+            error_message="Invalid validation YAML",
+        )
         values = cls._get_required_values(raw_config)
         cls._validate_config_values(values)
 
@@ -65,25 +75,6 @@ class DataValidationConfig:
             min_row_count=int(values["thresholds"].get("min_row_count")),
             numeric_ranges=cls._parse_numeric_ranges(values["thresholds"]),
         )
-
-    @classmethod
-    def _validate_path(cls, path: Path) -> None:
-        """Validate that the configuration file exists."""
-
-        if not path.exists():
-            cls.logger.error("Validation config not found", path=str(path))
-            raise FileNotFoundError(f"Validation config not found: {path}")
-
-    @classmethod
-    def _load_config(cls, path: Path) -> dict[str, Any]:
-        """Load the YAML configuration file."""
-        try:
-            with path.open("r", encoding="utf-8") as config_file:
-                raw_config: dict[str, Any] = yaml.safe_load(config_file) or {}
-            return raw_config
-        except yaml.YAMLError as error:
-            cls.logger.error("Failed to parse validation YAML", path=str(path))
-            raise ValueError(f"Invalid validation YAML: {path}") from error
 
     @classmethod
     def _get_required_values(cls, raw_config: dict[str, Any]) -> dict[str, Any]:
