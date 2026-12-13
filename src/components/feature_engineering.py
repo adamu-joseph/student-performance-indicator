@@ -19,7 +19,7 @@ from sklearn.preprocessing import (
     RobustScaler,
 )
 
-from utils.logger import ProjectLogger, get_logger
+from utils.logger import ProjectLogger
 from utils.utils import ConfigUtils
 
 
@@ -45,11 +45,11 @@ class FeatureEngineeringConfig:
             "random_state",
         }
     )
-    logger: ClassVar[ProjectLogger] = get_logger()
+    logger: ClassVar[ProjectLogger | None] = None
 
     @classmethod
     def from_yaml(
-        cls, config_path: Path | str, logger: ProjectLogger | None = None
+        cls, config_path: Path | str, logger: ProjectLogger
     ) -> FeatureEngineeringConfig:
         """Load and validate feature engineering settings from YAML.
 
@@ -60,7 +60,8 @@ class FeatureEngineeringConfig:
         Returns:
             A validated FeatureEngineeringConfig instance.
         """
-        cls.logger = logger or get_logger()
+        if cls.logger is None:
+            cls.logger = logger
 
         cls.logger.info(
             "Loading feature engineering configuration", path=str(config_path)
@@ -198,7 +199,7 @@ class FeatureEngineeringConfig:
 class FeatureEngineering:
     """Transform raw data into model-ready features with versioned artifacts."""
 
-    def __init__(self, config: FeatureEngineeringConfig, logger) -> None:
+    def __init__(self, config: FeatureEngineeringConfig, logger: ProjectLogger) -> None:
         """Initialize feature engineering with the provided configuration.
 
         Args:

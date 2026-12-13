@@ -9,6 +9,7 @@ from typing import Any, ClassVar
 
 import pandas as pd
 
+from utils.logger import ProjectLogger
 from utils.utils import ConfigUtils, PROJECT_ROOT
 
 @dataclass(frozen=True)
@@ -35,10 +36,10 @@ class DataIngestionConfig:
     )
 
     accepted_source: ClassVar[frozenset[str]] = frozenset({"device"})
-    logger: ClassVar[Any] = None
+    logger: ClassVar[ProjectLogger | None] = None
 
     @classmethod
-    def from_yaml(cls, config_path: Path | str, logger: Any) -> DataIngestionConfig:
+    def from_yaml(cls, config_path: Path | str, logger: ProjectLogger) -> DataIngestionConfig:
         """Load and validate ingestion settings from from the config folder.
 
         "Args:
@@ -170,7 +171,7 @@ def _resolve_path(value: str | Path) -> Path:
 class DataIngestion:
     """Acquire, prepare, and persist versioned student performance data."""
 
-    def __init__(self, config: DataIngestionConfig, logger: Any):
+    def __init__(self, config: DataIngestionConfig, logger: ProjectLogger):
         """Initialize DataIngestion with the provided configuration.
 
         Args:

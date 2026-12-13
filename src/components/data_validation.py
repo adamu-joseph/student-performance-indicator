@@ -8,7 +8,7 @@ from typing import Any, ClassVar
 
 import pandas as pd
 
-from utils.logger import ProjectLogger, get_logger
+from utils.logger import ProjectLogger
 from utils.utils import ConfigUtils
 
 
@@ -26,13 +26,13 @@ class DataValidationConfig:
     numeric_ranges: dict[str, tuple[float, float]]
 
     required: ClassVar[frozenset[str]] = frozenset()
-    logger: ClassVar[ProjectLogger] = get_logger()
+    logger: ClassVar[ProjectLogger | None] = None
 
     path_check_count = 0
 
     @classmethod
     def from_yaml(
-        cls, config_path: Path | str, logger: ProjectLogger | None = None
+        cls, config_path: Path | str, logger: ProjectLogger
     ) -> DataValidationConfig:
         """Load and validate data validation settings from YAML.
 
@@ -43,7 +43,8 @@ class DataValidationConfig:
         Returns:
             A validated DataValidationConfig instance.
         """
-        cls.logger = logger or get_logger()
+        if cls.logger is None:
+            cls.logger = logger
 
         cls.logger.info("Loading data validation configuration", path=str(config_path))
 
@@ -132,7 +133,7 @@ class DataValidation:
     """Validate dataset schema, missing values, ranges, and data quality."""
 
     def __init__(
-        self, config: DataValidationConfig, logger: ProjectLogger | None = None
+        self, config: DataValidationConfig, logger: ProjectLogger
     ) -> None:
         """Initialize validation with the provided configuration.
 
@@ -141,7 +142,7 @@ class DataValidation:
             logger: Logger instance to use for logging.
         """
         self.config = config
-        self.logger = logger or get_logger()
+        self.logger = logger
 
     def validate(self, data: pd.DataFrame) -> tuple[str, dict[str, Any]]:
         """Run all validation checks and return a consolidated report.

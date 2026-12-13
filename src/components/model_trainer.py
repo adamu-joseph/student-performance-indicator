@@ -13,7 +13,7 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import RandomizedSearchCV, cross_val_score
 from sklearn.neighbors import KNeighborsRegressor
 
-from utils.logger import ProjectLogger, get_logger
+from utils.logger import ProjectLogger
 from utils.utils import ConfigUtils
 
 
@@ -38,11 +38,10 @@ class ModelTrainingConfig:
     registry_model_name: str = "student_performance_prediction"
 
     required: ClassVar[frozenset[str]] = frozenset({"experiment_name", "random_state"})
-    logger: ClassVar[ProjectLogger] = get_logger()
-
+    logger: ClassVar[ProjectLogger | None] = None
     @classmethod
     def from_yaml(
-        cls, config_path: Path | str, logger: ProjectLogger | None = None
+        cls, config_path: Path | str, logger: ProjectLogger
     ) -> ModelTrainingConfig:
         """Load and validate model training settings from YAML.
 
@@ -53,7 +52,8 @@ class ModelTrainingConfig:
         Returns:
             A validated ModelTrainingConfig instance.
         """
-        cls.logger = logger or get_logger()
+        if cls.logger is None:
+            cls.logger = logger
 
         cls.logger.info("Loading model training configuration", path=str(config_path))
 

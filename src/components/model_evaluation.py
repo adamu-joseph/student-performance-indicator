@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
-from utils.logger import ProjectLogger, get_logger
+from utils.logger import ProjectLogger
 from utils.utils import ConfigUtils
 
 
@@ -27,11 +27,11 @@ class ModelEvaluationConfig:
     residual_analysis: dict[str, Any]
 
     required: ClassVar[frozenset[str]] = frozenset({"output_dir", "metrics"})
-    logger: ClassVar[ProjectLogger] = get_logger()
+    logger: ClassVar[ProjectLogger | None] = None
 
     @classmethod
     def from_yaml(
-        cls, config_path: Path | str, logger: ProjectLogger | None = None
+        cls, config_path: Path | str, logger: ProjectLogger
     ) -> ModelEvaluationConfig:
         """Load and validate evaluation settings from YAML.
 
@@ -42,7 +42,8 @@ class ModelEvaluationConfig:
         Returns:
             A validated ModelEvaluationConfig instance.
         """
-        cls.logger = logger or get_logger()
+        if cls.logger is None:
+            cls.logger = logger
 
         cls.logger.info("Loading model evaluation configuration", path=str(config_path))
 

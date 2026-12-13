@@ -9,7 +9,7 @@ from typing import Any, ClassVar
 import numpy as np
 import pandas as pd
 
-from utils.logger import ProjectLogger, get_logger
+from utils.logger import ProjectLogger
 from utils.utils import ConfigUtils
 
 
@@ -35,11 +35,11 @@ class DataCleaningConfig:
     minimum_rows_retained: int
 
     required: ClassVar[frozenset[str]] = frozenset()
-    logger: ClassVar[ProjectLogger] = get_logger()
+    logger: ClassVar[ProjectLogger | None] = None
 
     @classmethod
     def from_yaml(
-        cls, config_path: Path | str, logger: ProjectLogger | None = None
+        cls, config_path: Path | str, logger: ProjectLogger, 
     ) -> DataCleaningConfig:
         """Load and validate data cleaning settings from YAML.
 
@@ -50,7 +50,7 @@ class DataCleaningConfig:
         Returns:
             A validated DataCleaningConfig instance.
         """
-        if logger is not None:
+        if cls.logger is None:
             cls.logger = logger
 
         cls.logger.info("Loading data cleaning configuration", path=str(config_path))
@@ -165,7 +165,7 @@ class DataCleaning:
     """Clean dataset by handling missing values, duplicates, and outliers."""
 
     def __init__(
-        self, config: DataCleaningConfig, logger: ProjectLogger | None = None
+        self, config: DataCleaningConfig, logger: ProjectLogger
     ) -> None:
         """Initialize data cleaning with the provided configuration.
 
@@ -174,7 +174,7 @@ class DataCleaning:
             logger: Logger instance to use for logging.
         """
         self.config = config
-        self.logger = logger or get_logger()
+        self.logger = logger
 
     def clean(self, data: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
         """Run all cleaning operations and return cleaned data with report.
