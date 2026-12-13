@@ -10,8 +10,7 @@ from typing import Any, ClassVar
 import pandas as pd
 import yaml
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-
+from utils.utils import PROJECT_ROOT
 
 @dataclass(frozen=True)
 class DataIngestionConfig:

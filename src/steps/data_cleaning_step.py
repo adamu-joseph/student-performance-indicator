@@ -9,8 +9,8 @@ from zenml import step
 
 from components import DataCleaning, DataCleaningConfig
 from utils.logger import get_logger
+from utils.utils import PROJECT_ROOT
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
 logger = get_logger()
 
 

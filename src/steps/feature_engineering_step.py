@@ -10,11 +10,10 @@ from zenml import step
 
 from components import FeatureEngineering, FeatureEngineeringConfig
 from utils.logger import get_logger
+from utils.utils import PROJECT_ROOT
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "feature_engineering_config.yaml"
 logger = get_logger()
-
 
 @step
 def feature_engineering_config_step(

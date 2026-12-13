@@ -20,7 +20,7 @@ import mlflow
 
 from pipeline import train_pipeline
 from utils.logger import get_logger
-
+from utils.utils import PROJECT_ROOT
 
 def _forbidden_edit(*args, **kwargs):
     raise RuntimeError("click.edit() is disabled for security reasons")
@@ -30,8 +30,6 @@ click.edit = _forbidden_edit
 
 # Initialize logger
 logger = get_logger()
-
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 # Configuration file paths
 DATA_INGESTION_CONFIG = PROJECT_ROOT / "config" / "data_ingestion_config.yaml"

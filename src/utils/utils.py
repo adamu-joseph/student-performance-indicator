@@ -10,7 +10,7 @@ import joblib
 from utils.logger import get_logger
 
 logger = get_logger()
-
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 def save_object(file_path: Path | str, obj: Any) -> None:
     """Serialize a Python object to disk using pickle.

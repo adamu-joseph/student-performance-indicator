@@ -18,7 +18,8 @@ from typing import Any, cast
 
 import yaml
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+from utils.utils import PROJECT_ROOT
+
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "logger_config.yaml"
 
 
