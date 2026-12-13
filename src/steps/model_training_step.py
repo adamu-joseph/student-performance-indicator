@@ -17,8 +17,8 @@ from zenml.model_registries.base_model_registry import (
 
 from components import ModelTrainer, ModelTrainingConfig
 from utils.logger import get_logger
+from utils.utils import PROJECT_ROOT
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "model_training_config.yaml"
 DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "artifacts" / "reports" / "training"
 logger = get_logger()

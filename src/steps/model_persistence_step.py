@@ -10,8 +10,8 @@ from zenml import step
 
 from utils.logger import get_logger
 from utils.utils import save_object
+from utils.utils import PROJECT_ROOT
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "artifacts"
 logger = get_logger()
 
