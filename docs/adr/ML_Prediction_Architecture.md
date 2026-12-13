@@ -134,6 +134,22 @@ Load the existing model artifacts once when the application starts. Validate inc
 **Input**: Initialization events, prediction events, and exceptions  
 **Output**: Logged events and appropriate API error responses
 
+## Implemented API Contract
+
+- `GET /health` reports readiness after both compatible artifacts load.
+- `POST /predict` accepts one JSON object with the 19 feature fields defined by
+  `config/data_validation_config.yaml` and the category mappings in
+  `config/feature_engineering_config.yaml`. All fields are required; nullable
+  values are accepted where fitted imputers can handle them.
+- Numeric request fields are checked against the configured observed ranges.
+  Predictions must be finite and within the current grade domain of 0–101;
+  invalid model output is reported as an error rather than clipped.
+- Successful responses contain `prediction_id`, `status`, `predicted_grade`,
+  and `model` metadata (`name` and a 12-character SHA-256 identifier derived
+  from the model/preprocessor artifact pair).
+- Clients can send requests to `http://localhost:8000/predict`; OpenAPI docs
+  are available at `/docs`.
+
 ## Data Flow
 
 ```text
@@ -167,7 +183,9 @@ Single-Student Request → Pydantic Validation → Prepare Input Data
 4. **Preprocessing**: Prediction data must only be transformed; preprocessing must not be fitted again during inference
 5. **Recommendations**: Improvement recommendations are not included in the prediction response
 6. **Monitoring**: The monitoring scope has not yet been decided
-7. **API contract**: Exact endpoint path and complete request schema remain to be specified
+7. **API schema evolution**: Input fields and value constraints follow the current
+   validation and feature-engineering configuration; changing them requires keeping
+   the API request schema and trained artifacts compatible.
 
 ## Consequences
 
@@ -193,7 +211,7 @@ Single-Student Request → Pydantic Validation → Prepare Input Data
 - `src/pipeline/` - Prediction pipeline orchestration
 - `artifacts/models` - Existing model and preprocessing artifact retrieval components
 - `src/utils/` - Existing centralized logging implementation
-- FastAPI application module - API routes, request schemas, startup lifecycle, and exception handling
+- `App.py` - FastAPI routes, request schemas, startup lifecycle, and exception handling
 
 **Last Updated:** 11th-12-2026  
 **Maintainer:** Joseph Ohigwere Adamu
