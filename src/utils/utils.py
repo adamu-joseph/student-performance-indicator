@@ -6,11 +6,46 @@ from pathlib import Path
 from typing import Any
 
 import joblib
+import yaml
 
 from utils.logger import get_logger
 
 logger = get_logger()
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+class ConfigUtils:
+    """Shared helpers for loading component YAML configuration files."""
+
+    @staticmethod
+    def validate_config_path(
+        path: Path,
+        logger: Any,
+        *,
+        log_message: str,
+        error_message: str,
+    ) -> None:
+        """Raise the component's existing error when its config path is missing."""
+        if not path.exists():
+            logger.error(log_message, path=str(path))
+            raise FileNotFoundError(f"{error_message}: {path}")
+
+    @staticmethod
+    def load_yaml(
+        path: Path,
+        logger: Any,
+        *,
+        log_message: str,
+        error_message: str,
+    ) -> dict[str, Any]:
+        """Load YAML while preserving component-specific logging and errors."""
+        try:
+            with path.open("r", encoding="utf-8") as config_file:
+                return yaml.safe_load(config_file) or {}
+        except yaml.YAMLError as error:
+            logger.error(log_message, path=str(path))
+            raise ValueError(f"{error_message}: {path}") from error
+
 
 def save_object(file_path: Path | str, obj: Any) -> None:
     """Serialize a Python object to disk using pickle.
@@ -63,4 +98,4 @@ def load_object(file_path: Path | str) -> Any:
         raise OSError(f"Failed to load object from {path}") from exc
 
 
-__all__ = ["save_object", "load_object"]
+__all__ = ["ConfigUtils", "save_object", "load_object"]
