@@ -20,7 +20,15 @@ import mlflow
 
 from pipeline import train_pipeline
 from utils.logger import get_logger
-from utils.utils import PROJECT_ROOT
+from utils.utils import (
+    PROJECT_ROOT,
+    DATA_INGESTION_CONFIG,
+    DATA_VALIDATION_CONFIG,
+    DATA_CLEANING_CONFIG,
+    FEATURE_ENGINEERING_CONFIG,
+    MODEL_TRAINING_CONFIG,
+    MODEL_EVALUATION_CONFIG
+)
 
 def _forbidden_edit(*args, **kwargs):
     raise RuntimeError("click.edit() is disabled for security reasons")
@@ -30,15 +38,6 @@ click.edit = _forbidden_edit
 
 # Initialize logger
 logger = get_logger()
-
-# Configuration file paths
-DATA_INGESTION_CONFIG = PROJECT_ROOT / "config" / "data_ingestion_config.yaml"
-DATA_VALIDATION_CONFIG = PROJECT_ROOT / "config" / "data_validation_config.yaml"
-DATA_CLEANING_CONFIG = PROJECT_ROOT / "config" / "data_cleaning_config.yaml"
-FEATURE_ENGINEERING_CONFIG = PROJECT_ROOT / "config" / "feature_engineering_config.yaml"
-MODEL_TRAINING_CONFIG = PROJECT_ROOT / "config" / "model_training_config.yaml"
-MODEL_EVALUATION_CONFIG = PROJECT_ROOT / "config" / "model_evaluation_config.yaml"
-
 
 def _enable_local_mlflow_file_store() -> None:
     """Opt into MLflow's file-store compatibility mode for local stacks."""
