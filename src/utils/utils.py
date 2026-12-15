@@ -11,8 +11,16 @@ import yaml
 from utils.logger import get_logger
 
 logger = get_logger()
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
+# Configuration file paths
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DATA_INGESTION_CONFIG = PROJECT_ROOT / "config" / "data_ingestion_config.yaml"
+DATA_VALIDATION_CONFIG = PROJECT_ROOT / "config" / "data_validation_config.yaml"
+DATA_CLEANING_CONFIG = PROJECT_ROOT / "config" / "data_cleaning_config.yaml"
+FEATURE_ENGINEERING_CONFIG = PROJECT_ROOT / "config" / "feature_engineering_config.yaml"
+MODEL_TRAINING_CONFIG = PROJECT_ROOT / "config" / "model_training_config.yaml"
+MODEL_EVALUATION_CONFIG = PROJECT_ROOT / "config" / "model_evaluation_config.yaml"
+MODEL_PREDICTION_CONFIG = PROJECT_ROOT / "config" / "prediction_config.yaml"
 
 class ConfigUtils:
     """Shared helpers for loading component YAML configuration files."""
