@@ -129,7 +129,6 @@ class ModelTrainer:
         self.models: dict[str, Any] = {}
         self.results: dict[str, dict[str, float]] = {}
         self.best_params: dict[str, dict[str, Any]] = {}
-        self.default_primary_score = "r2_score"
         self.logger = logger
 
         # Map display names to model keys
@@ -267,11 +266,10 @@ class ModelTrainer:
 
         scoring = self.config.metrics.get("primary", "")
         if not scoring:
-            self.logger.warning(
-                "No primary scoring defined, using default",
-                default_primary_scoring="r2_score",
+            self.logger.error(
+                "No primary scoring defined"
             )
-            scoring = self.default_primary_score
+            raise ValueError("No primary scoring defined")
 
         # Map metric name to abbreviation and sklearn scoring string
         metric_map = {
