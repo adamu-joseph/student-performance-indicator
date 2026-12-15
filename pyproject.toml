@@ -29,6 +29,8 @@ dependencies = [
     "openpyxl",
     "optuna",
     "python-dotenv",
+    "fastapi",
+    "uvicorn",
     "zenml",
     "zenml[server]",
     "zenml[local]",
@@ -48,6 +50,7 @@ dev = [
     "types-PyYAML",
     "pytest",
     "pytest-cov",
+    "httpx2",
     "bandit",
     "pip-audit",
 ]
