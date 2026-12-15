@@ -19,8 +19,6 @@ from components import ModelTrainer, ModelTrainingConfig
 from utils.logger import get_logger
 from utils.utils import PROJECT_ROOT
 
-DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "model_training_config.yaml"
-DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "artifacts" / "reports" / "training"
 logger = get_logger()
 
 
@@ -151,7 +149,7 @@ def _track_training_and_register_model(
 
 @step
 def model_training_config_step(
-    config_path: str | Path = DEFAULT_CONFIG_PATH,
+    config_path: str | Path
 ) -> Annotated[ModelTrainingConfig, "training_config"]:
     """Load and validate the model training configuration.
 
@@ -307,7 +305,7 @@ def model_training_step(
 def save_training_report_step(
     training_results: dict[str, dict[str, float]],
     best_model_name: str,
-    output_dir: str | Path = DEFAULT_OUTPUT_DIR,
+    output_dir: str | Path
 ) -> Annotated[Path, "training_report_path"]:
     """Save training results to a JSON file for human readability.
 

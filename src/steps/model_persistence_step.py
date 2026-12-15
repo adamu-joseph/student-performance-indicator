@@ -12,7 +12,6 @@ from utils.logger import get_logger
 from utils.utils import save_object
 from utils.utils import PROJECT_ROOT
 
-DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "artifacts"
 logger = get_logger()
 
 
@@ -25,7 +24,7 @@ def save_model_artifacts_step(
     y_test: Any,
     model: Any,
     preprocessor: Any,
-    output_dir: str | Path = DEFAULT_OUTPUT_DIR,
+    output_dir: str | Path
 ) -> tuple[
     Annotated[Path | None, "processed_dataset_path"],
     Annotated[Path, "model_path"],
