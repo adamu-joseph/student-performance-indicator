@@ -21,6 +21,7 @@ FEATURE_ENGINEERING_CONFIG = PROJECT_ROOT / "config" / "feature_engineering_conf
 MODEL_TRAINING_CONFIG = PROJECT_ROOT / "config" / "model_training_config.yaml"
 MODEL_EVALUATION_CONFIG = PROJECT_ROOT / "config" / "model_evaluation_config.yaml"
 MODEL_PREDICTION_CONFIG = PROJECT_ROOT / "config" / "prediction_config.yaml"
+MODEL_ARTIFACTS_PATH = PROJECT_ROOT / "artifacts" / "models"
 
 class ConfigUtils:
     """Shared helpers for loading component YAML configuration files."""
