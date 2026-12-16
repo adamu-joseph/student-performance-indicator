@@ -15,20 +15,15 @@ import pandas as pd
 
 from components.data_validation import DataValidationConfig
 from utils.logger import ProjectLogger
-from utils.utils import PROJECT_ROOT, load_object, ConfigUtils
-
-DEFAULT_ARTIFACT_DIR = PROJECT_ROOT / "artifacts" / "models"
-DEFAULT_VALIDATION_CONFIG_PATH = (
-    PROJECT_ROOT / "config" / "data_validation_config.yaml"
-)
+from utils.utils import load_object, ConfigUtils
 
 # ============== Errors =================
 
-class PredictionInputError(ValueError):
+class PredictionInputError(Exception):
     """Raised when a prediction request does not match model input requirements."""
 
 
-class PredictionServiceNotReadyError(RuntimeError):
+class PredictionServiceNotReadyError(Exception):
     """Raised when prediction artifacts have not been initialized.
     Raised on unknown Errors at Runtime"""
 
@@ -51,16 +46,14 @@ class PreprocessorFeatureError(Exception):
 
 class ModelMetadata(TypedDict):
     """Public identity fields for the loaded model artifacts."""
-
     name: str
     version: str
 
 
 class PredictionResult(TypedDict):
     """Structured result returned by a successful prediction."""
-
     prediction_id: str
-    status: Literal["success"]
+    status: Literal["success", "failed"]
     predicted_grade: float
     model: ModelMetadata
 
@@ -78,19 +71,32 @@ class PredictConfig:
         cls,
         logger: ProjectLogger,
         prediction_config_path: Path | str,
-        validation_config_path: Path | str = DEFAULT_VALIDATION_CONFIG_PATH,
+        validation_config_path: Path | str
     ) -> PredictConfig:
         """Build prediction schema and bounds from data validation settings."""
 
         if cls.logger is None:
             cls.logger = logger
 
+        validation_path = Path(validation_config_path)
+        prediction_path = Path(prediction_config_path)
+
         # Validate configuration
         try:
             validation_passed = False
-            ConfigUtils.validate_config_path(validation_config_path, cls.logger)
+            ConfigUtils.validate_config_path(
+                validation_path,
+                cls.logger,
+                log_message="Validation config not found",
+                error_message="Validation config not found",
+            )
             validation_passed = True
-            ConfigUtils.validate_config_path(prediction_config_path, cls.logger)
+            ConfigUtils.validate_config_path(
+                prediction_path,
+                cls.logger,
+                log_message="Prediction config not found",
+                error_message="Prediction config not found",
+            )
 
         except Exception as exc:
             if validation_passed:
@@ -104,10 +110,15 @@ class PredictConfig:
         try:
             validation_passed = False
             validation_config = DataValidationConfig.from_yaml(
-                validation_config_path, cls.logger
+                validation_path, cls.logger
             )
             validation_passed = True
-            prediction_config = ConfigUtils.load_yaml(prediction_config_path, cls.logger)
+            prediction_config = ConfigUtils.load_yaml(
+                prediction_path,
+                cls.logger,
+                log_message="Failed to parse prediction YAML",
+                error_message="Invalid prediction YAML",
+            )
 
         except Exception as exc:
             if validation_passed:
@@ -164,8 +175,9 @@ class PredictionPipeline:
         self,
         logger: ProjectLogger,
         config,
-        artifact_dir: str | Path = DEFAULT_ARTIFACT_DIR,
+        artifact_dir: str | Path
     ) -> None:
+        
         self.logger = logger
         self.artifact_dir = Path(artifact_dir)
         self.config = config
@@ -256,7 +268,7 @@ class PredictionPipeline:
                             digest.update(chunk)
                     digest.update(b"\0")
                 except Exception as exc:
-                    self.logger.exception(exc)
+                    self.logger.critical("Failed to initialize prediction artifacts", error=str(exc))
                     raise PredictionServiceNotReadyError(exc)
 
             self.model = model
@@ -273,14 +285,13 @@ class PredictionPipeline:
                 transformed_feature_count=transformed_feature_count,
             )
         except Exception as exc:
-            self.logger.error(
+            self.logger.critical(
                 "Prediction artifact initialization failed",
                 model_path=str(model_path),
                 preprocessor_path=str(preprocessor_path),
                 error=str(exc),
-                exc_info=True,
             )
-            raise PredictionServiceNotReadyError(exc)
+            raise PredictionServiceNotReadyError(exc) from exc
 
     def validate_prediction_input(
         self, student_data: Mapping[str, Any]
@@ -298,6 +309,7 @@ class PredictionPipeline:
         missing = sorted(expected_features - supplied_features)
         unexpected = sorted(supplied_features - expected_features)
         if missing or unexpected:
+            self.logger.error("Prediction input validation failed", missing=missing, unexpected=unexpected)
             details = []
             if missing:
                 details.append(f"missing fields: {missing}")
@@ -316,7 +328,11 @@ class PredictionPipeline:
                 value, (int, float, np.number)
             ):
                 raise PredictionInputError(f"{column} must be a number or null")
-            if not np.isfinite(value) or not minimum <= value <= maximum:
+
+            if self.config.use_numeric_bounds and (
+                not np.isfinite(value) or not minimum <= value <= maximum
+            ):
+                self.logger.error("Column value is not within bounds", column=column, value=value, minimum=minimum, maximum=maximum)
                 raise PredictionInputError(
                     f"{column} must be between {minimum:g} and {maximum:g}"
                 )
@@ -344,6 +360,7 @@ class PredictionPipeline:
                 if value is None:
                     continue
                 if not isinstance(value, str) or value not in allowed_values:
+                    self.logger.error("Category value is not allowed", column=column, value=value, allowed_values=list(allowed_values))
                     raise PredictionInputError(
                         f"{column} must be one of the configured categories"
                     )
@@ -351,6 +368,7 @@ class PredictionPipeline:
     def preprocess_prediction_data(self, student_frame: pd.DataFrame) -> np.ndarray:
         """Transform one validated record without fitting any preprocessing."""
         if not self.is_ready:
+            self.logger.critical("Prediction artifacts are not ready for preprocessing", func="preprocess_prediction_data")
             raise PredictionServiceNotReadyError(
                 "Prediction artifacts have not been initialized"
             )
@@ -370,6 +388,7 @@ class PredictionPipeline:
     ) -> PredictionResult:
         """Return a traceable, validated prediction for one student."""
         if self.model is None or self.model_name is None or self.model_version is None:
+            self.logger.critical("Prediction artifacts are not ready for prediction", func="predict_student_performance")
             raise PredictionServiceNotReadyError(
                 "Prediction artifacts have not been initialized"
             )
@@ -378,7 +397,7 @@ class PredictionPipeline:
         model_version = self.model_version
         prediction_id = str(uuid4())
         started_at = time.perf_counter()
-        logger.info("Prediction request received", prediction_id=prediction_id)
+        self.logger.info("Prediction request received", prediction_id=prediction_id)
 
         try:
             validated_input = self.validate_prediction_input(student_data)
@@ -388,15 +407,6 @@ class PredictionPipeline:
                 raise RuntimeError("Model did not return one numeric prediction")
 
             predicted_grade = float(predictions.reshape(-1)[0])
-            minimum, maximum = self.config.grade_bounds
-            if (
-                not np.isfinite(predicted_grade)
-                or not minimum <= predicted_grade <= maximum
-            ):
-                raise RuntimeError(
-                    "Model prediction is outside the plausible grade range "
-                    f"[{minimum:g}, {maximum:g}]"
-                )
 
             elapsed_ms = (time.perf_counter() - started_at) * 1000
             result: PredictionResult = {
@@ -408,28 +418,27 @@ class PredictionPipeline:
                     "version": model_version,
                 },
             }
-            logger.info(
+            self.logger.info(
                 "Prediction completed",
-                prediction_id=prediction_id,
-                model_name=model_name,
-                model_version=model_version,
+                result=result,
                 duration_ms=round(elapsed_ms, 2),
             )
             return result
-        except PredictionInputError as exc:
-            logger.warning(
-                "Prediction input validation failed",
-                prediction_id=prediction_id,
-                error=str(exc),
-                duration_ms=round((time.perf_counter() - started_at) * 1000, 2),
-            )
-            raise
         except Exception as exc:
-            logger.error(
+            result: PredictionResult = {
+                "prediction_id": prediction_id,
+                "status": "failed",
+                "predicted_grade": float("nan"),
+                "model": {
+                    "name": model_name,
+                    "version": model_version,
+                },
+            }
+            self.logger.critical(
                 "Prediction failed",
-                prediction_id=prediction_id,
-                error=str(exc),
+                result=result,
                 duration_ms=round((time.perf_counter() - started_at) * 1000, 2),
+                error=str(exc),
                 exc_info=True,
             )
             raise
