@@ -70,9 +70,9 @@ Quick technical setup guide for the **Student Performance Indicator** project.
       --set `
 
    ```
-3. **Login to Dashboard**
+3. **Login to Zenml Dashboard**
 
-   ```
+   ```bash
    # Login to zenml dashboard
       zenml login http://localhost:8080
 
@@ -80,6 +80,12 @@ Quick technical setup guide for the **Student Performance Indicator** project.
       mlflow ui --backend-store-uri <path_to_mlflow_db> # You can get the path from zenml dashboard.
 
    ```
+4. **Start the App**
+
+ ```bash
+ uvicorn App:app --host 127.0.0.1 --port 8000 --reload
+ ```
+
 
 ### Orchestration and design
 

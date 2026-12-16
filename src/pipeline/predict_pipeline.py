@@ -384,7 +384,7 @@ class PredictionPipeline:
         return transformed
 
     def predict_student_performance(
-        self, student_data: Mapping[str, Any]
+        self, student_data: Mapping[str, Any], request_id: str
     ) -> PredictionResult:
         """Return a traceable, validated prediction for one student."""
         if self.model is None or self.model_name is None or self.model_version is None:
@@ -395,7 +395,7 @@ class PredictionPipeline:
 
         model_name = self.model_name
         model_version = self.model_version
-        prediction_id = str(uuid4())
+        prediction_id = str(request_id)
         started_at = time.perf_counter()
         self.logger.info("Prediction request received", prediction_id=prediction_id)
 
