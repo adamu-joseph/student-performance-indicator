@@ -17,7 +17,7 @@ from zenml.model_registries.base_model_registry import (
 
 from components import ModelTrainer, ModelTrainingConfig
 from utils.logger import get_logger
-from utils.utils import PROJECT_ROOT
+from utils.utils import ARTIFACTS_PATH
 
 logger = get_logger()
 
@@ -305,7 +305,6 @@ def model_training_step(
 def save_training_report_step(
     training_results: dict[str, dict[str, float]],
     best_model_name: str,
-    output_dir: str | Path
 ) -> Annotated[Path, "training_report_path"]:
     """Save training results to a JSON file for human readability.
 
@@ -321,6 +320,7 @@ def save_training_report_step(
     Returns:
         Path to the saved training report JSON file.
     """
+    output_dir = ARTIFACTS_PATH / "reports" / "training"
     logger.info("Saving training report", output_dir=str(output_dir))
 
     try:

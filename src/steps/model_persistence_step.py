@@ -10,10 +10,9 @@ from zenml import step
 
 from utils.logger import get_logger
 from utils.utils import save_object
-from utils.utils import PROJECT_ROOT
+from utils.utils import ARTIFACTS_PATH
 
 logger = get_logger()
-
 
 @step
 def save_model_artifacts_step(
@@ -24,7 +23,6 @@ def save_model_artifacts_step(
     y_test: Any,
     model: Any,
     preprocessor: Any,
-    output_dir: str | Path
 ) -> tuple[
     Annotated[Path | None, "processed_dataset_path"],
     Annotated[Path, "model_path"],
@@ -46,7 +44,7 @@ def save_model_artifacts_step(
         Paths to the processed dataset (or None if feature names are unavailable),
         serialized model, and preprocessor.
     """
-    output_path = Path(output_dir)
+    output_path = Path(ARTIFACTS_PATH)
     model_path = output_path / "models" / "model.pkl"
     preprocessor_path = output_path / "models" / "preprocessor.pkl"
     processed_dataset_path: Path | None = None
