@@ -109,7 +109,7 @@ class PredictConfig:
                 error_message="Prediction config not found",
             )
 
-        except Exception:
+        except Exception as exc:
             if validation_passed:
                 cls.logger.error(
                     f"Invalid prediction config path: {prediction_config_path}"
@@ -120,7 +120,7 @@ class PredictConfig:
                 )
             raise PredictionConfigPathsError(
                 "Prediction or validation config path is invalid"
-            )
+            ) from exc
 
         # Load configuration
         try:
@@ -146,7 +146,7 @@ class PredictConfig:
             )
             raise PredictionConfigsError(
                 "Failed to load prediction or validation configs"
-            )
+            ) from exc
 
         # Get specific configuration
         try:
@@ -173,7 +173,7 @@ class PredictConfig:
                 )
             raise PredictionConfigsError(
                 "Failed to extract expected features or numeric bounds"
-            )
+            ) from exc
 
         try:
             use_numeric_bounds = bool(
@@ -185,7 +185,7 @@ class PredictConfig:
             )
             raise PredictionConfigsError(
                 "Failed to extract 'use_numeric_bounds' from prediction config"
-            )
+            ) from exc
 
         return cls(
             expected_features=expected_features,
@@ -294,7 +294,7 @@ class PredictionPipeline:
                     self.logger.critical(
                         "Failed to initialize prediction artifacts", error=str(exc)
                     )
-                    raise PredictionServiceNotReadyError(exc)
+                    raise PredictionServiceNotReadyError(exc) from exc
 
             self.model = model
             self.preprocessor = preprocessor
