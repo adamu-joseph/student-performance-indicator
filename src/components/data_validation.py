@@ -132,9 +132,7 @@ class DataValidationConfig:
 class DataValidation:
     """Validate dataset schema, missing values, ranges, and data quality."""
 
-    def __init__(
-        self, config: DataValidationConfig, logger: ProjectLogger
-    ) -> None:
+    def __init__(self, config: DataValidationConfig, logger: ProjectLogger) -> None:
         """Initialize validation with the provided configuration.
 
         Args:

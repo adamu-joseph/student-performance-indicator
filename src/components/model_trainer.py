@@ -39,6 +39,7 @@ class ModelTrainingConfig:
 
     required: ClassVar[frozenset[str]] = frozenset({"experiment_name", "random_state"})
     logger: ClassVar[ProjectLogger | None] = None
+
     @classmethod
     def from_yaml(
         cls, config_path: Path | str, logger: ProjectLogger
@@ -266,9 +267,7 @@ class ModelTrainer:
 
         scoring = self.config.metrics.get("primary", "")
         if not scoring:
-            self.logger.error(
-                "No primary scoring defined"
-            )
+            self.logger.error("No primary scoring defined")
             raise ValueError("No primary scoring defined")
 
         # Map metric name to abbreviation and sklearn scoring string

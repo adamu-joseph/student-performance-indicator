@@ -10,13 +10,13 @@ from zenml import step
 
 from components import FeatureEngineering, FeatureEngineeringConfig
 from utils.logger import get_logger
-from utils.utils import PROJECT_ROOT
 
 logger = get_logger()
 
+
 @step
 def feature_engineering_config_step(
-    config_path: str | Path
+    config_path: str | Path,
 ) -> Annotated[FeatureEngineeringConfig, "feature_config"]:
     """Load and validate the feature engineering configuration.
 

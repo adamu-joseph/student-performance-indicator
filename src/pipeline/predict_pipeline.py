@@ -7,17 +7,17 @@ import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal, TypedDict, ClassVar
-from uuid import uuid4
+from typing import Any, ClassVar, Literal, TypedDict
 
 import numpy as np
 import pandas as pd
 
 from components.data_validation import DataValidationConfig
 from utils.logger import ProjectLogger
-from utils.utils import load_object, ConfigUtils
+from utils.utils import ConfigUtils, load_object
 
 # ============== Errors =================
+
 
 class PredictionInputError(Exception):
     """Raised when a prediction request does not match model input requirements."""
@@ -27,37 +27,48 @@ class PredictionServiceNotReadyError(Exception):
     """Raised when prediction artifacts have not been initialized.
     Raised on unknown Errors at Runtime"""
 
+
 class PredictionConfigPathsError(Exception):
     """Raised when the prediction configuration paths is invalid."""
+
 
 class PredictionConfigsError(Exception):
     """Raised when the prediction configurations is invalid."""
 
+
 class ModelArtifactsLoadError(Exception):
     """Raised when the model artifacts are not able to load"""
+
 
 class ModelArtifactsFeaturesError(Exception):
     """Raised when the model artifacts features are not compatible"""
 
+
 class PreprocessorFeatureError(Exception):
     """Raised when the features in the preprocessor do not meet requirements"""
 
+
 # ============== Data Structures =================
+
 
 class ModelMetadata(TypedDict):
     """Public identity fields for the loaded model artifacts."""
+
     name: str
     version: str
 
 
 class PredictionResult(TypedDict):
     """Structured result returned by a successful prediction."""
+
     prediction_id: str
     status: Literal["success", "failed"]
     predicted_grade: float
     model: ModelMetadata
 
+
 # ============== Configuration =================
+
 
 @dataclass(frozen=True)
 class PredictConfig:
@@ -71,7 +82,7 @@ class PredictConfig:
         cls,
         logger: ProjectLogger,
         prediction_config_path: Path | str,
-        validation_config_path: Path | str
+        validation_config_path: Path | str,
     ) -> PredictConfig:
         """Build prediction schema and bounds from data validation settings."""
 
@@ -98,13 +109,18 @@ class PredictConfig:
                 error_message="Prediction config not found",
             )
 
-        except Exception as exc:
+        except Exception:
             if validation_passed:
-                cls.logger.error(f"Invalid prediction config path: {prediction_config_path}")
+                cls.logger.error(
+                    f"Invalid prediction config path: {prediction_config_path}"
+                )
             else:
-                cls.logger.error(f"Invalid validation config path: {validation_config_path}")
+                cls.logger.error(
+                    f"Invalid validation config path: {validation_config_path}"
+                )
             raise PredictionConfigPathsError(
-                "Prediction or validation config path is invalid")
+                "Prediction or validation config path is invalid"
+            )
 
         # Load configuration
         try:
@@ -128,7 +144,9 @@ class PredictConfig:
             cls.logger.error(
                 f"Failed to load validation config from {validation_config_path}: {exc}"
             )
-            raise PredictionConfigsError("Failed to load prediction or validation configs")
+            raise PredictionConfigsError(
+                "Failed to load prediction or validation configs"
+            )
 
         # Get specific configuration
         try:
@@ -141,7 +159,8 @@ class PredictConfig:
             numeric_bounds = {
                 column: tuple(validation_config.numeric_ranges[column])
                 for column in validation_config.numeric_columns
-                if column in validation_config.numeric_ranges and column != validation_config.target_column
+                if column in validation_config.numeric_ranges
+                and column != validation_config.target_column
             }
         except Exception as exc:
             if expected_features_passed:
@@ -152,32 +171,34 @@ class PredictConfig:
                 cls.logger.error(
                     f"Failed to extract expected features from validation config: {exc}"
                 )
-            raise PredictionConfigsError("Failed to extract expected features or numeric bounds")
+            raise PredictionConfigsError(
+                "Failed to extract expected features or numeric bounds"
+            )
 
         try:
-            use_numeric_bounds = bool(prediction_config.get("use_numeric_bounds", False))
+            use_numeric_bounds = bool(
+                prediction_config.get("use_numeric_bounds", False)
+            )
         except Exception as exc:
             cls.logger.error(
                 f"Failed to extract 'use_numeric_bounds' from prediction config: {exc}"
             )
-            raise PredictionConfigsError("Failed to extract 'use_numeric_bounds' from prediction config")
-        
+            raise PredictionConfigsError(
+                "Failed to extract 'use_numeric_bounds' from prediction config"
+            )
+
         return cls(
             expected_features=expected_features,
             numeric_bounds=numeric_bounds,
-            use_numeric_bounds=use_numeric_bounds,        
-            )
+            use_numeric_bounds=use_numeric_bounds,
+        )
+
 
 class PredictionPipeline:
     """Load, validate, preprocess, and predict using fitted model artifacts."""
 
-    def __init__(
-        self,
-        logger: ProjectLogger,
-        config,
-        artifact_dir: str | Path
-    ) -> None:
-        
+    def __init__(self, logger: ProjectLogger, config, artifact_dir: str | Path) -> None:
+
         self.logger = logger
         self.artifact_dir = Path(artifact_dir)
         self.config = config
@@ -214,7 +235,9 @@ class PredictionPipeline:
 
             # confirm model artifacts are objects for prediction
             if not callable(getattr(model, "predict", None)):
-                raise ModelArtifactsLoadError("Loaded model does not provide a predict method")
+                raise ModelArtifactsLoadError(
+                    "Loaded model does not provide a predict method"
+                )
             if not callable(getattr(preprocessor, "transform", None)):
                 raise ModelArtifactsLoadError(
                     "Loaded preprocessor does not provide a transform method"
@@ -268,7 +291,9 @@ class PredictionPipeline:
                             digest.update(chunk)
                     digest.update(b"\0")
                 except Exception as exc:
-                    self.logger.critical("Failed to initialize prediction artifacts", error=str(exc))
+                    self.logger.critical(
+                        "Failed to initialize prediction artifacts", error=str(exc)
+                    )
                     raise PredictionServiceNotReadyError(exc)
 
             self.model = model
@@ -309,7 +334,11 @@ class PredictionPipeline:
         missing = sorted(expected_features - supplied_features)
         unexpected = sorted(supplied_features - expected_features)
         if missing or unexpected:
-            self.logger.error("Prediction input validation failed", missing=missing, unexpected=unexpected)
+            self.logger.error(
+                "Prediction input validation failed",
+                missing=missing,
+                unexpected=unexpected,
+            )
             details = []
             if missing:
                 details.append(f"missing fields: {missing}")
@@ -332,7 +361,13 @@ class PredictionPipeline:
             if self.config.use_numeric_bounds and (
                 not np.isfinite(value) or not minimum <= value <= maximum
             ):
-                self.logger.error("Column value is not within bounds", column=column, value=value, minimum=minimum, maximum=maximum)
+                self.logger.error(
+                    "Column value is not within bounds",
+                    column=column,
+                    value=value,
+                    minimum=minimum,
+                    maximum=maximum,
+                )
                 raise PredictionInputError(
                     f"{column} must be between {minimum:g} and {maximum:g}"
                 )
@@ -360,7 +395,12 @@ class PredictionPipeline:
                 if value is None:
                     continue
                 if not isinstance(value, str) or value not in allowed_values:
-                    self.logger.error("Category value is not allowed", column=column, value=value, allowed_values=list(allowed_values))
+                    self.logger.error(
+                        "Category value is not allowed",
+                        column=column,
+                        value=value,
+                        allowed_values=list(allowed_values),
+                    )
                     raise PredictionInputError(
                         f"{column} must be one of the configured categories"
                     )
@@ -368,7 +408,10 @@ class PredictionPipeline:
     def preprocess_prediction_data(self, student_frame: pd.DataFrame) -> np.ndarray:
         """Transform one validated record without fitting any preprocessing."""
         if not self.is_ready:
-            self.logger.critical("Prediction artifacts are not ready for preprocessing", func="preprocess_prediction_data")
+            self.logger.critical(
+                "Prediction artifacts are not ready for preprocessing",
+                func="preprocess_prediction_data",
+            )
             raise PredictionServiceNotReadyError(
                 "Prediction artifacts have not been initialized"
             )
@@ -388,7 +431,10 @@ class PredictionPipeline:
     ) -> PredictionResult:
         """Return a traceable, validated prediction for one student."""
         if self.model is None or self.model_name is None or self.model_version is None:
-            self.logger.critical("Prediction artifacts are not ready for prediction", func="predict_student_performance")
+            self.logger.critical(
+                "Prediction artifacts are not ready for prediction",
+                func="predict_student_performance",
+            )
             raise PredictionServiceNotReadyError(
                 "Prediction artifacts have not been initialized"
             )

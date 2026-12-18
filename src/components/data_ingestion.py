@@ -10,7 +10,8 @@ from typing import Any, ClassVar
 import pandas as pd
 
 from utils.logger import ProjectLogger
-from utils.utils import ConfigUtils, PROJECT_ROOT
+from utils.utils import PROJECT_ROOT, ConfigUtils
+
 
 @dataclass(frozen=True)
 class DataIngestionConfig:
@@ -39,7 +40,9 @@ class DataIngestionConfig:
     logger: ClassVar[ProjectLogger | None] = None
 
     @classmethod
-    def from_yaml(cls, config_path: Path | str, logger: ProjectLogger) -> DataIngestionConfig:
+    def from_yaml(
+        cls, config_path: Path | str, logger: ProjectLogger
+    ) -> DataIngestionConfig:
         """Load and validate ingestion settings from from the config folder.
 
         "Args:

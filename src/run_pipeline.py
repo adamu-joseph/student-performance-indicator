@@ -12,7 +12,6 @@ This script runs the end-to-end ML pipeline including:
 from __future__ import annotations
 
 import os
-from pathlib import Path
 
 # Disable click.edit globally
 import click
@@ -21,14 +20,15 @@ import mlflow
 from pipeline import train_pipeline
 from utils.logger import get_logger
 from utils.utils import (
-    PROJECT_ROOT,
+    DATA_CLEANING_CONFIG,
     DATA_INGESTION_CONFIG,
     DATA_VALIDATION_CONFIG,
-    DATA_CLEANING_CONFIG,
     FEATURE_ENGINEERING_CONFIG,
+    MODEL_EVALUATION_CONFIG,
     MODEL_TRAINING_CONFIG,
-    MODEL_EVALUATION_CONFIG
+    PROJECT_ROOT,
 )
+
 
 def _forbidden_edit(*args, **kwargs):
     raise RuntimeError("click.edit() is disabled for security reasons")
@@ -38,6 +38,7 @@ click.edit = _forbidden_edit
 
 # Initialize logger
 logger = get_logger()
+
 
 def _enable_local_mlflow_file_store() -> None:
     """Opt into MLflow's file-store compatibility mode for local stacks."""

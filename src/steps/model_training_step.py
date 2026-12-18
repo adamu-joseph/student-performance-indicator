@@ -149,7 +149,7 @@ def _track_training_and_register_model(
 
 @step
 def model_training_config_step(
-    config_path: str | Path
+    config_path: str | Path,
 ) -> Annotated[ModelTrainingConfig, "training_config"]:
     """Load and validate the model training configuration.
 

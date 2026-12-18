@@ -39,7 +39,9 @@ class DataCleaningConfig:
 
     @classmethod
     def from_yaml(
-        cls, config_path: Path | str, logger: ProjectLogger, 
+        cls,
+        config_path: Path | str,
+        logger: ProjectLogger,
     ) -> DataCleaningConfig:
         """Load and validate data cleaning settings from YAML.
 
@@ -164,9 +166,7 @@ class DataCleaningConfig:
 class DataCleaning:
     """Clean dataset by handling missing values, duplicates, and outliers."""
 
-    def __init__(
-        self, config: DataCleaningConfig, logger: ProjectLogger
-    ) -> None:
+    def __init__(self, config: DataCleaningConfig, logger: ProjectLogger) -> None:
         """Initialize data cleaning with the provided configuration.
 
         Args:

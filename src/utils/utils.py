@@ -24,6 +24,7 @@ MODEL_PREDICTION_CONFIG = PROJECT_ROOT / "config" / "prediction_config.yaml"
 MODEL_ARTIFACTS_PATH = PROJECT_ROOT / "artifacts" / "models"
 ARTIFACTS_PATH = PROJECT_ROOT / "artifacts"
 
+
 class ConfigUtils:
     """Shared helpers for loading component YAML configuration files."""
 

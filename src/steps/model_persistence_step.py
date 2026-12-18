@@ -9,10 +9,10 @@ import pandas as pd
 from zenml import step
 
 from utils.logger import get_logger
-from utils.utils import save_object
-from utils.utils import ARTIFACTS_PATH
+from utils.utils import ARTIFACTS_PATH, save_object
 
 logger = get_logger()
+
 
 @step
 def save_model_artifacts_step(

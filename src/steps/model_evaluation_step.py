@@ -8,14 +8,13 @@ from zenml import step
 
 from components import ModelEvaluation, ModelEvaluationConfig
 from utils.logger import get_logger
-from utils.utils import PROJECT_ROOT
 
 logger = get_logger()
 
 
 @step
 def model_evaluation_config_step(
-    config_path: str | Path
+    config_path: str | Path,
 ) -> Annotated[ModelEvaluationConfig, "evaluation_config"]:
     """Load and validate the model evaluation configuration.
 
