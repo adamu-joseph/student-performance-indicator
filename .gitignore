@@ -20,6 +20,7 @@ parts/
 sdist/
 var/
 .zenml_config/
+.zen/
 wheels/
 share/python-wheels/
 *.egg-info/

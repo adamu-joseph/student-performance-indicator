@@ -2,7 +2,7 @@
   "best_model": "LinearRegression",
   "models": {
     "LinearRegression": {
-      "time_elapsed": 16.56795597076416,
+      "time_elapsed": 9.40446662902832,
       "train_r2": 0.7164756174200178,
       "train_mae": 0.5098412904304244,
       "train_mse": 4.360878015021527,
@@ -13,6 +13,19 @@
       "test_rmse": 1.8088428980636333,
       "cv_r2_mean": 0.7227968735391458,
       "cv_r2_std": 0.08595344229330498
+    },
+    "KNNRegression": {
+      "time_elapsed": 152.1715190410614,
+      "train_r2": 1.0,
+      "train_mae": 0.0,
+      "train_mse": 0.0,
+      "train_rmse": 0.0,
+      "test_r2": 0.5663665971186079,
+      "test_mae": 1.5514961512176368,
+      "test_mse": 6.129439576466268,
+      "test_rmse": 2.475770501574463,
+      "cv_r2_mean": 0.5121945721464887,
+      "cv_r2_std": 0.05463623598460346
     }
   }
 }
