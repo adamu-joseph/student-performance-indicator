@@ -16,6 +16,7 @@ def test_saves_processed_dataset_and_model_artifacts(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The step writes all artifacts and declares each returned output."""
+    monkeypatch.setattr(persistence, "ARTIFACTS_PATH", tmp_path)
     log_info = Mock()
     monkeypatch.setattr(persistence.logger, "info", log_info)
 
@@ -28,7 +29,6 @@ def test_saves_processed_dataset_and_model_artifacts(
             y_test=np.array([30]),
             model={"kind": "model"},
             preprocessor={"kind": "preprocessor"},
-            output_dir=tmp_path,
         )
     )
 
@@ -65,6 +65,7 @@ def test_skips_processed_dataset_when_feature_names_are_missing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The model artifacts still save when feature names cannot be extracted."""
+    monkeypatch.setattr(persistence, "ARTIFACTS_PATH", tmp_path)
     log_warning = Mock()
     monkeypatch.setattr(persistence.logger, "warning", log_warning)
 
@@ -77,7 +78,6 @@ def test_skips_processed_dataset_when_feature_names_are_missing(
             y_test=np.array([20]),
             model={"kind": "model"},
             preprocessor={"kind": "preprocessor"},
-            output_dir=tmp_path,
         )
     )
 
@@ -91,6 +91,7 @@ def test_logs_and_reraises_artifact_save_errors(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Failures are logged with context and remain visible to the caller."""
+    monkeypatch.setattr(persistence, "ARTIFACTS_PATH", tmp_path)
     log_error = Mock()
     monkeypatch.setattr(persistence.logger, "error", log_error)
     monkeypatch.setattr(
@@ -108,7 +109,6 @@ def test_logs_and_reraises_artifact_save_errors(
             y_test=np.array([20]),
             model={"kind": "model"},
             preprocessor={"kind": "preprocessor"},
-            output_dir=tmp_path,
         )
 
     log_error.assert_called_once()

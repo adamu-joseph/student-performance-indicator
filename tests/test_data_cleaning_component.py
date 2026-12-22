@@ -8,6 +8,9 @@ import pandas as pd
 import pytest
 
 from components.data_cleaning import DataCleaning, DataCleaningConfig
+from utils.logger import get_logger
+
+LOGGER = get_logger()
 
 
 class TestDataCleaningConfig:
@@ -16,7 +19,7 @@ class TestDataCleaningConfig:
     def test_from_yaml_raises_error_for_nonexistent_file(self) -> None:
         """Test that loading nonexistent config file raises FileNotFoundError."""
         with pytest.raises(FileNotFoundError):
-            DataCleaningConfig.from_yaml("nonexistent_config.yaml")
+            DataCleaningConfig.from_yaml("nonexistent_config.yaml", LOGGER)
 
     def test_from_yaml_raises_error_for_invalid_yaml(
         self, temp_config_dir: Path
@@ -26,7 +29,7 @@ class TestDataCleaningConfig:
         invalid_config.write_text("invalid: yaml: [content")
 
         with pytest.raises(ValueError, match="Invalid cleaning YAML"):
-            DataCleaningConfig.from_yaml(invalid_config)
+            DataCleaningConfig.from_yaml(invalid_config, LOGGER)
 
 
 class TestDataCleaning:
@@ -35,7 +38,7 @@ class TestDataCleaning:
     @pytest.fixture
     def cleaning_config(self, data_cleaning_config_file: Path) -> DataCleaningConfig:
         """Fixture providing cleaning configuration."""
-        return DataCleaningConfig.from_yaml(data_cleaning_config_file)
+        return DataCleaningConfig.from_yaml(data_cleaning_config_file, LOGGER)
 
     def test_clean_returns_dataframe_and_report(
         self,
@@ -43,7 +46,7 @@ class TestDataCleaning:
         sample_dataframe_with_issues: pd.DataFrame,
     ) -> None:
         """Test that clean returns both DataFrame and report."""
-        cleaner = DataCleaning(cleaning_config)
+        cleaner = DataCleaning(cleaning_config, LOGGER)
         cleaned_data, report = cleaner.clean(sample_dataframe_with_issues)
 
         assert isinstance(cleaned_data, pd.DataFrame)
@@ -55,7 +58,7 @@ class TestDataCleaning:
         sample_dataframe_with_issues: pd.DataFrame,
     ) -> None:
         """Test that missing values are imputed."""
-        cleaner = DataCleaning(cleaning_config)
+        cleaner = DataCleaning(cleaning_config, LOGGER)
         cleaned_data, report = cleaner.clean(sample_dataframe_with_issues)
 
         # Check that missing values were handled
@@ -72,7 +75,7 @@ class TestDataCleaning:
         """Test that duplicate rows are removed."""
         original_len = len(sample_dataframe_with_issues)
 
-        cleaner = DataCleaning(cleaning_config)
+        cleaner = DataCleaning(cleaning_config, LOGGER)
         cleaned_data, report = cleaner.clean(sample_dataframe_with_issues)
 
         assert report["duplicates_removed"] > 0
@@ -84,7 +87,7 @@ class TestDataCleaning:
         sample_dataframe_with_issues: pd.DataFrame,
     ) -> None:
         """Test that outliers are capped to boundary values."""
-        cleaner = DataCleaning(cleaning_config)
+        cleaner = DataCleaning(cleaning_config, LOGGER)
         cleaned_data, report = cleaner.clean(sample_dataframe_with_issues)
 
         # Check outlier handling report
@@ -102,7 +105,7 @@ class TestDataCleaning:
         """Test that target column is excluded from outlier handling."""
         original_target = sample_dataframe_with_issues["Exam_Score"].copy()
 
-        cleaner = DataCleaning(cleaning_config)
+        cleaner = DataCleaning(cleaning_config, LOGGER)
         cleaned_data, _ = cleaner.clean(sample_dataframe_with_issues)
 
         # Target values should be unchanged
@@ -118,7 +121,7 @@ class TestDataCleaning:
         sample_dataframe_with_issues: pd.DataFrame,
     ) -> None:
         """Test that cleaning report contains all expected fields."""
-        cleaner = DataCleaning(cleaning_config)
+        cleaner = DataCleaning(cleaning_config, LOGGER)
         _, report = cleaner.clean(sample_dataframe_with_issues)
 
         assert "original_shape" in report
@@ -137,7 +140,7 @@ class TestDataCleaning:
         """Test that already clean data is minimally modified."""
         original_len = len(sample_dataframe)
 
-        cleaner = DataCleaning(cleaning_config)
+        cleaner = DataCleaning(cleaning_config, LOGGER)
         cleaned_data, report = cleaner.clean(sample_dataframe)
 
         # No duplicates or missing values in clean data
@@ -155,7 +158,7 @@ class TestDataCleaning:
             }
         )
 
-        cleaner = DataCleaning(cleaning_config)
+        cleaner = DataCleaning(cleaning_config, LOGGER)
         cleaned_data, _ = cleaner.clean(df_with_missing)
 
         # Missing value should be replaced with median
@@ -175,7 +178,7 @@ class TestDataCleaning:
             }
         )
 
-        cleaner = DataCleaning(cleaning_config)
+        cleaner = DataCleaning(cleaning_config, LOGGER)
         cleaned_data, _ = cleaner.clean(df_with_missing)
 
         # Missing value should be replaced with mode
@@ -190,7 +193,7 @@ class TestDataCleaning:
             {"Hours_Studied": [10, 20, 10, 30], "Exam_Score": [75, 80, 75, 90]}
         )
 
-        cleaner = DataCleaning(cleaning_config)
+        cleaner = DataCleaning(cleaning_config, LOGGER)
         cleaned_data, report = cleaner.clean(df_with_duplicates)
 
         assert report["duplicates_removed"] == 1
@@ -207,7 +210,7 @@ class TestDataCleaning:
             }
         )
 
-        cleaner = DataCleaning(cleaning_config)
+        cleaner = DataCleaning(cleaning_config, LOGGER)
         cleaned_data, report = cleaner.clean(df_with_outliers)
 
         # Outlier should be capped
@@ -246,11 +249,11 @@ class TestDataCleaning:
         with open(config_file, "w") as f:
             yaml.dump(config_dict, f)
 
-        config = DataCleaningConfig.from_yaml(config_file)
+        config = DataCleaningConfig.from_yaml(config_file, LOGGER)
 
         df = pd.DataFrame({"Hours_Studied": [10, 20, 30], "Exam_Score": [75, 80, 85]})
 
-        cleaner = DataCleaning(config)
+        cleaner = DataCleaning(config, LOGGER)
         cleaned_data, report = cleaner.clean(df)
 
         assert "Hours_Studied" in report["types_corrected"]
@@ -262,7 +265,7 @@ class TestDataCleaning:
         sample_dataframe_with_issues: pd.DataFrame,
     ) -> None:
         """Test post-cleaning validation metrics."""
-        cleaner = DataCleaning(cleaning_config)
+        cleaner = DataCleaning(cleaning_config, LOGGER)
         cleaned_data, report = cleaner.clean(sample_dataframe_with_issues)
 
         assert "post_validation" in report
@@ -280,7 +283,7 @@ class TestDataCleaning:
             sample_dataframe_with_issues["Hours_Studied"].isna().sum()
         )
 
-        cleaner = DataCleaning(cleaning_config)
+        cleaner = DataCleaning(cleaning_config, LOGGER)
         cleaned_data, _ = cleaner.clean(sample_dataframe_with_issues)
 
         # Original should be unchanged
@@ -296,7 +299,7 @@ class TestDataCleaning:
         sample_dataframe_with_issues: pd.DataFrame,
     ) -> None:
         """Test that cleaning summary accurately describes operations."""
-        cleaner = DataCleaning(cleaning_config)
+        cleaner = DataCleaning(cleaning_config, LOGGER)
         _, report = cleaner.clean(sample_dataframe_with_issues)
 
         summary = report["cleaning_summary"]

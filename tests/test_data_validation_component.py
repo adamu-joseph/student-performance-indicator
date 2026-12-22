@@ -8,6 +8,9 @@ import pandas as pd
 import pytest
 
 from components.data_validation import DataValidation, DataValidationConfig
+from utils.logger import get_logger
+
+LOGGER = get_logger()
 
 
 class TestDataValidationConfig:
@@ -16,7 +19,7 @@ class TestDataValidationConfig:
     def test_from_yaml_raises_error_for_nonexistent_file(self) -> None:
         """Test that loading nonexistent config file raises FileNotFoundError."""
         with pytest.raises(FileNotFoundError):
-            DataValidationConfig.from_yaml("nonexistent_config.yaml")
+            DataValidationConfig.from_yaml("nonexistent_config.yaml", LOGGER)
 
     def test_from_yaml_raises_error_for_invalid_yaml(
         self, temp_config_dir: Path
@@ -26,7 +29,7 @@ class TestDataValidationConfig:
         invalid_config.write_text("invalid: yaml: [content")
 
         with pytest.raises(ValueError, match="Invalid validation YAML"):
-            DataValidationConfig.from_yaml(invalid_config)
+            DataValidationConfig.from_yaml(invalid_config, LOGGER)
 
 
 class TestDataValidation:
@@ -37,13 +40,13 @@ class TestDataValidation:
         self, data_validation_config_file: Path
     ) -> DataValidationConfig:
         """Fixture providing validation configuration."""
-        return DataValidationConfig.from_yaml(data_validation_config_file)
+        return DataValidationConfig.from_yaml(data_validation_config_file, LOGGER)
 
     def test_validate_returns_report_dict(
         self, validation_config: DataValidationConfig, sample_dataframe: pd.DataFrame
     ) -> None:
         """Test that validate returns a dict report."""
-        validator = DataValidation(validation_config)
+        validator = DataValidation(validation_config, LOGGER)
         output_dir, report = validator.validate(sample_dataframe)
 
         assert isinstance(report, dict)
@@ -59,7 +62,7 @@ class TestDataValidation:
         self, validation_config: DataValidationConfig, sample_dataframe: pd.DataFrame
     ) -> None:
         """Test that validation passes for valid data."""
-        validator = DataValidation(validation_config)
+        validator = DataValidation(validation_config, LOGGER)
         _, report = validator.validate(sample_dataframe)
 
         assert report["passed"] is True
@@ -74,7 +77,7 @@ class TestDataValidation:
         # Create tiny dataframe
         small_df = pd.DataFrame({"Exam_Score": [75, 80]})
 
-        validator = DataValidation(validation_config)
+        validator = DataValidation(validation_config, LOGGER)
         _, report = validator.validate(small_df)
 
         assert report["row_count"]["passed"] is False
@@ -89,7 +92,7 @@ class TestDataValidation:
             {"Exam_Score": [75, 80, 85, 90, 95, 88, 92, 78, 82, 86]}
         )
 
-        validator = DataValidation(validation_config)
+        validator = DataValidation(validation_config, LOGGER)
         _, report = validator.validate(incomplete_df)
 
         assert report["schema"]["passed"] is False
@@ -103,7 +106,7 @@ class TestDataValidation:
         bad_df = sample_dataframe.copy()
         bad_df["Hours_Studied"] = bad_df["Hours_Studied"].astype(str)
 
-        validator = DataValidation(validation_config)
+        validator = DataValidation(validation_config, LOGGER)
         _, report = validator.validate(bad_df)
 
         assert report["schema"]["passed"] is False
@@ -117,7 +120,7 @@ class TestDataValidation:
         df_with_missing = sample_dataframe.copy()
         df_with_missing.loc[0:7, "Hours_Studied"] = None  # 80% missing
 
-        validator = DataValidation(validation_config)
+        validator = DataValidation(validation_config, LOGGER)
         _, report = validator.validate(df_with_missing)
 
         assert report["missing_values"]["passed"] is False
@@ -131,7 +134,7 @@ class TestDataValidation:
         df_with_outlier = sample_dataframe.copy()
         df_with_outlier.loc[0, "Hours_Studied"] = 500  # Way above expected range
 
-        validator = DataValidation(validation_config)
+        validator = DataValidation(validation_config, LOGGER)
         _, report = validator.validate(df_with_outlier)
 
         assert report["numeric_ranges"]["passed"] is False
@@ -145,7 +148,7 @@ class TestDataValidation:
         df_with_bad_cat = sample_dataframe.copy()
         df_with_bad_cat.loc[0, "Gender"] = "Unknown"
 
-        validator = DataValidation(validation_config)
+        validator = DataValidation(validation_config, LOGGER)
         _, report = validator.validate(df_with_bad_cat)
 
         assert report["categorical_values"]["passed"] is False
@@ -159,7 +162,7 @@ class TestDataValidation:
         df_bad_target = sample_dataframe.copy()
         df_bad_target.loc[0, "Exam_Score"] = None
 
-        validator = DataValidation(validation_config)
+        validator = DataValidation(validation_config, LOGGER)
         _, report = validator.validate(df_bad_target)
 
         assert report["target"]["passed"] is False
@@ -173,7 +176,7 @@ class TestDataValidation:
         df_bad_target = sample_dataframe.copy()
         df_bad_target["Exam_Score"] = df_bad_target["Exam_Score"].astype(str)
 
-        validator = DataValidation(validation_config)
+        validator = DataValidation(validation_config, LOGGER)
         _, report = validator.validate(df_bad_target)
 
         assert report["target"]["passed"] is False
@@ -184,7 +187,7 @@ class TestDataValidation:
     ) -> None:
         """Test that overall pass requires all individual checks to pass."""
         # Valid data - should pass
-        validator = DataValidation(validation_config)
+        validator = DataValidation(validation_config, LOGGER)
         _, report1 = validator.validate(sample_dataframe)
         assert report1["passed"] is True
 
@@ -201,7 +204,7 @@ class TestDataValidation:
         df_extra = sample_dataframe.copy()
         df_extra["Extra_Column"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
-        validator = DataValidation(validation_config)
+        validator = DataValidation(validation_config, LOGGER)
         _, report = validator.validate(df_extra)
 
         # Should still pass validation
@@ -215,7 +218,7 @@ class TestDataValidation:
         """Test validation of empty DataFrame."""
         empty_df = pd.DataFrame()
 
-        validator = DataValidation(validation_config)
+        validator = DataValidation(validation_config, LOGGER)
         _, report = validator.validate(empty_df)
 
         assert report["passed"] is False
