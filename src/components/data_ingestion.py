@@ -98,9 +98,7 @@ class DataIngestionConfig:
 
         source = str(values["source"]).lower().strip()
         if source not in cls.accepted_source:
-            logger.error(
-                f"Data ingestion source must be from {cls.accepted_source}"
-            )
+            logger.error(f"Data ingestion source must be from {cls.accepted_source}")
             raise ValueError(
                 f"Data ingestion source must be from {cls.accepted_source}"
             )
