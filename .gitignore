@@ -54,6 +54,7 @@ coverage.xml
 cover/
 logs/
 processed/
+.pre-commit-config.yaml
 
 # Translations
 *.mo
