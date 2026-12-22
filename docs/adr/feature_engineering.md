@@ -33,39 +33,8 @@ Implement a modular, focused feature engineering process using ZenML pipeline or
 - Immutable configuration loaded from YAML
 - Validates config file structure on load
 - Provides type-safe access to transformation rules
-- **Fields**:
-  - `test_size`, `random_state`, `target_column`
-  - `ordinal_mappings`, `nominal_mappings`, `binary_mappings`
-  - `scaling_columns`, `scaling_method`
-  - `missing_indicator_columns`
-- **Removed fields** (refactoring): `input_dir`, `output_dir` (ZenML handles storage)
-
-- **Class methods**:
-  - **`from_yaml(config_path) -> FeatureEngineeringConfig`**: Factory method to load config from YAML
-  - **`_validate_config_sections(sections) -> None`**: Validates required keys present in config section
-
-- **Static/helper methods**:
-  - **`_validate_config_path(path) -> None`**: Validates that config file exists, raises FileNotFoundError if missing
-  - **`_load_config(path) -> dict`**: Loads and parses YAML file, raises ValueError on parse errors
-  - **`_extract_config_sections(raw) -> dict`**: Extracts config, encoding, scaling, and imputation sections from raw YAML 
-  - **`_extract_encoding_mappings(encoding) -> tuple`**: Parses ordinal, nominal, and binary mappings from encoding section, returns (ordinal_mappings, nominal_mappings, binary_mappings)
 
 #### `FeatureEngineering` (Transformer Class)
-- **`__init__(config: FeatureEngineeringConfig)`**: Initialize with validated config
-- **Public methods** (orchestration):
-  - **`split_data(data) -> (X_train, X_test, y_train, y_test)`**: Split into train/test
-  - **`create_missing_indicators(data) -> DataFrame`**: Add binary *_missing columns
-  - **`build_preprocessor(x_train) -> ColumnTransformer`**: Build sklearn pipeline (orchestrator)
-  - **`fit_transform(x_train, x_test) -> (X_train_arr, X_test_arr, preprocessor)`**: Apply transformations
-  - **`get_feature_names(preprocessor) -> list[str]`**: Extract feature names from fitted preprocessor
-
-- **6 Private methods** (single-responsibility):
-  - **`_get_scaler() -> scaler`**: Get scaler instance from config
-  - **`_build_numeric_pipeline(x_train, scaler) -> transformer | None`**: Standard numeric features
-  - **`_build_tutoring_pipeline(x_train, scaler) -> transformer | None`**: Log-transformed Tutoring_Sessions
-  - **`_build_ordinal_pipeline(x_train) -> transformer | None`**: Ordinal encoding pipeline
-  - **`_build_nominal_pipeline(x_train) -> transformer | None`**: One-hot encoding for nominal
-  - **`_build_binary_pipeline(x_train) -> transformer | None`**: One-hot encoding for binary
 
 **Design Principles**:
 - Each method returns a transformer tuple `(name, pipeline, columns)` or `None`

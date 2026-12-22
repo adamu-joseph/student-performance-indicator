@@ -97,17 +97,14 @@ testpaths = [
     "tests"
 ]
 addopts = ["-v", "--strict-markers", "--tb=short", "--color=yes", 
-    "--cov=student-performance-indicator", "--cov-report=term-missing",
+    "--cov=src", "--cov-report=term-missing",
     "--junitxml=artifacts/reports/test-results.xml", "--cov-report=html:artifacts/reports/coverage"]
+pythonpath = [".", "src"]
 
 [tool.coverage.run]
 branch = true
-source = ["student-performance-indicator"]
+source = ["src"]
 
 [tool.coverage.report]
 show_missing = true
-skip-covered = true
-
-pythonpath = [
-    "src"
-]
+skip_covered = true

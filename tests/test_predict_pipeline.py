@@ -9,10 +9,33 @@ import pytest
 
 import pipeline.predict_pipeline as prediction_module
 from pipeline.predict_pipeline import (
-    EXPECTED_FEATURES,
     PredictConfig,
     PredictionInputError,
     PredictionPipeline,
+    PredictionServiceNotReadyError,
+)
+from utils.logger import get_logger
+
+EXPECTED_FEATURES = (
+    "Hours_Studied",
+    "Attendance",
+    "Sleep_Hours",
+    "Previous_Scores",
+    "Tutoring_Sessions",
+    "Physical_Activity",
+    "Parental_Involvement",
+    "Access_to_Resources",
+    "Extracurricular_Activities",
+    "Motivation_Level",
+    "Internet_Access",
+    "Family_Income",
+    "Teacher_Quality",
+    "School_Type",
+    "Peer_Influence",
+    "Learning_Disabilities",
+    "Parental_Education_Level",
+    "Distance_from_Home",
+    "Gender",
 )
 
 
@@ -74,8 +97,8 @@ def valid_student() -> dict[str, Any]:
 def test_prediction_config_uses_data_validation_schema_and_ranges(
     tmp_path: Path,
 ) -> None:
-    config_path = tmp_path / "data_validation_config.yaml"
-    config_path.write_text(
+    validation_config_path = tmp_path / "data_validation_config.yaml"
+    validation_config_path.write_text(
         """\
 config:
   output_dir: artifacts/reports/validation
@@ -94,12 +117,21 @@ thresholds:
 """,
         encoding="utf-8",
     )
+    prediction_config_path = tmp_path / "prediction_config.yaml"
+    prediction_config_path.write_text(
+        "use_numeric_bounds: true\n",
+        encoding="utf-8",
+    )
 
-    config = PredictConfig.from_yaml(config_path)
+    config = PredictConfig.from_yaml(
+        get_logger(),
+        prediction_config_path,
+        validation_config_path,
+    )
 
     assert config.expected_features == ("Study_Hours", "Study_Mode")
     assert config.numeric_bounds == {"Study_Hours": (1.0, 10.0)}
-    assert config.grade_bounds == (0.0, 100.0)
+    assert config.use_numeric_bounds is True
 
 
 def prepare_pipeline(
@@ -122,7 +154,19 @@ def prepare_pipeline(
             loaded_model if Path(path).name == "model.pkl" else loaded_preprocessor
         ),
     )
-    pipeline = PredictionPipeline(artifact_dir)
+    config = PredictConfig(
+        expected_features=EXPECTED_FEATURES,
+        numeric_bounds={
+            "Hours_Studied": (1.0, 44.0),
+            "Attendance": (60.0, 100.0),
+            "Sleep_Hours": (4.0, 10.0),
+            "Previous_Scores": (50.0, 100.0),
+            "Tutoring_Sessions": (0.0, 8.0),
+            "Physical_Activity": (0.0, 6.0),
+        },
+        use_numeric_bounds=True,
+    )
+    pipeline = PredictionPipeline(get_logger(), config, artifact_dir)
     pipeline.initialize_artifacts()
     return pipeline
 
@@ -134,7 +178,7 @@ def test_initializes_compatible_artifacts_and_predicts_one_student(
     preprocessor = FakePreprocessor()
     pipeline = prepare_pipeline(tmp_path, monkeypatch, model, preprocessor)
 
-    response = pipeline.predict_student_performance(valid_student())
+    response = pipeline.predict_student_performance(valid_student(), "request-123")
 
     assert response["status"] == "success"
     assert response["predicted_grade"] == 85.5
@@ -181,7 +225,12 @@ def test_refuses_artifacts_with_incompatible_feature_counts(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     preprocessor = FakePreprocessor(output_feature_names=("only_one",))
-    pipeline = PredictionPipeline(tmp_path)
+    config = PredictConfig(
+        expected_features=EXPECTED_FEATURES,
+        numeric_bounds={},
+        use_numeric_bounds=False,
+    )
+    pipeline = PredictionPipeline(get_logger(), config, tmp_path)
     pipeline.artifact_dir.mkdir(exist_ok=True)
     (pipeline.artifact_dir / "model.pkl").write_bytes(b"fake model")
     (pipeline.artifact_dir / "preprocessor.pkl").write_bytes(b"fake preprocessor")
@@ -191,5 +240,7 @@ def test_refuses_artifacts_with_incompatible_feature_counts(
         lambda path: FakeModel() if Path(path).name == "model.pkl" else preprocessor,
     )
 
-    with pytest.raises(ValueError, match="feature counts are incompatible"):
+    with pytest.raises(
+        PredictionServiceNotReadyError, match="feature counts are incompatible"
+    ):
         pipeline.initialize_artifacts()

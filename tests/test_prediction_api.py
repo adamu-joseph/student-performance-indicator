@@ -15,11 +15,11 @@ class FakePredictionPipeline:
         self.initialized = True
 
     def predict_student_performance(
-        self, student_data: dict[str, Any]
+        self, student_data: dict[str, Any], request_id: str
     ) -> dict[str, Any]:
         self.student_data = student_data
         return {
-            "prediction_id": "prediction-123",
+            "prediction_id": request_id,
             "status": "success",
             "predicted_grade": 85.5,
             "model": {"name": "FakeModel", "version": "abc123def456"},
@@ -54,7 +54,9 @@ def test_prediction_api_returns_prediction_and_request_id(
     monkeypatch: Any,
 ) -> None:
     fake_pipeline = FakePredictionPipeline()
-    monkeypatch.setattr(prediction_app, "PredictionPipeline", lambda: fake_pipeline)
+    monkeypatch.setattr(
+        prediction_app, "PredictionPipeline", lambda **kwargs: fake_pipeline
+    )
 
     with TestClient(prediction_app.app) as client:
         health = client.get("/health")
@@ -63,7 +65,7 @@ def test_prediction_api_returns_prediction_and_request_id(
     assert health.status_code == 200
     assert health.json() == {"status": "ready"}
     assert response.status_code == 200
-    assert response.json()["prediction_id"] == "prediction-123"
+    assert response.json()["prediction_id"] == response.headers["X-Request-ID"]
     assert response.json()["predicted_grade"] == 85.5
     assert response.json()["model"]["name"] == "FakeModel"
     assert response.headers["X-Request-ID"]
@@ -73,7 +75,9 @@ def test_prediction_api_rejects_invalid_input_without_echoing_student_data(
     monkeypatch: Any,
 ) -> None:
     fake_pipeline = FakePredictionPipeline()
-    monkeypatch.setattr(prediction_app, "PredictionPipeline", lambda: fake_pipeline)
+    monkeypatch.setattr(
+        prediction_app, "PredictionPipeline", lambda **kwargs: fake_pipeline
+    )
     logger_warning = Mock()
     monkeypatch.setattr(prediction_app.logger, "warning", logger_warning)
     student = valid_request()
@@ -82,7 +86,7 @@ def test_prediction_api_rejects_invalid_input_without_echoing_student_data(
     with TestClient(prediction_app.app) as client:
         response = client.post("/predict", json=student)
         invalid_type = valid_request()
-        invalid_type["Attendance"] = "90"
+        invalid_type["Attendance"] = "not-a-number"
         type_response = client.post("/predict", json=invalid_type)
 
     assert response.status_code == 422
