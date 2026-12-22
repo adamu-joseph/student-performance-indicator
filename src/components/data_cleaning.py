@@ -123,6 +123,10 @@ class DataCleaningConfig:
     @classmethod
     def _get_required_values(cls, raw_config: dict[str, Any]) -> dict[str, Any]:
         """Extract required sections from the configuration."""
+        logger = cls.logger
+        if logger is None:
+            raise RuntimeError("Data cleaning logger has not been initialized")
+
         try:
             config = raw_config.get("config", {})
             missing_value_strategies = raw_config.get("missing_value_strategies", {})
@@ -144,7 +148,7 @@ class DataCleaningConfig:
                 "post_cleaning_validation": post_cleaning_validation,
             }
         except KeyError as exc:
-            cls.logger.error("Could not find required sections in config file")
+            logger.error("Could not find required sections in config file")
             raise KeyError("Could not find required sections in config file") from exc
 
     @staticmethod

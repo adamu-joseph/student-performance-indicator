@@ -137,15 +137,19 @@ class FeatureEngineeringConfig:
         Raises:
             ValueError: If config structure is invalid or required keys are missing.
         """
+        logger = cls.logger
+        if logger is None:
+            raise RuntimeError("Feature engineering logger has not been initialized")
+
         config = sections["config"]
 
         if not isinstance(config, dict):
-            cls.logger.error("Feature engineering config must be a mapping")
+            logger.error("Feature engineering config must be a mapping")
             raise ValueError("Feature engineering config must be a mapping")
 
         use_tutoring_pipeline = config.get("use_tutoring_pipeline", False)
         if not isinstance(use_tutoring_pipeline, bool):
-            cls.logger.error(
+            logger.error(
                 "use_tutoring_pipeline must be a boolean",
                 value=use_tutoring_pipeline,
             )
@@ -153,7 +157,7 @@ class FeatureEngineeringConfig:
 
         missing = cls.required.difference(config.keys())
         if missing:
-            cls.logger.error(
+            logger.error(
                 "Missing feature engineering config keys", missing=sorted(missing)
             )
             raise ValueError(

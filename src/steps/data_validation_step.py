@@ -142,12 +142,12 @@ def save_validation_report_step(
     try:
         # Resolve output directory
         if output_dir is None:
-            output_dir = PROJECT_ROOT / "artifacts" / "reports" / "validation"
+            report_dir = Path(PROJECT_ROOT) / "artifacts" / "reports" / "validation"
         else:
-            output_dir = Path(output_dir)
+            report_dir = Path(output_dir)
 
-        output_dir.mkdir(parents=True, exist_ok=True)
-        report_path = output_dir / "validation_report.json"
+        report_dir.mkdir(parents=True, exist_ok=True)
+        report_path = report_dir / "validation_report.json"
 
         # Save report as formatted JSON
         report_path.write_text(

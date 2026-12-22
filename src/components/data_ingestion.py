@@ -92,9 +92,13 @@ class DataIngestionConfig:
     @classmethod
     def _validate_source(cls, values: dict[str, Any]) -> str:
         """Validate and return the data source."""
+        logger = cls.logger
+        if logger is None:
+            raise RuntimeError("Data ingestion logger has not been initialized")
+
         source = str(values["source"]).lower().strip()
         if source not in cls.accepted_source:
-            cls.logger.error(
+            logger.error(
                 f"Data ingestion source must be from {cls.accepted_source}"
             )
             raise ValueError(
@@ -105,6 +109,10 @@ class DataIngestionConfig:
     @classmethod
     def _get_required_values(cls, raw_config: dict[str, Any]) -> dict[str, Any]:
         """Get the required values from the configuration."""
+        logger = cls.logger
+        if logger is None:
+            raise RuntimeError("Data ingestion logger has not been initialized")
+
         try:
             values: Any = raw_config.get("config")
             if values is None:
@@ -113,7 +121,7 @@ class DataIngestionConfig:
                 raise ValueError("'config' value must be a dictionary")
             return values
         except KeyError as exc:
-            cls.logger.error("Could not find required keys ['config'] in config file")
+            logger.error("Could not find required keys ['config'] in config file")
             raise KeyError(
                 "Could not find required keys ['config'] in config file"
             ) from exc
@@ -123,12 +131,16 @@ class DataIngestionConfig:
         cls, values: dict[str, Any], required: frozenset[str]
     ) -> None:
         """Validate configuration values."""
+        logger = cls.logger
+        if logger is None:
+            raise RuntimeError("Data ingestion logger has not been initialized")
+
         if not isinstance(values, dict):
             raise ValueError("Expected 'config' to be mappings")
 
         # confirm keys exists and validate type
         if not values:
-            cls.logger.error(
+            logger.error(
                 "Empty values from 'config' key in the data ingestion configuration."
             )
             raise ValueError(
@@ -138,7 +150,7 @@ class DataIngestionConfig:
         # validate data from the config file
         missing = required.difference(values)
         if missing:
-            cls.logger.error(
+            logger.error(
                 "Missing data ingestion configuration values", missing=sorted(missing)
             )
             raise ValueError(
@@ -147,7 +159,7 @@ class DataIngestionConfig:
 
         input_path = str(values["input_path"]).strip()
         if not Path(input_path).exists():
-            cls.logger.error("Dataset input path does not exist", path=input_path)
+            logger.error("Dataset input path does not exist", path=input_path)
             raise ValueError(f"Dataset input path does not exist: {input_path}")
 
         supported_types = tuple(
@@ -157,10 +169,10 @@ class DataIngestionConfig:
             raise ValueError("Supported types should not be empty")
 
         if not values["target_column"]:
-            cls.logger.error("Missing 'target_column' for data ingestion configuration")
+            logger.error("Missing 'target_column' for data ingestion configuration")
             raise ValueError("Missing 'target_column' in data ingestion configuration")
         if not values["dtype_target"]:
-            cls.logger.error("Missing 'dtype_target' for data ingestion configuration")
+            logger.error("Missing 'dtype_target' for data ingestion configuration")
             raise ValueError("Missing 'dtype_target' in data ingestion configuration")
 
 

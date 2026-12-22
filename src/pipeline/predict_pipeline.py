@@ -471,7 +471,7 @@ class PredictionPipeline:
             )
             return result
         except Exception as exc:
-            result: PredictionResult = {
+            failure_result: PredictionResult = {
                 "prediction_id": prediction_id,
                 "status": "failed",
                 "predicted_grade": float("nan"),
@@ -482,7 +482,7 @@ class PredictionPipeline:
             }
             self.logger.critical(
                 "Prediction failed",
-                result=result,
+                result=failure_result,
                 duration_ms=round((time.perf_counter() - started_at) * 1000, 2),
                 error=str(exc),
                 exc_info=True,

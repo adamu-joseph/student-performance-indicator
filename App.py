@@ -26,10 +26,14 @@ from utils.utils import (
 )
 
 logger = get_logger()
-config = PredictConfig.from_yaml(logger, prediction_config_path=MODEL_PREDICTION_CONFIG, 
-                        validation_config_path=DATA_VALIDATION_CONFIG)
+config = PredictConfig.from_yaml(
+    logger,
+    prediction_config_path=MODEL_PREDICTION_CONFIG,
+    validation_config_path=DATA_VALIDATION_CONFIG,
+)
 numeric_bounds = config.numeric_bounds
 strict = config.use_numeric_bounds
+
 
 class PredictionRequest(BaseModel):
     """Validated single-student feature record."""
@@ -101,6 +105,7 @@ class PredictionRequest(BaseModel):
 
 class ModelMetadata(BaseModel):
     """Identity of the loaded model artifact."""
+
     model_config = ConfigDict(extra="forbid")
 
     name: str
@@ -111,7 +116,7 @@ class PredictionResponse(BaseModel):
     """Successful prediction response."""
 
     model_config = ConfigDict(extra="forbid")
-    
+
     prediction_id: str
     status: Literal["success", "failed"]
     predicted_grade: float
@@ -121,7 +126,9 @@ class PredictionResponse(BaseModel):
 @asynccontextmanager
 async def lifespan(application: FastAPI):
     """Load model artifacts once before serving prediction requests."""
-    prediction_pipeline = PredictionPipeline(logger=logger, config=config, artifact_dir=MODEL_ARTIFACTS_PATH)
+    prediction_pipeline = PredictionPipeline(
+        logger=logger, config=config, artifact_dir=MODEL_ARTIFACTS_PATH
+    )
     prediction_pipeline.initialize_artifacts()
     application.state.prediction_pipeline = prediction_pipeline
     yield
@@ -238,8 +245,10 @@ def predict(request: Request, student: PredictionRequest) -> PredictionResult:
         raise PredictionServiceNotReadyError(
             "Prediction artifacts have not been initialized"
         )
-    return prediction_pipeline.predict_student_performance(student.model_dump(), 
-                                                           request_id=request.state.request_id)
+    return prediction_pipeline.predict_student_performance(
+        student.model_dump(), request_id=request.state.request_id
+    )
+
 
 if tuple(PredictionRequest.model_fields) != config.expected_features:
     raise RuntimeError("API request schema does not match the prediction pipeline")
