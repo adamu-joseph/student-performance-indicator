@@ -10,7 +10,7 @@ config:
 
 # Models to train and their hyperparameters
 models:
-  active_models:
+  active_models: # Upon updating active models. Update self.model_key_map in model trainer and initialize_models in model trainer
     - linear_regression
     - knn_regression
 
