@@ -157,7 +157,7 @@ class PredictConfig:
             )
             expected_features_passed = True
             numeric_bounds = {
-                column: tuple(validation_config.numeric_ranges[column])
+                column: validation_config.numeric_ranges[column]
                 for column in validation_config.numeric_columns
                 if column in validation_config.numeric_ranges
                 and column != validation_config.target_column

@@ -191,7 +191,7 @@ def model_training_step(
 ) -> tuple[
     Annotated[Any, "best_model"],
     Annotated[str, "best_model_name"],
-    Annotated[dict[str, dict[str, float]], "training_results"],
+    Annotated[dict[str, dict[str, float | str]], "training_results"],
 ]:
     """Train multiple models and select the best performer.
 
@@ -303,7 +303,7 @@ def model_training_step(
 
 @step
 def save_training_report_step(
-    training_results: dict[str, dict[str, float]],
+    training_results: dict[str, dict[str, float | str]],
     best_model_name: str,
 ) -> Annotated[Path, "training_report_path"]:
     """Save training results to a JSON file for human readability.
