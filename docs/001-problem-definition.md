@@ -2,13 +2,22 @@
 
 Status: Accepted
 
+## Table of Contents
+
+1. [Project Overview](#project-overview)
+2. [Business Objective](#business-objective)
+3. [Success Metrics](#success-metrics)
+4. [Constraints](#constraints)
+5. [Inputs](#inputs)
+6. [Outputs](#outputs)
+
 ## Project Overview
 
-Educational institutions and students often struggle to identify students who may underperform academically before final assessments are conducted. Early identification of at-risk students enables educators to provide timely interventions, personalized support, and improved learning strategies. It also enables all students to be able to pin point weak points and seek ways to cope future setbacks.
+Educational institutions and students often struggle to identify students who may underperform academically before final assessments are conducted. Early identification of at-risk students enables educators to provide timely interventions, personalized support, and improved learning strategies. It also enables all students to be able to seek ways to cope future setbacks.
 
 This project aims to develop a Machine Learning model capable of predicting a student's final grade based on various academic, behavioral, and demographic factors.
 
-However: implementation of every feature of this project cannot be done in the first initial version. Therefore this project will be done in phases/versions with each fulfilling a new part of the project business metrics.
+However: This is just a demo project and implementation of every feature of this project cannot be done in the first initial version. Therefore this project will be done in phases/versions with each fulfilling a new part of the project business metrics.
 
 ## Business Objective
 
@@ -23,7 +32,7 @@ The solution will help:
 
 ## Success Metrics
 
-The project will be considered successful if the trained model achieves acceptable predictive performance on unseen data using evaluation metrics such as:
+The project will be considered successful if the trained model achieves acceptable predictive performance on unseen data using its defined evaluation metrics.
 
 ### Primary Metrics
 
@@ -50,52 +59,52 @@ Beyond technical model performance, the success of this project will be evaluate
 
 Measure how accurately the model identifies at-risk students (students likely to score below a defined threshold.
 Track the proportion of correctly identified at-risk students who later underperform in actual results.
-Business Goal: Enable timely academic support before final exams.
+**Business Goal:** Enable timely academic support before final exams.
 
 #### 2. Reduction in Academic Failure Rate
 
 Compare failure rates (or low-performance rates) before and after implementing the model-driven intervention system.
 Evaluate whether schools using predictions show improved student performance trends over time.
-Business Goal: Reduce the number of students failing or performing poorly.
+**Business Goal:** Reduce the number of students failing or performing poorly.
 
 #### 3. Intervention Utilization Rate
 
 Measure how often educators act on model predictions (e.g., tutoring, counseling, extra classes).
 Track adoption rate of model recommendations in real academic workflows.
-Business Goal: Ensure the model is actually being used in decision-making, not just generating predictions.
+**Business Goal:** Ensure the model is actually being used in decision-making, not just generating predictions.
 
 #### 4. Prediction Reliability for Decision-Making
 
 Evaluate how consistent model predictions are when applied to different student cohorts (e.g., across classes or terms).
 Monitor stability of predictions over time (model drift in real usage scenarios).
-Business Goal: Build trust in the system among educators and administrators.
+**Business Goal:** Build trust in the system among educators and administrators.
 
 #### 5. Cost and Resource Optimization
 
 Estimate reduction in unnecessary interventions (e.g., avoiding support for students who would perform well without assistance).
 Measure how efficiently school resources (tutors, counseling time, remedial classes) are allocated.
-Business Goal: Improve efficiency of academic support systems.
+**Business Goal:** Improve efficiency of academic support systems.
 
 #### 6. Student Performance Improvement Rate
 
 Track improvement in students identified early by the model and provided with interventions.
 Compare their final grades against similar students not flagged by the model.
-Business Goal: Demonstrate real educational value of predictions.
+**Business Goal:** Demonstrate real educational value of predictions.
 
 #### 7. Stakeholder Satisfaction
 
 Collect feedback from teachers, administrators, and possibly students on the usefulness of predictions.
 Evaluate whether the system improves confidence in academic planning.
-Business Goal: Ensure usability and acceptance in real-world deployment.
+**Business Goal:** Ensure usability and acceptance in real-world deployment.
 
 #### Summary
 
 The business success of this project is defined not only by predictive accuracy but by its ability to:
 
-Identify struggling students early
-Improve academic outcomes through interventions
-Optimize educational resources
-Support informed decision-making in schools
+- Identify struggling students early
+- Improve academic outcomes through interventions
+- Optimize educational resources
+- Support informed decision-making in schools
 
 ## Constraints
 
@@ -103,8 +112,8 @@ The project is subject to the following constraints:
 
 ### Data Constraints
 
+- Lack of access to data gotten from where it will be used.
 - Availability and quality of student data.
-- Missing or inconsistent records.
 - Limited number of observations.
 
 ### Technical Constraints
@@ -127,5 +136,5 @@ The model will use student-related features as input variables.
 
 Students grade
 
-**Last Updated:** 2026-09
-**Maintainer:** Adamu Joseph Ohigwere
+**Last Updated:** 10th-11-2026
+**Maintainer:** Joseph Ohigwere Adamu

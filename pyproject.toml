@@ -8,11 +8,11 @@ zip-safe = false
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["*"]
+include = ["student_perform*"]
 namespaces = false
 
 [project]
-name = "student-performance-indicator"
+name = "student_perform"
 version = "1.0.0"
 description = "ML project for predicting student grade in a specific course"
 requires-python = ">=3.13,<3.14"
@@ -20,29 +20,41 @@ requires-python = ">=3.13,<3.14"
 dependencies = [
     "numpy",
     "pandas",
+    "PyYAML",
+    "joblib",
+    "mlflow",
     "matplotlib",
     "seaborn",
     "scikit-learn",
-    "xgboost",
-    "catboost",
     "setuptools",
     "wheel",
     "openpyxl",
     "optuna",
-    "dill",
     "python-dotenv",
+    "fastapi",
+    "uvicorn",
+    "zenml",
+    "zenml[server]",
+    "zenml[local]",
+    "sqlalchemy-utils",
+    "sqlmodel",
+    "passlib",
+]
+
+[project.optional-dependencies]
+dev = [
     "black",
     "ruff",
     "mypy",
     "pre-commit",
     "types-PyYAML",
     "pytest",
+    "pytest-cov",
+    "httpx2",
     "bandit",
     "pip-audit",
-    "zenml",
     "ipykernel",
     "types-requests",
-    "mlflow"
 ]
 
 [tool.black]
@@ -86,11 +98,15 @@ severity_level = "medium"
 testpaths = [
     "tests"
 ]
+addopts = ["-v", "--strict-markers", "--tb=short", "--color=yes", 
+    "--cov=student_perform", "--cov-report=term-missing",
+    "--junitxml=artifacts/reports/test-results.xml", "--cov-report=html:artifacts/reports/coverage"]
+pythonpath = [".", "src"]
 
-[tool.pip-audit]
-# pip-audit configuration for dependency vulnerability scanning
-# Add CVE IDs to ignore if necessary
-skip-editable = true  # Skip checking editable installations
-skip-wheels = false  # Check wheel distributions
-skip-dirs = ["tests", "docs", "code-images"]  # Directories to skip
-desc = true  # Show detailed vulnerability descriptions
+[tool.coverage.run]
+branch = true
+source = ["student_perform"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

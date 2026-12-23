@@ -4,7 +4,7 @@ import json
 import logging
 from pathlib import Path
 
-from utils.logger import get_logger
+from student_perform.utils.logger import get_logger
 
 
 def test_project_logger_returns_configured_logger() -> None:
@@ -12,7 +12,7 @@ def test_project_logger_returns_configured_logger() -> None:
     logger = get_logger()
 
     assert isinstance(logger, logging.Logger)
-    assert logger.name == "student_performance_indicator"
+    assert logger.name == "student_perform"
     assert logger.handlers
 
 
@@ -35,7 +35,7 @@ def test_project_logger_writes_json_log_entry() -> None:
         payload = json.loads(contents[-1])  # Load the last log entry as JSON
 
     assert payload["level"] == "INFO"
-    assert payload["logger"] == "student_performance_indicator"
+    assert payload["logger"] == "student_perform"
     assert payload["message"] == "logger test message"
     assert payload["user_id"] == 42
 
@@ -59,7 +59,7 @@ def test_project_exception_logging() -> None:
         payload = json.loads(contents[-1])
 
     assert payload["level"] == "ERROR"
-    assert payload["logger"] == "student_performance_indicator"
+    assert payload["logger"] == "student_perform"
     assert payload["message"] == "An exception occurred"
     assert "exception" in payload
     assert payload["user_id"] == 99

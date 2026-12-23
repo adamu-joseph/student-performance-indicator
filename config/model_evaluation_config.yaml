@@ -1,0 +1,25 @@
+config:
+  output_dir: artifacts/evaluation
+  generate_plots: true  # Generate residual and prediction plots
+  save_predictions: true  # Save predictions to CSV
+
+# Evaluation metrics to compute
+metrics:
+  - r2_score  # Coefficient of determination (R²)
+  - mean_absolute_error  # Mean Absolute Error (MAE)
+  - root_mean_squared_error  # Root Mean Squared Error (RMSE)
+
+# Metric thresholds for model acceptance
+thresholds:
+  min_r2_score: 0.60  # Minimum acceptable R² score
+  max_mae: 5.0  # Maximum acceptable MAE
+  max_rmse: 7.0  # Maximum acceptable RMSE
+
+# Residual analysis configuration
+residual_analysis:
+  bins: 30  # Number of bins for residual histogram
+  outlier_threshold: 3.0  # Standard deviations for outlier detection
+  segment_ranges:  # Score ranges for segment analysis
+    low: [55, 65]
+    medium: [65, 75]
+    high: [75, 101]

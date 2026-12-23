@@ -1,0 +1,39 @@
+{
+  "row_count": {
+    "passed": true,
+    "row_count": 6607,
+    "minimum_required": 5000
+  },
+  "schema": {
+    "passed": true,
+    "missing_columns": [],
+    "extra_columns": [],
+    "type_issues": []
+  },
+  "missing_values": {
+    "passed": true,
+    "columns_with_missing": {
+      "Teacher_Quality": 1.18,
+      "Parental_Education_Level": 1.36,
+      "Distance_from_Home": 1.01
+    },
+    "threshold_violations": {},
+    "max_allowed_pct": 2.0
+  },
+  "numeric_ranges": {
+    "passed": true,
+    "violations": {}
+  },
+  "categorical_values": {
+    "passed": true,
+    "violations": {}
+  },
+  "target": {
+    "passed": true,
+    "missing_count": 0,
+    "is_numeric": true,
+    "min": 55.0,
+    "max": 101.0
+  },
+  "passed": true
+}

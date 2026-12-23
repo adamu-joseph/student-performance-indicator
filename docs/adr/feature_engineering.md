@@ -1,0 +1,232 @@
+# Feature Engineering Architecture
+
+Status: Accepted
+
+## Context
+
+The student performance prediction system requires comprehensive feature engineering to transform raw, cleaned and validated data into model-ready numerical arrays. The transformation process must handle categorical encoding, numeric scaling, and train/test splitting while maintaining reproducibility and traceability.
+
+The feature engineering pipeline must integrate seamlessly with ZenML's artifact management system, following the project's established architecture: **configuration → component → step → pipeline**.
+
+## Decision
+Implement a modular, focused feature engineering process using ZenML pipeline orchestration. Each layer has a single, well-defined responsibility, and artifacts (DataFrames, arrays, preprocessor) flow automatically through ZenML's artifact store without manual file I/O.
+
+## Architecture
+
+### Layer 1: Configuration (`config/feature_engineering_config.yaml`)
+
+**Purpose**: Define transformation rules, encoding strategies, and split parameters
+
+**Responsibilities**:
+- Define train/test split ratio and random seed
+- Specify encoding strategy per categorical column type
+- Define scaling method and target numeric columns
+- Provide ordered categories for ordinal/nominal encoders
+
+### Layer 2: Component (`components/feature_engineering.py`)
+
+**Purpose**: Encapsulate transformation logic in reusable, testable classes
+
+**Classes**:
+
+#### `FeatureEngineeringConfig` (Frozen Dataclass)
+- Immutable configuration loaded from YAML
+- Validates config file structure on load
+- Provides type-safe access to transformation rules
+
+#### `FeatureEngineering` (Transformer Class)
+
+**Design Principles**:
+- Each method returns a transformer tuple `(name, pipeline, columns)` or `None`
+- Methods are focused and single-responsibility
+- `build_preprocessor()` orchestrates smaller builder methods
+- No side effects (no file I/O, no exceptions raised for missing columns)
+- Returns transformers and arrays - caller decides action
+
+**Transformation Pipeline Structure**:
+```python
+ColumnTransformer([
+    ("numeric", Pipeline([imputer, scaler]), numeric_cols),
+    ("tutoring", Pipeline([imputer, log_transform, scaler]), ["Tutoring_Sessions"]),
+    ("ordinal", Pipeline([imputer, OrdinalEncoder]), ordinal_cols),
+    ("nominal", Pipeline([imputer, OneHotEncoder]), nominal_cols),
+    ("binary", Pipeline([imputer, OneHotEncoder(drop='if_binary')]), binary_cols),
+    ("indicators", "passthrough", indicator_cols),
+], remainder="drop")
+```
+
+### Layer 3: Steps (`steps/feature_engineering_step.py`)
+
+**Purpose**: Wrap component logic in ZenML steps for pipeline orchestration
+
+**Steps**:
+
+#### `feature_engineering_config_step(config_path?) -> FeatureEngineeringConfig`
+- Loads feature engineering configuration from YAML
+- Returns validated config as ZenML artifact
+- Handles file not found and parsing errors
+- Uses default config path if not provided
+
+#### `feature_engineering_step(data, config) -> tuple[5 artifacts]`
+- Takes DataFrame artifact directly from validation step
+- Initializes `FeatureEngineering(config)` component
+- Orchestrates full transformation pipeline:
+  1. Split data into train/test
+  2. Create missing indicators
+  3. Build preprocessor
+  4. Fit on training data, transform both sets
+  5. Convert Series to numpy arrays
+- Returns 5 artifacts:
+  - `x_train` (np.ndarray)
+  - `x_test` (np.ndarray)
+  - `y_train` (np.ndarray)
+  - `y_test` (np.ndarray)
+  - `preprocessor` (ColumnTransformer - fitted)
+- **No file loading** - receives DataFrame as artifact
+- **No file saving** - returns arrays, ZenML handles storage
+
+**Key Design Decisions**:
+- Steps receive and return **actual artifacts** (DataFrames, arrays, preprocessor), not paths
+- ZenML automatically serializes and stores all artifacts
+- Preprocessor is fitted and ready for both training and inference
+- Steps focus on orchestration, not I/O
+
+### Layer 4: Pipeline (`pipeline/train_pipeline.py`)
+
+**Purpose**: Orchestrate feature engineering steps in the training pipeline
+
+**Integration**:
+```python
+# Step 6.1: Load feature engineering configuration
+if feature_engineering_config:
+    fe_config = feature_engineering_config_step(
+        config_path=feature_engineering_config
+    )
+else:
+    fe_config = feature_engineering_config_step()  # Default config
+
+# Step 6.2: Transform features
+x_train, x_test, y_train, y_test, preprocessor = feature_engineering_step(
+    data=cleaned_data,   # DataFrame artifact from validation step
+    config=fe_config     # Config artifact from step 6.1
+)
+```
+
+**Artifact Flow**:
+```
+cleaned_data (pd.DataFrame artifact)
+      ↓
+Validation Step (data_validation_check_step)
+      ↓
+Feature Config Step → fe_config (FeatureEngineeringConfig artifact)
+      ↓
+Feature Engineering Step → 5 artifacts:
+  - x_train (np.ndarray) - training features
+  - x_test (np.ndarray) - test features
+  - y_train (np.ndarray) - training labels
+  - y_test (np.ndarray) - test labels
+  - preprocessor (ColumnTransformer) - fitted pipeline
+      ↓
+Model Training Step
+```
+
+## Error Handling
+
+**Configuration Errors**:
+- FileNotFoundError: Config file not found
+- ValueError: Invalid YAML syntax or missing required fields
+- ValueError: Unknown scaling method
+
+**Transformation Errors**:
+- ValueError: Target column not found in data
+- KeyError: Required column missing from DataFrame
+- TypeError: Data type mismatch
+
+**Exception Flow**:
+```
+Component → Returns None for missing optional transformers
+     ↓
+Step → Logs warnings, propagates exceptions for critical errors
+     ↓
+Pipeline → Catches exceptions, logs error, halts execution
+```
+
+## Consequences
+
+### Positive
+- **Modular**: Each transformation type has dedicated builder method
+- **Artifact-native**: Full integration with ZenML's artifact management
+- **No manual I/O**: ZenML handles all serialization and storage
+- **Type-safe**: Frozen dataclasses provide compile-time guarantees
+- **Focused components**: Single-responsibility methods
+- **Traceable**: All artifacts versioned and tracked by ZenML
+- **Reproducible**: Random seed fixed, transformations deterministic
+- **Reusable preprocessor**: Fitted preprocessor can be used for inference
+- **Flexible encoding**: Support for ordinal, nominal, and binary strategies
+- **Missing signal preservation**: Indicator columns capture predictive missingness
+
+### Negative
+- **Fixed schema**: Expected columns must be defined at config time
+- **No dynamic feature engineering**: No automated interaction/polynomial features
+- **Memory constraints**: Loads entire dataset into memory (no streaming)
+- **No feature selection**: All configured features included (no importance filtering)
+- **Binary categories**: Preprocessor learns categories from training data only
+
+## Assumptions
+
+1. **DataFrame artifact flow**: Validation step returns `pd.DataFrame`, not path
+2. **Target column completeness**: No missing values in target (validated earlier)
+3. **Fixed schema**: Expected columns defined in config, not inferred
+4. **Categorical order matters**: Ordinal encodings reflect semantic order (Low→Medium→High)
+5. **ZenML artifact management**: Arrays and preprocessor passed through return values
+6. **Preprocessor persistence**: ZenML automatically serializes ColumnTransformer
+7. **Train/test distribution**: Assumes similar distributions (no drift detection)
+8. **Missing indicators**: Missingness is informative for specified columns only
+
+## Remaining Issues
+
+1. **No feature selection**: All features included regardless of importance
+2. **No automated feature engineering**: No polynomial/interaction features
+3. **No drift detection**: No comparison of train vs test distributions
+4. **No feature versioning**: Feature schema changes not tracked separately from pipeline
+5. **Binary category fitting**: OneHotEncoder may fail on unseen categories in production
+
+## Future Enhancements
+
+1. Add feature importance-based selection post-training
+2. Implement automated feature engineering (polynomial, interactions, aggregations)
+3. Add feature store registration for reuse across pipelines
+4. Support incremental/online fitting for large datasets
+5. Add feature drift detection comparing train vs test distributions
+6. Generate feature engineering report with distributions and statistics
+7. Add target encoding for high-cardinality categoricals
+8. Implement time-based splitting for temporal data
+9. Add feature versioning and schema evolution tracking
+10. Support custom transformer plugins via config
+
+## Design Patterns Used
+
+1. **Frozen Dataclass**: Immutable configuration with `@dataclass(frozen=True)`
+2. **Factory Classmethod**: `from_yaml()` for config instantiation
+3. **Builder Pattern**: Private methods build pipeline components
+4. **Strategy Pattern**: Configurable scaler and encoder selection
+5. **Pipeline Pattern**: sklearn Pipeline for sequential transformations
+6. **Transformer Pattern**: ColumnTransformer for parallel feature transformations
+7. **Template Method**: `build_preprocessor()` orchestrates builder methods
+
+## Related Documents
+- `config/feature_engineering_config.yaml` - Transformation rules configuration
+- `src/components/feature_engineering.py` - Feature engineering component implementation
+- `src/steps/feature_engineering_step.py` - ZenML step definitions
+- `src/pipeline/train_pipeline.py` - Pipeline orchestration
+- `docs/adr/data_validation.md` - Upstream data validation architecture
+- `docs/adr/data_ingestion.md` - Data ingestion architecture
+- `docs/developer-guide.md` - Coding patterns and conventions
+
+## References
+- **EDA Report**: `docs/adr/eda_report.md` - Justification for encoding strategies
+- **sklearn Documentation**: Pipeline, ColumnTransformer, encoders, scalers
+- **ZenML Documentation**: Step patterns, artifact management
+
+**Last Updated:** 21th-11-2026  
+**Maintainer:** Joseph Ohigwere Adamu

@@ -1,33 +1,26 @@
 # Project Structure
 
-Status: Not accepted
+Status: Accepted
+
+## Context
+
+This project will use a modular sructure to maintain reuseability.
 
 ``` txt
 student-performance-indicator/
-├── src/                           # Main source code
-│   ├── components/                # ML pipeline components
-│   │   ├── data_ingestion.py      # Data loading & validation
-│   │   ├── data_transformation.py # Feature engineering & preprocessing
-│   │   └── model_trainer.py       # Model training & evaluation
-│   ├── pipeline/                  # End-to-end pipelines
-│   │   ├── train_pipeline.py      # Training workflow
-│   │   └── predict_pipeline.py    # Inference workflow
-│   ├── exception.py               # Custom exception handling
-│   ├── logger.py                  # Logging configuration
-│   └── utils.py                   # Utility functions
-├── notebook/                      # Jupyter notebooks for exploration
-│   ├── 1.EDA STUDENT PERFORMANCE.ipynb
-│   ├── 2.MODEL TRAINING.ipynb
-│   └── data/                      # Sample data for notebooks
-├── artifacts/                     # Data files & trained models
-│   ├── raw.csv                    # Raw dataset
-│   ├── train.csv                  # Training set
-│   └── test.csv                   # Test set
-├── catboost_info/                 # CatBoost training artifacts
-├── requirements.txt               # Project dependencies
-├── setup.py                       # Package configuration
-└── README.md                      # Project overview
+├── .github/              # github workflow
+├── artifacts/            # Data and ML artifacts
+├── config/               # Configuration files
+├── docs/                  # Documentation files
+├── notebook/             # Jupyter notebooks and exploration
+├── src/                  # Main source code
+├── tests/                # Tests files
+├── .gitignore           # Gitignore
+├── .pre-commit-config.yaml # pre-commit commands
+├── pyproject.toml        # project installation requirements
+├── README.md             # Project documentation
+└── setup.txt              # Package configuration```
 ```
 
-**Last Updated:** 2026-09
-**Maintainer:** Adamu Joseph Ohigwere
+**Last Updated:** 10th-11-2026
+**Maintainer:** Joseph Ohigwere Adamu
