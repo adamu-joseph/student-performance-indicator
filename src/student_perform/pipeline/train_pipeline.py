@@ -8,7 +8,7 @@ from pathlib import Path
 
 from zenml import pipeline
 
-from steps import (
+from student_perform.steps import (
     collect_metadata_step,
     data_acquisition_step,
     data_cleaning_config_step,
@@ -25,7 +25,7 @@ from steps import (
     save_training_report_step,
     save_validation_report_step,
 )
-from utils.logger import get_logger
+from student_perform.utils.logger import get_logger
 
 logger = get_logger()
 

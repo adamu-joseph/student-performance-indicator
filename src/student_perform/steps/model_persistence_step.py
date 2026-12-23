@@ -8,8 +8,8 @@ from typing import Annotated, Any
 import pandas as pd
 from zenml import step
 
-from utils.logger import get_logger
-from utils.utils import ARTIFACTS_PATH, save_object
+from student_perform.utils.logger import get_logger
+from student_perform.utils.utils import ARTIFACTS_PATH, save_object
 
 logger = get_logger()
 

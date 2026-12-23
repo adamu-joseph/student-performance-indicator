@@ -8,11 +8,11 @@ zip-safe = false
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["*"]
+include = ["student_perform*"]
 namespaces = false
 
 [project]
-name = "student-performance-indicator"
+name = "student_perform"
 version = "1.0.0"
 description = "ML project for predicting student grade in a specific course"
 requires-python = ">=3.13,<3.14"
@@ -20,6 +20,8 @@ requires-python = ">=3.13,<3.14"
 dependencies = [
     "numpy",
     "pandas",
+    "PyYAML",
+    "joblib",
     "mlflow",
     "matplotlib",
     "seaborn",
@@ -37,8 +39,6 @@ dependencies = [
     "sqlalchemy-utils",
     "sqlmodel",
     "passlib",
-    "ipykernel",
-    "types-requests",
 ]
 
 [project.optional-dependencies]
@@ -53,6 +53,8 @@ dev = [
     "httpx2",
     "bandit",
     "pip-audit",
+    "ipykernel",
+    "types-requests",
 ]
 
 [tool.black]
@@ -97,13 +99,13 @@ testpaths = [
     "tests"
 ]
 addopts = ["-v", "--strict-markers", "--tb=short", "--color=yes", 
-    "--cov=src", "--cov-report=term-missing",
+    "--cov=student_perform", "--cov-report=term-missing",
     "--junitxml=artifacts/reports/test-results.xml", "--cov-report=html:artifacts/reports/coverage"]
 pythonpath = [".", "src"]
 
 [tool.coverage.run]
 branch = true
-source = ["src"]
+source = ["student_perform"]
 
 [tool.coverage.report]
 show_missing = true

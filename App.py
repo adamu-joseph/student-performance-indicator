@@ -11,15 +11,15 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from pipeline import (
+from student_perform.pipeline import (
     PredictConfig,
     PredictionInputError,
     PredictionPipeline,
     PredictionResult,
     PredictionServiceNotReadyError,
 )
-from utils.logger import get_logger
-from utils.utils import (
+from student_perform.utils.logger import get_logger
+from student_perform.utils.utils import (
     DATA_VALIDATION_CONFIG,
     MODEL_ARTIFACTS_PATH,
     MODEL_PREDICTION_CONFIG,

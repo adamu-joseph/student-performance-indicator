@@ -6,8 +6,8 @@ from typing import Annotated, Any
 import numpy as np
 from zenml import step
 
-from components import ModelEvaluation, ModelEvaluationConfig
-from utils.logger import get_logger
+from student_perform.components import ModelEvaluation, ModelEvaluationConfig
+from student_perform.utils.logger import get_logger
 
 logger = get_logger()
 

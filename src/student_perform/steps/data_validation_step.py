@@ -7,9 +7,9 @@ from typing import Annotated, Any
 import pandas as pd
 from zenml import step
 
-from components import DataValidation, DataValidationConfig
-from utils.logger import get_logger
-from utils.utils import PROJECT_ROOT
+from student_perform.components import DataValidation, DataValidationConfig
+from student_perform.utils.logger import get_logger
+from student_perform.utils.utils import PROJECT_ROOT
 
 logger = get_logger()
 

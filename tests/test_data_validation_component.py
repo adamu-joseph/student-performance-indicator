@@ -7,8 +7,11 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from components.data_validation import DataValidation, DataValidationConfig
-from utils.logger import get_logger
+from student_perform.components.data_validation import (
+    DataValidation,
+    DataValidationConfig,
+)
+from student_perform.utils.logger import get_logger
 
 LOGGER = get_logger()
 

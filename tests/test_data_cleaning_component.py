@@ -7,8 +7,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from components.data_cleaning import DataCleaning, DataCleaningConfig
-from utils.logger import get_logger
+from student_perform.components.data_cleaning import DataCleaning, DataCleaningConfig
+from student_perform.utils.logger import get_logger
 
 LOGGER = get_logger()
 

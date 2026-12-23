@@ -6,8 +6,8 @@ from typing import Annotated, Any
 import pandas as pd
 from zenml import step
 
-from components import DataIngestion, DataIngestionConfig
-from utils.logger import get_logger
+from student_perform.components import DataIngestion, DataIngestionConfig
+from student_perform.utils.logger import get_logger
 
 logger = get_logger()
 

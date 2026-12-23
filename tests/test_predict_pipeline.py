@@ -7,14 +7,14 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import pipeline.predict_pipeline as prediction_module
-from pipeline.predict_pipeline import (
+import student_perform.pipeline.predict_pipeline as prediction_module
+from student_perform.pipeline.predict_pipeline import (
     PredictConfig,
     PredictionInputError,
     PredictionPipeline,
     PredictionServiceNotReadyError,
 )
-from utils.logger import get_logger
+from student_perform.utils.logger import get_logger
 
 EXPECTED_FEATURES = (
     "Hours_Studied",

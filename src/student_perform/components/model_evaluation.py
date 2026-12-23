@@ -11,8 +11,8 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
-from utils.logger import ProjectLogger
-from utils.utils import ConfigUtils
+from student_perform.utils.logger import ProjectLogger
+from student_perform.utils.utils import ConfigUtils
 
 
 @dataclass(frozen=True)

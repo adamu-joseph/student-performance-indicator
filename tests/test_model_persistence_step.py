@@ -8,8 +8,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from steps import model_persistence_step as persistence
-from utils.utils import load_object
+import student_perform.steps.model_persistence_step as persistence
+from student_perform.utils.utils import load_object
 
 
 def test_saves_processed_dataset_and_model_artifacts(

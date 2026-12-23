@@ -17,9 +17,9 @@ import os
 import click
 import mlflow
 
-from pipeline import train_pipeline
-from utils.logger import get_logger
-from utils.utils import (
+from student_perform.pipeline import train_pipeline
+from student_perform.utils.logger import get_logger
+from student_perform.utils.utils import (
     DATA_CLEANING_CONFIG,
     DATA_INGESTION_CONFIG,
     DATA_VALIDATION_CONFIG,

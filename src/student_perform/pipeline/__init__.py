@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from pipeline.predict_pipeline import (
+from student_perform.pipeline.predict_pipeline import (
     PredictConfig,
     PredictionInputError,
     PredictionPipeline,
     PredictionResult,
     PredictionServiceNotReadyError,
 )
-from pipeline.train_pipeline import train_pipeline
+from student_perform.pipeline.train_pipeline import train_pipeline
 
 __all__ = [
     "train_pipeline",

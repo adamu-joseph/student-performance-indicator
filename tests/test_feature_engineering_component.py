@@ -6,7 +6,7 @@ from unittest.mock import Mock
 import pandas as pd
 import pytest
 
-from components.feature_engineering import (
+from student_perform.components.feature_engineering import (
     FeatureEngineering,
     FeatureEngineeringConfig,
 )

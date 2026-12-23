@@ -15,9 +15,9 @@ from zenml.model_registries.base_model_registry import (
     ModelRegistryModelMetadata,
 )
 
-from components import ModelTrainer, ModelTrainingConfig
-from utils.logger import get_logger
-from utils.utils import ARTIFACTS_PATH
+from student_perform.components import ModelTrainer, ModelTrainingConfig
+from student_perform.utils.logger import get_logger
+from student_perform.utils.utils import ARTIFACTS_PATH
 
 logger = get_logger()
 

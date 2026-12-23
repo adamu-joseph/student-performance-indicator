@@ -12,9 +12,9 @@ from typing import Any, ClassVar, Literal, TypedDict
 import numpy as np
 import pandas as pd
 
-from components.data_validation import DataValidationConfig
-from utils.logger import ProjectLogger
-from utils.utils import ConfigUtils, load_object
+from student_perform.components.data_validation import DataValidationConfig
+from student_perform.utils.logger import ProjectLogger
+from student_perform.utils.utils import ConfigUtils, load_object
 
 # ============== Errors =================
 

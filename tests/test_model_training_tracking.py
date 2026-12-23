@@ -6,9 +6,9 @@ from unittest.mock import Mock
 
 import numpy as np
 
-from components.model_trainer import ModelTrainingConfig
+from student_perform.components.model_trainer import ModelTrainingConfig
 
-training_step_module = import_module("steps.model_training_step")
+training_step_module = import_module("student_perform.steps.model_training_step")
 
 
 class _FittedModel:

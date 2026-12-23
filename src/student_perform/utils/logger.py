@@ -18,7 +18,7 @@ from typing import Any, cast
 
 import yaml
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "logger_config.yaml"
 
@@ -279,7 +279,7 @@ class ProjectLoggerManager:
 
     def __init__(
         self,
-        logger_name: str = "student_performance_indicator",
+        logger_name: str = "student_perform",
         config_path: Path | str | None = None,
     ) -> None:
         """Initialize the logger manager.
@@ -379,7 +379,7 @@ class ProjectLoggerManager:
 
 
 def get_logger(
-    name: str = "student_performance_indicator",
+    name: str = "student_perform",
     config_path: Path | str | None = None,
 ) -> ProjectLogger:
     """Return the configured project logger that can be used for logging

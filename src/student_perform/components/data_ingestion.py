@@ -9,8 +9,8 @@ from typing import Any, ClassVar
 
 import pandas as pd
 
-from utils.logger import ProjectLogger
-from utils.utils import PROJECT_ROOT, ConfigUtils
+from student_perform.utils.logger import ProjectLogger
+from student_perform.utils.utils import PROJECT_ROOT, ConfigUtils
 
 
 @dataclass(frozen=True)

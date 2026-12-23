@@ -19,8 +19,8 @@ from sklearn.preprocessing import (
     RobustScaler,
 )
 
-from utils.logger import ProjectLogger
-from utils.utils import ConfigUtils
+from student_perform.utils.logger import ProjectLogger
+from student_perform.utils.utils import ConfigUtils
 
 
 @dataclass(frozen=True)

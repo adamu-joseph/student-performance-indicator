@@ -23,7 +23,7 @@ The demo is intentionally being developed in phases. The current implementation 
 
 The dataset contains **6,607 records**, **20 columns**, and 0 duplicate rows:
 
-- 7 numeric columns
+- 6 numeric columns
 - 13 categorical columns
 - 1 target variable: `Exam_Score`
 
@@ -55,7 +55,7 @@ The active training configuration uses:
 - 5-fold cross-validation
 - MAE, RMSE, MSE, and R² tracking
 - ZenML orchestration
-- MLflow experiment tracking
+- MLflow experiment tracking and model registry
 
 ## Technology Stack
 
@@ -110,7 +110,7 @@ pip install -r requirements.txt
 From the repository root:
 
 ```bash
-python src/run_pipeline.py
+python -m student_perform.run_pipeline
 ```
 
 Pipeline configuration is controlled by the YAML files in [config](config/). The default dataset source is [dataset1.csv](artifacts/data/raw/dataset1.csv).

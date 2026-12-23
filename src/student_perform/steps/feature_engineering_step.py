@@ -8,8 +8,8 @@ import pandas as pd
 from sklearn.compose import ColumnTransformer
 from zenml import step
 
-from components import FeatureEngineering, FeatureEngineeringConfig
-from utils.logger import get_logger
+from student_perform.components import FeatureEngineering, FeatureEngineeringConfig
+from student_perform.utils.logger import get_logger
 
 logger = get_logger()
 

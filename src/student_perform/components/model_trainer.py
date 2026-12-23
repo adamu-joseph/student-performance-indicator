@@ -13,8 +13,8 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import RandomizedSearchCV, cross_val_score
 from sklearn.neighbors import KNeighborsRegressor
 
-from utils.logger import ProjectLogger
-from utils.utils import ConfigUtils
+from student_perform.utils.logger import ProjectLogger
+from student_perform.utils.utils import ConfigUtils
 
 
 @dataclass(frozen=True)

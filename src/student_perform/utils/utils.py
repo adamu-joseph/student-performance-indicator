@@ -8,12 +8,12 @@ from typing import Any
 import joblib
 import yaml
 
-from utils.logger import get_logger
+from student_perform.utils.logger import get_logger
 
 logger = get_logger()
 
 # Configuration file paths
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DATA_INGESTION_CONFIG = PROJECT_ROOT / "config" / "data_ingestion_config.yaml"
 DATA_VALIDATION_CONFIG = PROJECT_ROOT / "config" / "data_validation_config.yaml"
 DATA_CLEANING_CONFIG = PROJECT_ROOT / "config" / "data_cleaning_config.yaml"
