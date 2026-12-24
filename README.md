@@ -121,6 +121,7 @@ Generated reports and artifacts are stored in [artifacts](artifacts/).
 
 The inference image contains only the API, prediction code, fitted model artifacts,
 and runtime dependencies; it does not install or package the training pipeline.
+Github Actions builds the image and pushes it to docker hub.
 
 ## Documentation
 
