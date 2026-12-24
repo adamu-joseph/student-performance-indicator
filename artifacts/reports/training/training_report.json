@@ -2,7 +2,7 @@
   "best_model": "LinearRegression",
   "models": {
     "LinearRegression": {
-      "time_elapsed": 13.299677610397339,
+      "time_elapsed": 10.4256272315979,
       "train_r2": 0.7164756174200178,
       "train_mae": 0.5098412904304244,
       "train_mse": 4.360878015021527,

@@ -117,6 +117,10 @@ Pipeline configuration is controlled by the YAML files in [config](config/). The
 
 Generated reports and artifacts are stored in [artifacts](artifacts/).
 
+### Run Prediction Inference with Docker
+
+The inference image contains only the API, prediction code, fitted model artifacts,
+and runtime dependencies; it does not install or package the training pipeline.
 
 ## Documentation
 
