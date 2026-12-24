@@ -17,7 +17,7 @@ import os
 import click
 import mlflow
 
-from student_perform.pipeline import train_pipeline
+from student_perform.pipeline.train_pipeline import train_pipeline
 from student_perform.utils.logger import get_logger
 from student_perform.utils.utils import (
     DATA_CLEANING_CONFIG,
