@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -139,6 +140,16 @@ app = FastAPI(
     description="Predict an end-of-semester grade for one student.",
     version="1.0.0",
     lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://superdb.pages.dev",
+        "http://localhost:3000",  # local development
+    ],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
